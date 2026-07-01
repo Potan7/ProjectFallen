@@ -1,4 +1,4 @@
-namespace ProjectFallen.Runtime.GameFlow
+namespace Runtime.GameFlow
 {
     /// <summary>
     /// 주사위 결과 결정 및 유효성 검증을 담당하는 서비스 인터페이스.

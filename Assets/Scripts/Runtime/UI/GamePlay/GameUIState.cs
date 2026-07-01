@@ -1,6 +1,6 @@
-﻿using R3;
+using R3;
 
-namespace ProjectFallen.Runtime.UI.GamePlay
+namespace Runtime.UI.GamePlay
 {
     // UI가 관찰할 데이터
     public class GameUIState

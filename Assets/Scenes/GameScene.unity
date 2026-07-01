@@ -758,7 +758,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e9840c5fe0fa2af4ab97b9ea10cd7676, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectFallen.Runtime.UI.GamePlay.GameUIView
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.UI.GamePlay.GameUIView
   playerIdText: {fileID: 1108911727}
   currentPlayerIdText: {fileID: 2021815543}
   diceResultText: {fileID: 453463046}
@@ -991,7 +991,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a1d68e9a0dee2a4eae51db2cf15de36, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectFallen.Runtime.Network.NetworkGameManager
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Network.NetworkGameManager
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 1786026797}
   _networkObjectCache: {fileID: 0}

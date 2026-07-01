@@ -1,11 +1,11 @@
-using ProjectFallen.Runtime.GameFlow;
-using ProjectFallen.Runtime.Network;
-using ProjectFallen.Runtime.UI.GamePlay;
+using Runtime.GameFlow;
+using Runtime.Network;
+using Runtime.UI.GamePlay;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
-namespace ProjectFallen.Runtime.DI
+namespace Runtime.DI
 {
     /// <summary>
     /// VContainer의 DI 컨테이너 범위를 결정하는 LifetimeScope 컴포넌트입니다.

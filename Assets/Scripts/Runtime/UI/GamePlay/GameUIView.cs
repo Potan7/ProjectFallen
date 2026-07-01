@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ProjectFallen.Runtime.UI.GamePlay
+namespace Runtime.UI.GamePlay
 {
     // 데이터를 UI에 업데이트하는 클래스
     public class GameUIView : MonoBehaviour

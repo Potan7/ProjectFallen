@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using FishNet;
-using ProjectFallen.Runtime.Network;
+using Runtime.Network;
 using R3;
 using VContainer;
 using VContainer.Unity;
 
-namespace ProjectFallen.Runtime.UI.GamePlay
+namespace Runtime.UI.GamePlay
 {
     public class GameUIPresenter : IStartable, IDisposable
     {

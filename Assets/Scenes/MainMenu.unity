@@ -162,7 +162,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d40e4b28582715a4b860461eac0bf28e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectFallen.Runtime.Network.MainMenuManager
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Network.MainMenuManager
   nextSceneName: GameScene
 --- !u!1 &240897776
 GameObject:
@@ -375,7 +375,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 187057889}
-        m_TargetAssemblyTypeName: ProjectFallen.Runtime.Network.MainMenuManager,
+        m_TargetAssemblyTypeName: Runtime.Network.MainMenuManager,
           Assembly-CSharp
         m_MethodName: ActionStartClient
         m_Mode: 1
@@ -509,7 +509,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 187057889}
-        m_TargetAssemblyTypeName: ProjectFallen.Runtime.Network.MainMenuManager,
+        m_TargetAssemblyTypeName: Runtime.Network.MainMenuManager,
           Assembly-CSharp
         m_MethodName: ActionStartHost
         m_Mode: 1

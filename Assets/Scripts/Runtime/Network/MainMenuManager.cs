@@ -2,7 +2,7 @@ using FishNet;
 using FishNet.Managing.Scened;
 using UnityEngine;
 
-namespace ProjectFallen.Runtime.Network
+namespace Runtime.Network
 {
     /// <summary>
     /// 메인 메뉴에서 서버/클라이언트 시작을 중재하고, 

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ProjectFallen.Runtime.GameFlow
+namespace Runtime.GameFlow
 {
     /// <summary>
     /// IGameFlowService의 구현체.

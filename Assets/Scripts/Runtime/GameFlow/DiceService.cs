@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ProjectFallen.Runtime.GameFlow
+namespace Runtime.GameFlow
 {
     /// <summary>
     /// IDiceService의 실구현 클래스. 

@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
-using ProjectFallen.Runtime.GameFlow;
-using ProjectFallen.Runtime.UI.GamePlay;
+using Runtime.GameFlow;
+using Runtime.UI.GamePlay;
 using UnityEngine;
 using VContainer;
 
-namespace ProjectFallen.Runtime.Network
+namespace Runtime.Network
 {
     /// <summary>
     /// FishNet의 NetworkBehaviour를 상속받는 네트워크 중재 컴포넌트입니다.

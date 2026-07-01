@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace ProjectFallen.Runtime.GameFlow
+namespace Runtime.GameFlow
 {
     /// <summary>
     /// 게임 전반의 비즈니스 턴 흐름(순서 제어 및 소유권 유효성 판단)을 담당하는 서비스 인터페이스.
