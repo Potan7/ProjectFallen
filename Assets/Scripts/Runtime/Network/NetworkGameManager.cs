@@ -47,17 +47,48 @@ namespace ProjectFallen.Runtime.Network
         }
 
         /// <summary>
+        /// UI 버튼 클릭 시 호출하여 서버 및 로컬 클라이언트를 동시에 구동(Host 모드 시작)하는 단축 메서드입니다.
+        /// </summary>
+        public void StartHostConnection()
+        {
+            if (NetworkManager == null)
+            {
+                Debug.LogError("[NetworkGameManager] NetworkManager is null. Cannot start host.");
+                return;
+            }
+
+            Debug.Log("[NetworkGameManager] Starting Host connection...");
+            // 1. 서버 구동 시작
+            NetworkManager.ServerManager.StartConnection();
+            // 2. 로컬 클라이언트 접속 시작
+            NetworkManager.ClientManager.StartConnection();
+        }
+
+        /// <summary>
+        /// UI 버튼 클릭 시 호출하여 원격 서버에 클라이언트로 접속을 시도하는 단축 메서드입니다.
+        /// </summary>
+        public void StartClientConnection()
+        {
+            if (NetworkManager == null)
+            {
+                Debug.LogError("[NetworkGameManager] NetworkManager is null. Cannot start client.");
+                return;
+            }
+
+            Debug.Log("[NetworkGameManager] Starting Client connection...");
+            // 클라이언트 접속 시작
+            NetworkManager.ClientManager.StartConnection();
+        }
+
+        /// <summary>
         /// 서버(호스트 포함)가 작동을 시작했을 때 호출되는 FishNet 가상 메서드입니다.
         /// </summary>
         public override void OnStartServer()
         {
             base.OnStartServer();
             Debug.Log("[NetworkGameManager] OnStartServer called.");
-            
-            // 임시로 두 플레이어(ID: 1, 2)의 턴 순서 정보를 가지고 게임을 시작합니다.
-            _gameFlowService.StartGame(new List<int> { 1, 2 });
-            
-            // 서버 권한으로 동기화 변수의 값을 최초 할당합니다 (자동으로 클라이언트에 동기화됨)
+            // FishNet의 실제 ClientId(0번부터 순차 부여)에 맞춰 임시로 0, 1번 플레이어로 게임을 시작합니다.
+            _gameFlowService.StartGame(new List<int> { 0, 1 });
             _syncCurrentPlayerId.Value = _gameFlowService.CurrentTurnPlayerId;
         }
 
@@ -67,26 +98,40 @@ namespace ProjectFallen.Runtime.Network
         public override void OnStartClient()
         {
             base.OnStartClient();
-            Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}", this);
+            Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
         }
 
         /// <summary>
-        /// UI Button의 OnClick 등에서 클라이언트가 직접 클릭하여 호출하는 일반 퍼블릭 메서드입니다.
-        /// 직접 ServerRpc를 호출하면 네트워크 비접속 시 에러를 가로채지 못하므로, 사전 검사를 위한 프록시(대리) 역할을 합니다.
+        /// 인자 없이 UI 버튼에 바로 연결하여 사용할 수 있는 로컬 테스트용 프록시 메서드입니다.
+        /// 내부적으로 현재 인스턴스의 ClientId를 자동으로 감지하여 서버에 주사위 요청을 보냅니다.
         /// </summary>
-        public void RequestRollDiceFromClient()
+        public void RequestRollDiceFromLocalPlayer()
         {
-            int playerId = LocalConnection.ClientId;
-            Debug.Log($"[NetworkGameManager] RequestRollDiceFromClient called. PlayerId: {playerId}, IsClientInitialized: {IsClientInitialized}, IsServerInitialized: {IsServerInitialized}", this);
+            // 이 로컬 클라이언트의 고유 접속 ID를 획득합니다 (호스트는 0, 두 번째 접속자는 1...)
+            int localPlayerId = ClientManager.Connection.ClientId;
+
+            Debug.Log($"[NetworkGameManager] RequestRollDiceFromLocalPlayer called. Auto-detected PlayerId: {localPlayerId}, IsClientInitialized: {IsClientInitialized}, IsServerInitialized: {IsServerInitialized}");
             
-            // 네트워크가 시작되지 않은 상태에서 RPC 송신을 막아 예외적인 런타임 크래시를 방지합니다.
             if (!IsClientInitialized)
             {
-                Debug.LogError("[NetworkGameManager] Cannot call ServerRpc: Client is not initialized on this object. Make sure you clicked Start Client / Start Host.", this);
+                Debug.LogError("[NetworkGameManager] Cannot call ServerRpc: Client is not initialized on this object. Make sure you clicked Start Client / Start Host.");
                 return;
             }
 
-            // 클라이언트가 정상 활성화되어 있다면 서버에 RPC 요청을 전달합니다.
+            CmdRequestRollDice(localPlayerId);
+        }
+
+        // UI 버튼에 연결할 일반 퍼블릭 메서드 (디버깅용 프록시)
+        public void RequestRollDiceFromClient(int playerId)
+        {
+            Debug.Log($"[NetworkGameManager] RequestRollDiceFromClient called. PlayerId: {playerId}, IsClientInitialized: {IsClientInitialized}, IsServerInitialized: {IsServerInitialized}");
+            
+            if (!IsClientInitialized)
+            {
+                Debug.LogError("[NetworkGameManager] Cannot call ServerRpc: Client is not initialized on this object. Make sure you clicked Start Client / Start Host.");
+                return;
+            }
+
             CmdRequestRollDice(playerId);
         }
 
