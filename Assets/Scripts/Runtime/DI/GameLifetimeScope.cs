@@ -1,5 +1,7 @@
+using Runtime.Board;
 using Runtime.GameFlow;
 using Runtime.Network;
+using Runtime.Presentation;
 using Runtime.UI.GamePlay;
 using UnityEngine;
 using VContainer;
@@ -15,8 +17,14 @@ namespace Runtime.DI
     public class GameLifetimeScope : LifetimeScope
     {
         // 씬 내에 미리 생성되어 배치되어 있는 NetworkGameManager의 레퍼런스를 인스펙터에서 받아옵니다.
+        [Header("Manager")]
         [SerializeField] private NetworkGameManager networkGameManager;
+        
+        [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
+        
+        [Header("World")]
+        [SerializeField] private BoardGeneratorView boardGeneratorView; 
 
         /// <summary>
         /// 의존성을 바인딩하고 컨테이너를 구축하기 위해 VContainer가 자동으로 호출하는 핵심 설정 메서드입니다.
@@ -26,11 +34,9 @@ namespace Runtime.DI
             Debug.Log("[GameLifetimeScope] Configure is called! Registering services...");
             
             // C# 클래스 등록
-            // IDiceService 인터페이스 요청 시, DiceService 단일 객체(Singleton)를 생성 및 반환합니다.
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
-            
-            // IGameFlowService 인터페이스 요청 시, GameFlowService 단일 객체를 반환합니다.
             builder.Register<IGameFlowService, GameFlowService>(Lifetime.Singleton);
+            builder.Register<IBoardService, BoardService>(Lifetime.Singleton);
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
@@ -38,6 +44,8 @@ namespace Runtime.DI
             // 모노 등록
             builder.RegisterComponent(networkGameManager);
             builder.RegisterComponent(gameUIView);
+            
+            builder.RegisterComponent(boardGeneratorView); 
             
             // IStartable 등록
             builder.RegisterEntryPoint<GameUIPresenter>();
