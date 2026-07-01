@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using ProjectFallen.Runtime.GameFlow;
+using ProjectFallen.Runtime.UI.GamePlay;
 using UnityEngine;
 using VContainer;
 
@@ -17,15 +18,17 @@ namespace ProjectFallen.Runtime.Network
         // VContainer 의존성 주입을 받을 멤버 필드
         private IDiceService _diceService;
         private IGameFlowService _gameFlowService;
+        private GameUIState _gameUIState;
 
         /// <summary>
         /// VContainer에 의해 씬 로딩/초기화 시점에 자동으로 호출되는 의존성 주입 메서드입니다.
         /// </summary>
         [Inject]
-        public void Construct(IDiceService diceService, IGameFlowService gameFlowService)
+        public void Construct(IDiceService diceService, IGameFlowService gameFlowService, GameUIState gameUIState)
         {
             _diceService = diceService;
             _gameFlowService = gameFlowService;
+            _gameUIState = gameUIState;
             Debug.Log("[NetworkGameManager] Services injected successfully.");
         }
 
@@ -168,8 +171,9 @@ namespace ProjectFallen.Runtime.Network
         private void OnCurrentPlayerChanged(int prev, int next, bool asServer)
         {
             // 이 처리는 클라이언트 화면을 갱신하기 위한 것이므로, 서버 단독 구동 모드에서는 굳이 연출용 로그를 찍지 않습니다.
-            if (asServer) return;
-            Debug.Log($"[NetworkGameManager] Current turn changed from player {prev} to player: {next}");
+            if (asServer || _gameUIState == null) return;
+            // Debug.Log($"[NetworkGameManager] Current turn changed from player {prev} to player: {next}");
+            _gameUIState.CurrentTurnPlayerId.Value = next;
         }
 
         /// <summary>
@@ -177,9 +181,10 @@ namespace ProjectFallen.Runtime.Network
         /// </summary>
         private void OnLastDiceRolledChanged(int prev, int next, bool asServer)
         {
-            if (asServer) return;
+            if (asServer || _gameUIState == null) return;
             // 굴러간 주사위 눈금에 따라 LitMotion 등을 트리거하여 2D 애니메이션 연출을 적용할 수 있습니다.
-            Debug.Log($"[NetworkGameManager] Player rolled dice: {next}");
+            // Debug.Log($"[NetworkGameManager] Player rolled dice: {next}");
+            _gameUIState.LastDiceResult.Value = next;
         }
     }
 }

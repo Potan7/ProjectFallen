@@ -1,5 +1,6 @@
 using ProjectFallen.Runtime.GameFlow;
 using ProjectFallen.Runtime.Network;
+using ProjectFallen.Runtime.UI.GamePlay;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -15,6 +16,7 @@ namespace ProjectFallen.Runtime.DI
     {
         // 씬 내에 미리 생성되어 배치되어 있는 NetworkGameManager의 레퍼런스를 인스펙터에서 받아옵니다.
         [SerializeField] private NetworkGameManager networkGameManager;
+        [SerializeField] private GameUIView gameUIView;
 
         /// <summary>
         /// 의존성을 바인딩하고 컨테이너를 구축하기 위해 VContainer가 자동으로 호출하는 핵심 설정 메서드입니다.
@@ -22,31 +24,23 @@ namespace ProjectFallen.Runtime.DI
         protected override void Configure(IContainerBuilder builder)
         {
             Debug.Log("[GameLifetimeScope] Configure is called! Registering services...");
-
-            // ----------------------------------------------------
-            // 1. 순수 C# 도메인 서비스 등록 (Lifetime.Singleton)
-            // ----------------------------------------------------
             
+            // C# 클래스 등록
             // IDiceService 인터페이스 요청 시, DiceService 단일 객체(Singleton)를 생성 및 반환합니다.
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
             
             // IGameFlowService 인터페이스 요청 시, GameFlowService 단일 객체를 반환합니다.
             builder.Register<IGameFlowService, GameFlowService>(Lifetime.Singleton);
-
-            // ----------------------------------------------------
-            // 2. 씬 상에 이미 존재하는 MonoBehaviour 컴포넌트 등록
-            // ----------------------------------------------------
-            if (networkGameManager != null)
-            {
-                // 인스펙터 상에 드래그하여 등록한 networkGameManager를 DI 컨테이너에 매핑해 줍니다.
-                // 이를 통해 다른 스크립트에서 [Inject] private NetworkGameManager 를 선언했을 때 정상 주입이 가능합니다.
-                builder.RegisterComponent(networkGameManager);
-            }
-            else
-            {
-                // 씬에 컴포넌트가 배치되었으나 인스펙터 할당이 누락되었을 경우 경고를 띄웁니다.
-                Debug.LogWarning("[GameLifetimeScope] NetworkGameManager is not assigned in the inspector!");
-            }
+            
+            // UI MVP 적용
+            builder.Register<GameUIState>(Lifetime.Singleton);
+            
+            // 모노 등록
+            builder.RegisterComponent(networkGameManager);
+            builder.RegisterComponent(gameUIView);
+            
+            // IStartable 등록
+            builder.RegisterEntryPoint<GameUIPresenter>();
         }
     }
 }
