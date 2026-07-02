@@ -17,6 +17,8 @@ namespace Runtime.UI.GamePlay
 
         public event Action OnRollDiceClicked;
 
+        private int _playerId;
+
         private void Awake()
         {
             rollDiceButton.onClick.AddListener(() => OnRollDiceClicked?.Invoke());
@@ -25,6 +27,8 @@ namespace Runtime.UI.GamePlay
         public void UpdateTurnText(int playerId)
         {
             currentPlayerIdText.SetText(ZString.Format("Current Player: {0}", playerId));
+
+            rollDiceButton.interactable = playerId == _playerId;
         }
 
         public void UpdateDiceResultText(int result)
@@ -34,6 +38,7 @@ namespace Runtime.UI.GamePlay
 
         public void SetPlayerId(int playerId)
         {
+            _playerId = playerId;
             playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
         }
     }

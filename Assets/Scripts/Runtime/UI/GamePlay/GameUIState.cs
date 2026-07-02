@@ -11,6 +11,9 @@ namespace Runtime.UI.GamePlay
         // 마지막 주사위 롤 결과 
         public readonly ReactiveProperty<int> LastDiceResult = new ReactiveProperty<int>(-1);
 
-        public ObservableDictionary<int, int> PlayerPositions = new ObservableDictionary<int, int>();
+        public readonly ObservableDictionary<int, int> PlayerPositions = new ObservableDictionary<int, int>();
+
+        // 추가: 네트워크 매니저로부터 클라이언트 RPC를 받아 연출 뷰들에게 전달하는 반응형 서브젝트
+        public readonly Subject<Serialization.PlayerMovementData> OnPlayMovementPresentation = new();
     }
 }

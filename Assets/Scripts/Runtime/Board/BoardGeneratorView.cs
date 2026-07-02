@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using Runtime.Presentation;
 using UnityEngine;
 using VContainer;
@@ -17,6 +19,8 @@ namespace Runtime.Board
         private IBoardService _boardService;
         private IObjectResolver _container;
 
+        private readonly Dictionary<int, PlayerPieceView> _playerPieces = new();
+
         [Inject]
         public void Construct(IBoardService boardService, IObjectResolver container)
         {
@@ -24,39 +28,57 @@ namespace Runtime.Board
             _container = container;
         }
 
-        private void Start()
+        private async void Start()
         {
-            GenerateBoard();
+            try
+            {
+                await GenerateBoardAndPicesAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError(e);
+            }
         }
 
-        private void GenerateBoard()
+        private async UniTask GenerateBoardAndPicesAsync()
         {
+            // 훗날 외부에서 수정할 데이터
             int playerCount = 2;
             int trackLength = _boardService.TrackLength;
             
-            for (int player = 0; player < playerCount; player++)
+            // 맵 미리 생성하기
+            int totalMapCount = playerCount * trackLength;
+            Quaternion[] rotations = new Quaternion[totalMapCount];
+            Array.Fill(rotations, Quaternion.identity);
+            
+            Vector3[] positions = new Vector3[totalMapCount];
+            int index = 0;
+
+            for (var player = 0; player < playerCount; player++)
             {
-                // 타일 생성
-                for (int tile = 0; tile < trackLength; tile++)
+                for (var tile = 0; tile < trackLength; tile++)
                 {
-                    Vector3 spawnPos = GetTileWorldPosition(player, tile);
-                    GameObject newTile = Instantiate(tilePrefab, spawnPos, Quaternion.identity, transform);
-                    #if UNITY_EDITOR
-                    newTile.name = $"Tile_P{player}_{tile}";
-                    #endif
+                    positions[index] = GetTileWorldPosition(player, tile);
+                    index++;
                 }
-                
-                // 플레이어 생성
+            }
+
+            var op = InstantiateAsync(tilePrefab, totalMapCount, transform, positions, rotations);
+            await op;
+            
+            for (var player = 0; player < playerCount; player++)
+            {
                 Vector3 pieceStartPos = GetTileWorldPosition(player, 0);
                 PlayerPieceView newPiece = Instantiate(playerPiecePrefab, pieceStartPos, Quaternion.identity);
-                #if UNITY_EDITOR
+#if UNITY_EDITOR
                 newPiece.name = $"Player_{player}";
-                #endif
-
+#endif
                 _container.InjectGameObject(newPiece.gameObject);
-                
                 newPiece.Initialize(player);
+                
+                _playerPieces[player] = newPiece;
             }
+            
         }
         
         /// <summary>
@@ -71,5 +93,7 @@ namespace Runtime.Board
             float posY = -playerId * trackSpacingY; 
             return new Vector3(posX, posY, 0f);
         }
+
+        public PlayerPieceView GetPlayerPieceView(int playerId) => _playerPieces.GetValueOrDefault(playerId);
     }
 }

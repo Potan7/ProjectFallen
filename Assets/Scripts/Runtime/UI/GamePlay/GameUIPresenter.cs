@@ -1,13 +1,16 @@
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using FishNet;
 using Runtime.Network;
 using R3;
+using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
 namespace Runtime.UI.GamePlay
 {
-    public class GameUIPresenter : IStartable, IDisposable
+    public class GameUIPresenter : IAsyncStartable, IDisposable
     {
         private readonly GameUIView _view;
         private readonly GameUIState _state;
@@ -24,8 +27,11 @@ namespace Runtime.UI.GamePlay
             _networkGameManager = networkGameManager;
         }
 
-        public void Start()
+        public async UniTask StartAsync(CancellationToken cancellation = default)
         {
+            await UniTask.WaitUntil(this, (t) => t._networkGameManager.IsClientInitialized, 
+                cancellationToken: cancellation);
+            
             // 1. Model(상태)의 변화를 감지하여 View를 갱신하도록 R3 바인딩
             _state.CurrentTurnPlayerId
                 .Subscribe(this, (id, p) => p._view.UpdateTurnText(id))

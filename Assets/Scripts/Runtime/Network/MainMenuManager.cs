@@ -1,5 +1,6 @@
 using FishNet;
 using FishNet.Managing.Scened;
+using FishNet.Transporting;
 using UnityEngine;
 
 namespace Runtime.Network
@@ -13,15 +14,20 @@ namespace Runtime.Network
         [Header("Scene Routing Configuration")]
         [Tooltip("호스트 구동 시 서버에서 모든 클라이언트를 강제 이동시킬 다음 씬 이름입니다. (향후 로비 씬으로 변경 가능)")]
         [SerializeField] private string nextSceneName = "GameScene";
+        
+        [Header("UI References")]
+        [SerializeField] private GameObject loadingScreen;
 
         private void Start()
         {
+            loadingScreen.SetActive(false);
+            
             // 서버 연결 성공(Started) 상태 이벤트를 감지하기 위해 콜백을 이벤트에 구독합니다.
-            if (InstanceFinder.ServerManager != null)
-            {
-                InstanceFinder.ServerManager.OnServerConnectionState += OnServerConnectionState;
-            }
+            InstanceFinder.ServerManager.OnServerConnectionState += OnServerConnectionState;
+            InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnetionState;
         }
+
+
 
         private void OnDestroy()
         {
@@ -30,6 +36,11 @@ namespace Runtime.Network
             {
                 InstanceFinder.ServerManager.OnServerConnectionState -= OnServerConnectionState;
             }
+
+            if (InstanceFinder.ClientManager != null)
+            {
+                InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnetionState;
+            }
         }
 
         /// <summary>
@@ -37,17 +48,8 @@ namespace Runtime.Network
         /// </summary>
         public void ActionStartHost()
         {
-            if (InstanceFinder.ServerManager == null || InstanceFinder.ClientManager == null)
-            {
-                Debug.LogError("[MainMenuManager] FishNet ServerManager/ClientManager is missing!");
-                return;
-            }
-
-            Debug.Log("[MainMenuManager] ActionStartHost clicked. Starting server and joining as local client...");
-            
-            // 1. 서버 구동
+            ShowLoadingOverlay();
             InstanceFinder.ServerManager.StartConnection();
-            // 2. 로컬 클라이언트 접속
             InstanceFinder.ClientManager.StartConnection();
         }
 
@@ -56,37 +58,49 @@ namespace Runtime.Network
         /// </summary>
         public void ActionStartClient()
         {
-            if (InstanceFinder.ClientManager == null)
-            {
-                Debug.LogError("[MainMenuManager] FishNet ClientManager is missing!");
-                return;
-            }
-
-            Debug.Log("[MainMenuManager] ActionStartClient clicked. Connecting to host...");
+            ShowLoadingOverlay();
             
             // 클라이언트 접속 (서버 연결 완료 시 서버가 지정한 글로벌 씬으로 자동 이동함)
             InstanceFinder.ClientManager.StartConnection();
+        }
+        
+        private void ShowLoadingOverlay()
+        {
+            loadingScreen.SetActive(true);
+        }
+
+        private void HideLoadingOverlay()
+        {
+            loadingScreen.SetActive(false);
         }
 
         /// <summary>
         /// FishNet 서버의 연결 상태 변화를 추적하는 콜백 함수입니다.
         /// </summary>
-        private void OnServerConnectionState(FishNet.Transporting.ServerConnectionStateArgs args)
+        private void OnServerConnectionState(ServerConnectionStateArgs args)
         {
-            // 서버가 완전하게 켜진(Started) 즉시 실행됩니다.
-            if (args.ConnectionState == FishNet.Transporting.LocalConnectionState.Started)
+            // [호스트용] 서버가 시작 완료되면 글로벌 씬 동기 전환 개시
+            if (args.ConnectionState == LocalConnectionState.Started)
             {
-                Debug.Log($"[MainMenuManager] Server connection started. Loading global scene: {nextSceneName}");
-                
-                // SceneLoadData를 빌드하여 FishNet SceneManager를 통한 글로벌 네트워크 씬 전환을 명령합니다.
-                // 이 호출 한 번으로 호스트 본인 및 앞으로 들어올 게스트 클라이언트들 모두가 동일한 글로벌 씬을 로드하게 됩니다.
+                Debug.Log($"[MainMenuManager] Server started. Loading: {nextSceneName}");
                 SceneLoadData sld = new SceneLoadData(nextSceneName);
-                
-                // [기존 씬 언로드 설정]: 기본값인 Additive 모드 대신, 기존 메인 메뉴 씬을 정리(Unload)하고 
-                // 새 게임 씬만 남겨두도록 Replace(Single) 모드로 설정합니다.
                 sld.ReplaceScenes = ReplaceOption.All;
-                
                 InstanceFinder.SceneManager.LoadGlobalScenes(sld);
+            }
+            // 서버 가동 도중 에러나 중지가 났을 때 처리
+            else if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
+                HideLoadingOverlay();
+                Debug.LogWarning("[MainMenuManager] Server connection failed or stopped.");
+            }
+        }
+        
+        private void OnClientConnetionState(ClientConnectionStateArgs args)
+        {
+            if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
+                HideLoadingOverlay();
+                Debug.LogWarning("[MainMenuManager] Client connection stopped");
             }
         }
     }

@@ -5,6 +5,8 @@ using NUnit.Framework;
 using Runtime.Board;
 using Runtime.GameFlow;
 using Runtime.UI.GamePlay;
+using Runtime.Serialization;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
 
@@ -31,6 +33,11 @@ namespace Runtime.Network
         
         // 마지막으로 굴려진 주사위 결과값을 동기화할 상태 변수 (기본값 0)
         private readonly SyncVar<int> _syncLastDiceRolled = new SyncVar<int>(0);
+
+        // 로컬 클라이언트들의 연출 완료 보고를 수집하기 위한 셋
+        private readonly HashSet<int> _readyPlayersForPresentation = new();
+
+        private int _requireClientCount = -1;
         
         /// <summary>
         /// VContainer에 의해 씬 로딩/초기화 시점에 자동으로 호출되는 의존성 주입 메서드입니다.
@@ -109,6 +116,16 @@ namespace Runtime.Network
         [ServerRpc(RequireOwnership = false)]
         public void CmdRequestRollDice(int playerId)
         {
+            // FishNet의 ServerRpc는 직접 async를 사용할 수 없으므로,
+            // 동기 메서드로 받은 후 비동기 UniTask 헬퍼 메서드를 위임 실행합니다.
+            HandleRequestRollDiceAsync(playerId).Forget();
+        }
+
+        /// <summary>
+        /// 실제 주사위 롤 결과 계산 및 각 클라이언트들의 이동 연출 완료를 대기하고 턴을 전환하는 비동기 헬퍼 메서드입니다.
+        /// </summary>
+        private async UniTaskVoid HandleRequestRollDiceAsync(int playerId)
+        {
             // 1. 유효성 검사 (서버 권한): 요청을 보낸 플레이어가 현재 실제 자기 턴인지 검증합니다.
             if (!_gameFlowService.IsPlayerTurn(playerId))
             {
@@ -128,10 +145,61 @@ namespace Runtime.Network
             int nextPos = _boardService.CalculateNextPosition(currentPos, diceResult);
             _syncPlayerPositions[playerId] = nextPos;
             Debug.Log($"[NetworkGameManager] Player {playerId} rolled {diceResult}. Moved {currentPos} -> {nextPos}");
+
+            // [동적 이동 연출 완료 대기 처리]
+            _readyPlayersForPresentation.Clear();
+
+            var movementData = new PlayerMovementData
+            {
+                PlayerId = playerId,
+                FromIndex = currentPos,
+                ToIndex = nextPos,
+                MoveType = MovementType.WalkAndJump
+            };
+            
+            // 모든 클라이언트에 연출 명령 패킷 발송
+            RpcPlayMovementPresentation(movementData);
+
+            // 접속된 모든 클라이언트로부터 완료 수집 대기 (최대 5초 타임아웃)
+            using var cts = new System.Threading.CancellationTokenSource();
+            cts.CancelAfter(System.TimeSpan.FromSeconds(5.0));
+
+            _requireClientCount = ServerManager.Clients.Count;
+
+            try
+            {
+                await UniTask.WaitUntil(this, (t) => t._readyPlayersForPresentation.Count >= t._requireClientCount, 
+                    cancellationToken: cts.Token);
+            }
+            catch (System.OperationCanceledException)
+            {
+                Debug.LogWarning("[NetworkGameManager] Movement presentation timeout. Forcing turn transition.");
+            }
             
             // 4. 다음 플레이어로 턴 스위칭
             _gameFlowService.EndTurn();
             _syncCurrentPlayerId.Value = _gameFlowService.CurrentTurnPlayerId;
+        }
+
+        /// <summary>
+        /// Client -> Server: 각 클라이언트가 로컬 화면 연출 완료 시 호출하여 완료를 보고하는 ServerRpc입니다.
+        /// </summary>
+        [ServerRpc(RequireOwnership = false)]
+        public void CmdNotifyMovementComplete(int connectionId)
+        {
+            _readyPlayersForPresentation.Add(connectionId);
+        }
+
+        /// <summary>
+        /// Server -> Client: 서버에서 모든 클라이언트에 이동 연출 재생을 브로드캐스트하는 ObserversRpc입니다.
+        /// </summary>
+        [ObserversRpc]
+        public void RpcPlayMovementPresentation(PlayerMovementData data)
+        {
+            if (_gameUIState != null)
+            {
+                _gameUIState.OnPlayMovementPresentation.OnNext(data);
+            }
         }
 
         /// <summary>
