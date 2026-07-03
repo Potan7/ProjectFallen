@@ -1,6 +1,8 @@
+using System;
 using Cysharp.Threading.Tasks;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using R3;
 using Runtime.GameFlow;
 using Runtime.Presentation;
 using Runtime.Serialization;
@@ -24,6 +26,8 @@ namespace Runtime.Network
         private MovementPresentationCoordinator _movementPresentationCoordinator;
 
         private bool _gameStarted;
+        
+        private IDisposable _currentPlayerIdDisposable;
 
         [Inject]
         public void Construct(
@@ -38,7 +42,7 @@ namespace Runtime.Network
             _playerRegistry = playerRegistry;
             _diceTurnService = diceTurnService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
-
+            
             Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
 
@@ -53,6 +57,13 @@ namespace Runtime.Network
             base.OnStartServer();
 
             Debug.Log("[NetworkGameManager] OnStartServer called.");
+            
+            if (IsServerInitialized)
+            {
+                _currentPlayerIdDisposable?.Dispose();
+                _currentPlayerIdDisposable = _gameFlowService.CurrentTurnPlayerId
+                    .Subscribe(this, (id, manager) => manager._syncCurrentPlayerId.Value = id);
+            }
 
             ServerRegisterExistingPlayers();
             ServerTryStartGame();
@@ -63,6 +74,14 @@ namespace Runtime.Network
             base.OnStartClient();
 
             Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
+        }
+
+        public override void OnStopServer()
+        {
+            _currentPlayerIdDisposable?.Dispose();
+            _currentPlayerIdDisposable = null;
+            
+            base.OnStopServer();
         }
 
         public void RequestRollDiceFromLocalPlayer()
@@ -138,8 +157,7 @@ namespace Runtime.Network
 
             var playerIds = _playerRegistry.GetSortedPlayerIds();
             _gameFlowService.StartGame(playerIds);
-            SetCurrentTurnPlayer(_gameFlowService.CurrentTurnPlayerId);
-
+            
             Debug.Log($"[NetworkGameManager] Game started with {playerIds.Count} players.", this);
         }
 
@@ -165,11 +183,6 @@ namespace Runtime.Network
                 return;
 
             _gameUIState.PlayerPositions[playerId] = next;
-        }
-
-        public void SetCurrentTurnPlayer(int playerId)
-        {
-            _syncCurrentPlayerId.Value = playerId;
         }
 
         public void SetLastDiceResult(int diceResult)
