@@ -28,6 +28,7 @@ namespace Runtime.Card
             _loadHandle = Addressables.LoadAssetsAsync<CardDataSheet>(CardDataSheetLabel, null);
             try
             {
+                Debug.Log($"[CardDatabase] {CardDataSheetLabel} Load Begin.");
                 await _loadHandle.WithCancellation(cancellation);
                 var sheets = _loadHandle.Result;
                 
@@ -46,7 +47,7 @@ namespace Runtime.Card
                     }
                 }
 
-                Debug.Log($"Loaded and merged <color=yellow>{_cardDataDict.Count} cards</color> from <color=yellow>{sheets.Count} sheets</color>.");
+                Debug.Log($"[CardDatabase] Loaded and merged <color=yellow>{_cardDataDict.Count} cards</color> from <color=yellow>{sheets.Count} sheets</color>.");
             }
             catch (Exception e)
             {

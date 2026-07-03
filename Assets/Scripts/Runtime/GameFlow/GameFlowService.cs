@@ -15,7 +15,7 @@ namespace Runtime.GameFlow
         
         // 현재 플레이어 목록 중 누구의 턴인지를 나타내는 인덱스 (0-indexed)
         private int _currentTurnIndex = 0;
-        private readonly ReactiveProperty<int> _currentTurnPlayerId = new ReactiveProperty<int>();
+        private readonly ReactiveProperty<int> _currentTurnPlayerId = new ReactiveProperty<int>(-1);
         public ReadOnlyReactiveProperty<int> CurrentTurnPlayerId => _currentTurnPlayerId;
 
         /// <summary>

@@ -10,8 +10,8 @@ namespace Runtime.Network
     {
         public int PlayerId { get; private set; } = -1;
 
-        public readonly SyncVar<int> currentPosition = new(0);
-        public readonly SyncVar<int> handCount = new(0);
+        public readonly SyncVar<int> CurrentPosition = new(0);
+        public readonly SyncVar<int> HandCount = new(0);
 
         private readonly List<int> _hand = new();
 
@@ -48,26 +48,21 @@ namespace Runtime.Network
         public void ServerInitialize(int playerId, int startPosition)
         {
             PlayerId = playerId;
-            currentPosition.Value = startPosition;
-            handCount.Value = _hand.Count;
+            CurrentPosition.Value = startPosition;
+            HandCount.Value = _hand.Count;
         }
 
         [Server]
         public void ServerSetPosition(int position)
         {
-            currentPosition.Value = position;
+            CurrentPosition.Value = position;
         }
 
         [Server]
-        public void ServerUpdateHand(IReadOnlyList<int> newHand)
+        public void ServerAddCard(int cardId)
         {
-            _hand.Clear();
-
-            foreach (var card in newHand)
-                _hand.Add(card);
-
-            handCount.Value = _hand.Count;
-            
+            _hand.Add(cardId);
+            HandCount.Value = _hand.Count;
             TargetUpdateHand(Owner, _hand);
         }
 
@@ -84,7 +79,7 @@ namespace Runtime.Network
             if (!removed)
                 return false;
 
-            handCount.Value = _hand.Count;
+            HandCount.Value = _hand.Count;
             TargetUpdateHand(Owner, _hand);
             return true;
         }

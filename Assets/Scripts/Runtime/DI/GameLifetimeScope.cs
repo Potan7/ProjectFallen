@@ -38,12 +38,18 @@ namespace Runtime.DI
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
             builder.Register<IGameFlowService, GameFlowService>(Lifetime.Singleton);
             builder.Register<IBoardService, BoardService>(Lifetime.Singleton);
-            builder.Register<ICardDatabase, CardDatabase>(Lifetime.Singleton);
             builder.Register<ICardService, CardService>(Lifetime.Singleton);
             builder.Register<ICardEffectResolver, CardEffectResolver>(Lifetime.Singleton);
+            
+            // 인터페이스 알아서 찾기
+            builder.Register<CardDatabase>(Lifetime.Singleton).AsImplementedInterfaces();
+            
+            // 인터페이스 없는 C# 클래스 등록
             builder.Register<NetworkPlayerRegistry>(Lifetime.Singleton);
             builder.Register<MovementPresentationCoordinator>(Lifetime.Singleton);
             builder.Register<DiceTurnService>(Lifetime.Singleton);
+            builder.Register<TurnFlowService>(Lifetime.Singleton);
+            builder.Register<TurnStartService>(Lifetime.Singleton);
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);

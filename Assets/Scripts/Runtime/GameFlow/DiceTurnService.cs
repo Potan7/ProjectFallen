@@ -14,19 +14,22 @@ namespace Runtime.GameFlow
         private readonly IGameFlowService _gameFlowService;
         private readonly NetworkPlayerRegistry _players;
         private readonly MovementPresentationCoordinator _presentationCoordinator;
+        private readonly TurnFlowService _turnFlowService;
 
         public DiceTurnService(
             IDiceService diceService,
             IBoardService boardService,
             IGameFlowService gameFlowService,
             NetworkPlayerRegistry players,
-            MovementPresentationCoordinator presentationCoordinator)
+            MovementPresentationCoordinator presentationCoordinator,
+            TurnFlowService turnFlowService)
         {
             _diceService = diceService;
             _boardService = boardService;
             _gameFlowService = gameFlowService;
             _players = players;
             _presentationCoordinator = presentationCoordinator;
+            _turnFlowService = turnFlowService;
         }
 
         public async UniTaskVoid HandleRollDiceAsync(
@@ -44,7 +47,7 @@ namespace Runtime.GameFlow
             int diceResult = _diceService.RollDice();
             gameStateBroadcaster.SetLastDiceResult(diceResult);
 
-            int currentPos = player.currentPosition.Value;
+            int currentPos = player.CurrentPosition.Value;
             int nextPos = _boardService.CalculateNextPosition(currentPos, diceResult);
 
             player.ServerSetPosition(nextPos);
@@ -63,8 +66,7 @@ namespace Runtime.GameFlow
             movementBroadcaster.BroadcastMovementPresentation(movementData);
             await _presentationCoordinator.WaitForAllClientsAsync(requiredClientCount);
 
-            _gameFlowService.EndTurn();
-            gameStateBroadcaster.SetCurrentTurnPlayer(_gameFlowService.CurrentTurnPlayerId);
+            await _turnFlowService.AdvanceToNextTurnAsync();
         }
     }
 }

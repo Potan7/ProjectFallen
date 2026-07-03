@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace Runtime.Card
 {
@@ -6,48 +7,59 @@ namespace Runtime.Card
     {
         private readonly ICardDatabase _cardDatabase;
 
-        private readonly Dictionary<int, List<int>> _playerHands = new();
+        private List<IReadOnlyList<CardData>> _cardCache = new();
+
+        public CardService(ICardDatabase cardDatabase)
+        {
+            _cardDatabase = cardDatabase;
+        }
+
+        public int DrawCard(CardType cardType)
+        {
+            var list = _cardDatabase.GetCardAllCardsByType(cardType);
+            int idx = Random.Range(0, list.Count);
+
+            return list[idx].cardId;
+        }
+
+        public int DrawCard(CardType[] targetCardTypes)
+        {
+            _cardCache.Clear();
+            int allCount = 0;
+
+            // 타겟 카드 리스트 수집 및 전체 개수 캐싱
+            foreach (var type in targetCardTypes)
+            {
+                var list = _cardDatabase.GetCardAllCardsByType(type);
+                allCount += list.Count;
+                _cardCache.Add(list);
+            }
+
+            // 뽑을 카드가 아예 없는 경우 방어 코드
+            if (allCount == 0)
+            {
+                Debug.LogWarning("DrawCard: 조건에 맞는 카드가 하나도 없습니다.");
+                return -1;
+            }
+
+            // 0 ~ (allCount - 1) 사이의 랜덤 인덱스 추출
+            int cardIdx = Random.Range(0, allCount);
+
+            // 리스트를 순회하며 당첨 카드 찾기
+            foreach (var list in _cardCache)
+            {
+                // 남은 랜덤 인덱스가 현재 리스트의 크기보다 작다면, 
+                // 당첨 카드가 이 리스트 안에 있다는 뜻입니다.
+                if (cardIdx < list.Count)
+                {
+                    return list[cardIdx].cardId;
+                }
         
-        
-        
-        public void DrawCard(int playerId, IEnumerable<CardType> allowedTypes, int count)
-        {
-            throw new System.NotImplementedException();
-        }
+                // 이 리스트에 없다면, 현재 리스트의 크기만큼 인덱스를 차감하고 다음 리스트로 넘어갑니다.
+                cardIdx -= list.Count;
+            }
 
-        public void GenerateDraftOptions(IList<int> draftValue, IEnumerable<CardType> allowedTypes, int counts)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public void AddCard(int playerId, int cardId)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public bool ValidatePlayCard(int playerId, int cardId)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public void UseCard(int playerId, int cardId)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public bool StealCard(int stealerId, int victimId, out int stolenCardId)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public bool DiscardCard(int playerId, int cardId)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public IReadOnlyList<int> GetHand(int playerId)
-        {
-            throw new System.NotImplementedException();
+            return 0; // 정상적인 로직이라면 절대 여기까지 도달하지 않습니다.
         }
     }
 }

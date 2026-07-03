@@ -31,7 +31,7 @@ namespace Runtime.Network
             SyncVar<int>.OnChanged handler = (prev, next, asServer) =>
                 onPositionChanged?.Invoke(playerId, prev, next, asServer);
             _positionHandlers[playerId] = handler;
-            player.currentPosition.OnChange += handler;
+            player.CurrentPosition.OnChange += handler;
 
             Debug.Log($"[NetworkPlayerRegistry] Player registered: {playerId}");
         }
@@ -51,7 +51,7 @@ namespace Runtime.Network
 
             if (_positionHandlers.TryGetValue(playerId, out SyncVar<int>.OnChanged handler))
             {
-                player.currentPosition.OnChange -= handler;
+                player.CurrentPosition.OnChange -= handler;
                 _positionHandlers.Remove(playerId);
             }
 

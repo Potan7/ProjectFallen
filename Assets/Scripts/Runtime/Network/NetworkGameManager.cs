@@ -24,6 +24,7 @@ namespace Runtime.Network
         private NetworkPlayerRegistry _playerRegistry;
         private DiceTurnService _diceTurnService;
         private MovementPresentationCoordinator _movementPresentationCoordinator;
+        private TurnFlowService _turnFlowService;
 
         private bool _gameStarted;
         
@@ -35,13 +36,15 @@ namespace Runtime.Network
             GameUIState gameUIState,
             NetworkPlayerRegistry playerRegistry,
             DiceTurnService diceTurnService,
-            MovementPresentationCoordinator movementPresentationCoordinator)
+            MovementPresentationCoordinator movementPresentationCoordinator,
+            TurnFlowService turnFlowService)
         {
             _gameFlowService = gameFlowService;
             _gameUIState = gameUIState;
             _playerRegistry = playerRegistry;
             _diceTurnService = diceTurnService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
+            _turnFlowService = turnFlowService;
             
             Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -62,6 +65,7 @@ namespace Runtime.Network
             {
                 _currentPlayerIdDisposable?.Dispose();
                 _currentPlayerIdDisposable = _gameFlowService.CurrentTurnPlayerId
+                    .Where(id => id >= 0)
                     .Subscribe(this, (id, manager) => manager._syncCurrentPlayerId.Value = id);
             }
 
@@ -156,7 +160,8 @@ namespace Runtime.Network
             _gameStarted = true;
 
             var playerIds = _playerRegistry.GetSortedPlayerIds();
-            _gameFlowService.StartGame(playerIds);
+            // _gameFlowService.StartGame(playerIds);
+            _turnFlowService.StartGameAsync(playerIds).Forget();
             
             Debug.Log($"[NetworkGameManager] Game started with {playerIds.Count} players.", this);
         }
