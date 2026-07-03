@@ -33,7 +33,7 @@ namespace Runtime.GameFlow
         /// </summary>
         public void StartGame(List<int> playerIds)
         {
-            _playerIds = new List<int>(playerIds);
+            _playerIds = playerIds;
             _currentTurnIndex = 0; // 시작 시 목록의 가장 첫 플레이어부터 시작
             Debug.Log($"[GameFlowService] Game started. First turn player: {CurrentTurnPlayerId}");
         }

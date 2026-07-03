@@ -1,4 +1,5 @@
 using Runtime.Board;
+using Runtime.Card;
 using Runtime.GameFlow;
 using Runtime.Network;
 using Runtime.Presentation;
@@ -37,12 +38,15 @@ namespace Runtime.DI
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
             builder.Register<IGameFlowService, GameFlowService>(Lifetime.Singleton);
             builder.Register<IBoardService, BoardService>(Lifetime.Singleton);
+            builder.Register<ICardDatabase, CardDatabase>(Lifetime.Singleton);
+            builder.Register<ICardService, CardService>(Lifetime.Singleton);
+            builder.Register<ICardEffectResolver, CardEffectResolver>(Lifetime.Singleton);
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
             
-            // 모노 등록
-            builder.RegisterComponent(networkGameManager);
+            // 모노 등록 (인터페이스 주입 지원 및 자기 자신 구체 타입도 함께 지원하도록 AsImplementedInterfaces & AsSelf 적용)
+            builder.RegisterComponent(networkGameManager).AsImplementedInterfaces().AsSelf();
             builder.RegisterComponent(gameUIView);
             
             builder.RegisterComponent(boardGeneratorView); 

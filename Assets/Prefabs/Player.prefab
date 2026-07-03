@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1802585705077383983}
   - component: {fileID: 1588589680875830516}
-  - component: {fileID: 1393028749040438022}
+  - component: {fileID: -4540420775942613236}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -79,7 +79,7 @@ MonoBehaviour:
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
   NetworkBehaviours:
-  - {fileID: 1393028749040438022}
+  - {fileID: 0}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -91,7 +91,7 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: -8584188490074122375
---- !u!114 &1393028749040438022
+--- !u!114 &-4540420775942613236
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -100,9 +100,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2871234482737274092}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a6a39c46bf52104ba8efe3100bce3f7, type: 3}
+  m_Script: {fileID: 11500000, guid: eefc4215d203477faf06799e5c3a5044, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: FishNet.Runtime::FishNet.Object.EmptyNetworkBehaviour
-  _componentIndexCache: 0
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Network.NetworkPlayer
+  _componentIndexCache: 255
   _addedNetworkObject: {fileID: 1588589680875830516}
-  _networkObjectCache: {fileID: 1588589680875830516}
+  _networkObjectCache: {fileID: 0}

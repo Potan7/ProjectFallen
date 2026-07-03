@@ -116,3 +116,7 @@ The following folder layout is a recommended default for new runtime gameplay co
 - Keep authority checks close to server entry points.
 - Use concise comments only for non-obvious rule or networking decisions.
 - Make the default implementation production-oriented, not a toy sample.
+
+## 수정 및 개발 워크플로우 (Workflow Constraints)
+
+- **코드 수정 전 반드시 사용자 확인 필수**: 런타임 소스 코드 및 설정을 수정하거나 신규 생성하기 전에는, 항상 구현 계획(Implementation Plan)을 수립하여 사용자에게 사전에 제안하고 명시적인 확인 및 승인을 받은 후에 변경을 진행해야 합니다. 사용자 승인 없는 성급한 일방적 코드 수정 작업은 허용되지 않습니다.

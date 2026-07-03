@@ -1,7 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
-using NUnit.Framework;
 using Runtime.Board;
 using Runtime.GameFlow;
 using Runtime.UI.GamePlay;
@@ -17,16 +18,18 @@ namespace Runtime.Network
     /// VContainer를 통해 비즈니스 서비스(IDiceService, IGameFlowService)를 주입받아,
     /// 클라이언트로부터 들어오는 RPC 요청을 처리하고 상태(SyncVar)를 동기화합니다.
     /// </summary>
-    public class NetworkGameManager : NetworkBehaviour
+    public class NetworkGameManager : NetworkBehaviour, INetworkGameManager
     {
         // VContainer 의존성 주입을 받을 멤버 필드
         private IDiceService _diceService;
         private IGameFlowService _gameFlowService;
         private GameUIState _gameUIState;
         private IBoardService _boardService;
-        
-        // 각 플레이어의 위치 인덱스
-        private readonly SyncDictionary<int, int> _syncPlayerPositions = new();
+
+        [SerializeField] private int minimumPlayerCount = 2;
+
+        private readonly Dictionary<int, NetworkPlayer> _players = new();
+        private bool _gameStarted;
         
         // 현재 누구의 턴인지 모든 클라이언트에 동기화할 상태 변수 (기본값 -1)
         private readonly SyncVar<int> _syncCurrentPlayerId = new SyncVar<int>(-1);
@@ -57,7 +60,6 @@ namespace Runtime.Network
             // SyncVar의 값이 바뀌었을 때 로컬 연출 및 처리를 트리거하기 위한 콜백 함수를 연결합니다.
             _syncCurrentPlayerId.OnChange += OnCurrentPlayerChanged;
             _syncLastDiceRolled.OnChange += OnLastDiceRolledChanged;
-            _syncPlayerPositions.OnChange += OnPlayerPositionChanged;
         }
 
         /// <summary>
@@ -68,16 +70,41 @@ namespace Runtime.Network
             base.OnStartServer();
             Debug.Log("[NetworkGameManager] OnStartServer called.");
             
-            // FishNet의 실제 ClientId(0번부터 순차 부여)에 맞춰 임시로 0, 1번 플레이어로 게임을 시작합니다.
-            var playerIdList = new List<int> { 0, 1 };
-            
-            _syncPlayerPositions.Clear();
-            foreach (var id in playerIdList)  
+            ServerRegisterExistingPlayers();
+            ServerTryStartGame();
+        }
+        
+        [Server]
+        private void ServerRegisterExistingPlayers()
+        {
+            var players = FindObjectsByType<NetworkPlayer>(
+                FindObjectsInactive.Exclude,
+                FindObjectsSortMode.None);
+
+            foreach (var player in players)
             {
-                _syncPlayerPositions.Add(id, 0);
+                ServerRegisterPlayer(player);
             }
+        }
+        
+        [Server]
+        private void ServerTryStartGame()
+        {
+            if (_gameStarted) return;
+            
+            if (_players.Count < 2)
+            {
+                Debug.Log("[NetworkGameManager] Waiting for more players.");
+                return;
+            }
+
+            var playerIdList = new List<int>(_players.Keys);
+
             _gameFlowService.StartGame(playerIdList);
             _syncCurrentPlayerId.Value = _gameFlowService.CurrentTurnPlayerId;
+            Debug.Log("[NetworkGameManager] Game started.", this);
+
+            _gameStarted = true;
         }
 
         /// <summary>
@@ -126,13 +153,11 @@ namespace Runtime.Network
         /// </summary>
         private async UniTaskVoid HandleRequestRollDiceAsync(int playerId)
         {
-            // 1. 유효성 검사 (서버 권한): 요청을 보낸 플레이어가 현재 실제 자기 턴인지 검증합니다.
             if (!_gameFlowService.IsPlayerTurn(playerId))
-            {
-                // 해킹, 지연 패킷 전송 등으로 인한 비정상적인 플레이어 턴 개입을 서버에서 원천 차단합니다.
-                Debug.LogWarning($"[NetworkGameManager] Player {playerId} tried to roll dice out of turn. Current turn player is {_gameFlowService.CurrentTurnPlayerId}", this);
                 return;
-            }
+
+            if (!TryGetPlayer(playerId, out var player))
+                return;
 
             // 2. 비즈니스 로직 수행 (서버 권한): 무작위 주사위 결과를 굴립니다.
             int diceResult = _diceService.RollDice();
@@ -141,9 +166,10 @@ namespace Runtime.Network
             _syncLastDiceRolled.Value = diceResult;
 
             // 다음 위치를 구해 업데이트
-            int currentPos = _syncPlayerPositions[playerId];
+            int currentPos = player.currentPosition.Value;
             int nextPos = _boardService.CalculateNextPosition(currentPos, diceResult);
-            _syncPlayerPositions[playerId] = nextPos;
+            
+            player.ServerSetPosition(nextPos);
             Debug.Log($"[NetworkGameManager] Player {playerId} rolled {diceResult}. Moved {currentPos} -> {nextPos}");
 
             // [동적 이동 연출 완료 대기 처리]
@@ -161,8 +187,8 @@ namespace Runtime.Network
             RpcPlayMovementPresentation(movementData);
 
             // 접속된 모든 클라이언트로부터 완료 수집 대기 (최대 5초 타임아웃)
-            using var cts = new System.Threading.CancellationTokenSource();
-            cts.CancelAfter(System.TimeSpan.FromSeconds(5.0));
+            using var cts = new CancellationTokenSource();
+            cts.CancelAfter(TimeSpan.FromSeconds(5.0));
 
             _requireClientCount = ServerManager.Clients.Count;
 
@@ -171,7 +197,7 @@ namespace Runtime.Network
                 await UniTask.WaitUntil(this, (t) => t._readyPlayersForPresentation.Count >= t._requireClientCount, 
                     cancellationToken: cts.Token);
             }
-            catch (System.OperationCanceledException)
+            catch (OperationCanceledException)
             {
                 Debug.LogWarning("[NetworkGameManager] Movement presentation timeout. Forcing turn transition.");
             }
@@ -224,13 +250,53 @@ namespace Runtime.Network
             _gameUIState.LastDiceResult.Value = next;
         }
         
-        private void OnPlayerPositionChanged(SyncDictionaryOperation op, int key, int value, bool asServer)
+        [Server]
+        public void ServerRegisterPlayer(NetworkPlayer player)
+        {
+            if (player == null || !player.Owner.IsValid)
+                return;
+
+            int playerId = player.Owner.ClientId;
+
+            if (_players.TryGetValue(playerId, out var current) && current == player)
+                return;
+
+            _players[playerId] = player;
+
+            if (player.PlayerId < 0)
+                player.ServerInitialize(playerId, startPosition: 0);
+
+            player.currentPosition.OnChange += (prev, next, asServer) => OnPlayerPositionChanged(playerId, prev, next, asServer);
+            
+            ServerTryStartGame();
+
+            Debug.Log($"[NetworkGameManager] Player registered: {playerId}");
+        }
+
+        [Server]
+        public void ServerUnregisterPlayer(NetworkPlayer player)
+        {
+            int playerId = player.PlayerId;
+
+            if (_players.TryGetValue(playerId, out var current) && current == player)
+            {
+                _players.Remove(playerId);
+            }
+        }
+        
+        private void OnPlayerPositionChanged(int playerId, int prev, int next, bool asServer)
         {
             if (asServer) return;
-            if (op is SyncDictionaryOperation.Add or SyncDictionaryOperation.Set)
+            if (prev != next)
             {
-                _gameUIState.PlayerPositions[key] = value;
+                _gameUIState.PlayerPositions[playerId] = next;
             }
+            
+        }
+
+        private bool TryGetPlayer(int playerId, out NetworkPlayer player)
+        {
+            return _players.TryGetValue(playerId, out player);
         }
     }
 }
