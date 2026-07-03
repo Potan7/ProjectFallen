@@ -41,6 +41,9 @@ namespace Runtime.DI
             builder.Register<ICardDatabase, CardDatabase>(Lifetime.Singleton);
             builder.Register<ICardService, CardService>(Lifetime.Singleton);
             builder.Register<ICardEffectResolver, CardEffectResolver>(Lifetime.Singleton);
+            builder.Register<NetworkPlayerRegistry>(Lifetime.Singleton);
+            builder.Register<MovementPresentationCoordinator>(Lifetime.Singleton);
+            builder.Register<DiceTurnService>(Lifetime.Singleton);
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
