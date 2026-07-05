@@ -50,6 +50,7 @@ namespace Runtime.DI
             builder.Register<DiceTurnService>(Lifetime.Singleton);
             builder.Register<TurnFlowService>(Lifetime.Singleton);
             builder.Register<TurnStartService>(Lifetime.Singleton);
+            builder.Register<NetworkGameStateBridge>(Lifetime.Singleton);
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);

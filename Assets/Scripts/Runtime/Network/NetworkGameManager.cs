@@ -6,7 +6,6 @@ using R3;
 using Runtime.GameFlow;
 using Runtime.Presentation;
 using Runtime.Serialization;
-using Runtime.UI.GamePlay;
 using UnityEngine;
 using VContainer;
 
@@ -20,11 +19,13 @@ namespace Runtime.Network
         private readonly SyncVar<int> _syncLastDiceRolled = new(0);
 
         private IGameFlowService _gameFlowService;
-        private GameUIState _gameUIState;
         private NetworkPlayerRegistry _playerRegistry;
         private DiceTurnService _diceTurnService;
         private MovementPresentationCoordinator _movementPresentationCoordinator;
         private TurnFlowService _turnFlowService;
+        private NetworkGameStateBridge _stateBridge;
+
+        public NetworkGameStateBridge StateBridge => _stateBridge;
 
         private bool _gameStarted;
         
@@ -33,18 +34,18 @@ namespace Runtime.Network
         [Inject]
         public void Construct(
             IGameFlowService gameFlowService,
-            GameUIState gameUIState,
             NetworkPlayerRegistry playerRegistry,
             DiceTurnService diceTurnService,
             MovementPresentationCoordinator movementPresentationCoordinator,
-            TurnFlowService turnFlowService)
+            TurnFlowService turnFlowService,
+            NetworkGameStateBridge stateBridge)
         {
             _gameFlowService = gameFlowService;
-            _gameUIState = gameUIState;
             _playerRegistry = playerRegistry;
             _diceTurnService = diceTurnService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
             _turnFlowService = turnFlowService;
+            _stateBridge = stateBridge;
             
             Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -78,6 +79,7 @@ namespace Runtime.Network
             base.OnStartClient();
 
             Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
+            ConnectExistingPlayersToStateBridge();
         }
 
         public override void OnStopServer()
@@ -124,6 +126,7 @@ namespace Runtime.Network
         [Server]
         public void ServerRegisterPlayer(NetworkPlayer player)
         {
+            player.SetStateBridge(_stateBridge);
             _playerRegistry.Register(player, OnPlayerPositionChanged);
             ServerTryStartGame();
         }
@@ -141,8 +144,8 @@ namespace Runtime.Network
                 FindObjectsInactive.Exclude,
                 FindObjectsSortMode.None);
 
-            for (int i = 0; i < players.Length; i++)
-                ServerRegisterPlayer(players[i]);
+            foreach (var player in players)
+                ServerRegisterPlayer(player);
         }
 
         [Server]
@@ -168,26 +171,26 @@ namespace Runtime.Network
 
         private void OnCurrentPlayerChanged(int prev, int next, bool asServer)
         {
-            if (asServer || _gameUIState == null)
+            if (asServer)
                 return;
 
-            _gameUIState.CurrentTurnPlayerId.Value = next;
+            _stateBridge.ApplyCurrentTurnPlayer(next);
         }
 
         private void OnLastDiceRolledChanged(int prev, int next, bool asServer)
         {
-            if (asServer || _gameUIState == null)
+            if (asServer)
                 return;
 
-            _gameUIState.LastDiceResult.Value = next;
+            _stateBridge.ApplyLastDiceResult(next);
         }
 
         private void OnPlayerPositionChanged(int playerId, int prev, int next, bool asServer)
         {
-            if (asServer || _gameUIState == null || prev == next)
+            if (asServer || prev == next)
                 return;
 
-            _gameUIState.PlayerPositions[playerId] = next;
+            _stateBridge.ApplyPlayerPosition(playerId, next);
         }
 
         public void SetLastDiceResult(int diceResult)
@@ -198,6 +201,16 @@ namespace Runtime.Network
         public void BroadcastMovementPresentation(PlayerMovementData data)
         {
             RpcPlayMovementPresentation(data);
+        }
+
+        private void ConnectExistingPlayersToStateBridge()
+        {
+            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(
+                FindObjectsInactive.Exclude,
+                FindObjectsSortMode.None);
+
+            foreach (var player in players)
+                player.SetStateBridge(_stateBridge);
         }
     }
 }

@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Text;
+using R3;
+using Runtime.Card;
+using Runtime.UI.Common;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,15 +18,19 @@ namespace Runtime.UI.GamePlay
         [SerializeField] private TextMeshProUGUI currentPlayerIdText;
         [SerializeField] private TextMeshProUGUI diceResultText;
         [SerializeField] private Button rollDiceButton;
+        
+        [Header("Card")]
+        [SerializeField] private UICardView cardViewPrefab;
+        [SerializeField] private RectTransform hand;
+        
+        private readonly List<UICardView> _cardViews = new List<UICardView>();
+        private readonly List<UICardView> _pooledCardViews = new List<UICardView>();
+        private Action<int> _cachedCardClickHandler;
 
-        public event Action OnRollDiceClicked;
-
+        // public event Action OnRollDiceClicked;
+        public Observable<Unit> OnRollDiceClicked => rollDiceButton.onClick.AsObservable();
+        
         private int _playerId;
-
-        private void Awake()
-        {
-            rollDiceButton.onClick.AddListener(() => OnRollDiceClicked?.Invoke());
-        }
 
         public void UpdateTurnText(int playerId)
         {
@@ -40,6 +48,52 @@ namespace Runtime.UI.GamePlay
         {
             _playerId = playerId;
             playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
+        }
+
+        private void Awake()
+        {
+            _cachedCardClickHandler = OnClickCard;
+        }
+
+        public void AddHandCard(HandCard handCard, CardData card)
+        {
+            UICardView cardView;
+            if (_pooledCardViews.Count == 0)
+            {
+                cardView = Instantiate(cardViewPrefab, hand);
+            }
+            else
+            {
+                int last = _pooledCardViews.Count - 1;
+                cardView = _pooledCardViews[last];
+                _pooledCardViews.RemoveAt(last);
+                
+                cardView.transform.SetAsLastSibling();
+            }
+            
+            cardView.Setup(handCard, card, _cachedCardClickHandler);
+            
+            _cardViews.Add(cardView);
+        }
+
+        public void RemoveHandCard(int instanceId)
+        {
+            for (int i = 0; i < _cardViews.Count; i++)
+            {
+                if (_cardViews[i].InstanceId != instanceId) continue;
+                
+                UICardView cardView = _cardViews[i];
+                
+                _cardViews.RemoveAt(i);
+                cardView.Release();
+                _pooledCardViews.Add(cardView);
+                break;
+            }
+        }
+
+        private void OnClickCard(int instanceId)
+        {
+            Debug.Log($"[GameUIView] {instanceId} card is clicked");
         }
     }
 }
