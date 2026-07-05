@@ -16,7 +16,7 @@ namespace Runtime.UI.Common
         [SerializeField] private TextMeshProUGUI cardDescription;
 
         private Action<int> _onClicked;
-        private readonly Vector3 _endScale = new Vector3(1.2f, 1.2f, 1.2f);
+        private readonly Vector3 _endScale = new Vector3(1.1f, 1.1f, 1.1f);
 
         public CardData cardData;
         public int InstanceId { get; private set; }

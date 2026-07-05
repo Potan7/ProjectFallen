@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Runtime.Board;
 using Runtime.GameFlow;
-using Runtime.Network;
 
 namespace Runtime.Card
 {
@@ -27,7 +26,6 @@ namespace Runtime.Card
     {
         private readonly IBoardService _boardService;
         private readonly IGameFlowService _gameFlowService;
-        private readonly INetworkGameManager _networkGameManager;
         
         // 카드 효과 체인을 관리할 LIFO 스택
         private readonly Stack<PendingEffect> _effectStack = new();
@@ -38,12 +36,10 @@ namespace Runtime.Card
 
         public CardEffectResolver(
             IBoardService boardService,
-            IGameFlowService gameFlowService,
-            INetworkGameManager networkGameManager)
+            IGameFlowService gameFlowService)
         {
             _boardService = boardService;
             _gameFlowService = gameFlowService;
-            _networkGameManager = networkGameManager;
         }
 
         public async UniTask PlayCardAsync(int ownerPlayerId, int targetPlayerId, CardData cardData)

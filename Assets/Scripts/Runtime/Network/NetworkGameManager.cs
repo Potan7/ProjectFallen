@@ -1,8 +1,10 @@
 using System;
 using Cysharp.Threading.Tasks;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using R3;
+using Runtime.Card;
 using Runtime.GameFlow;
 using Runtime.Presentation;
 using Runtime.Serialization;
@@ -24,6 +26,7 @@ namespace Runtime.Network
         private MovementPresentationCoordinator _movementPresentationCoordinator;
         private TurnFlowService _turnFlowService;
         private NetworkGameStateBridge _stateBridge;
+        private CardFlowService _cardFlowService;
 
         public NetworkGameStateBridge StateBridge => _stateBridge;
 
@@ -38,7 +41,8 @@ namespace Runtime.Network
             DiceTurnService diceTurnService,
             MovementPresentationCoordinator movementPresentationCoordinator,
             TurnFlowService turnFlowService,
-            NetworkGameStateBridge stateBridge)
+            NetworkGameStateBridge stateBridge,
+            CardFlowService cardFlowService)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
@@ -46,6 +50,7 @@ namespace Runtime.Network
             _movementPresentationCoordinator = movementPresentationCoordinator;
             _turnFlowService = turnFlowService;
             _stateBridge = stateBridge;
+            _cardFlowService = cardFlowService;
             
             Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -211,6 +216,41 @@ namespace Runtime.Network
 
             foreach (var player in players)
                 player.SetStateBridge(_stateBridge);
+        }
+
+        public void RequestUseCardFromLocalPlayer(int cardInstanceId)
+        {
+
+            if (!IsClientInitialized)
+                return;
+
+            CmdRequestUseCard(cardInstanceId);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestUseCard(int handCardInstanceId, NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid)
+                return;
+
+            int playerId = caller.ClientId;
+            if (_syncCurrentPlayerId.Value != playerId) return;
+            if (!_playerRegistry.TryGet(playerId, out var player)) return;
+            
+            HandleUseCardAsync(player, handCardInstanceId).Forget();
+
+            // 1. 현재 턴인지 검증
+            // 2. playerId의 NetworkPlayer 찾기
+            // 3. player.ServerTryRemoveCardByInstanceId(handCardInstanceId, out int cardId)
+            // 4. CardDatabase.GetCardData(cardId)
+            // 5. CardEffectResolver 실행
+        }
+
+        private async UniTaskVoid HandleUseCardAsync(NetworkPlayer player, int handCardInstanceId)
+        {
+            bool used = await _cardFlowService.ServerTryUseCardAsync(player, handCardInstanceId);
+            if (!used)
+                Debug.LogWarning($"[NetworkGameManager] Failed to use card. PlayerId: {player.PlayerId}, HandCardInstanceId: {handCardInstanceId}", this);
         }
     }
 }

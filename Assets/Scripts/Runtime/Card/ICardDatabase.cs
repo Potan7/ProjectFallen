@@ -12,6 +12,7 @@ namespace Runtime.Card
     public interface ICardDatabase
     {
         CardData GetCardData(int cardId);
+        bool TryGetCardData(int cardId, out CardData cardData);
         IReadOnlyList<CardData> GetCardAllCardsByType(CardType cardType);
     }
     
@@ -55,10 +56,8 @@ namespace Runtime.Card
             }
         }
         
-        public CardData GetCardData(int cardId)
-        {
-            return _cardDataDict.GetValueOrDefault(cardId);
-        }
+        public CardData GetCardData(int cardId) => _cardDataDict.GetValueOrDefault(cardId);
+        public bool  TryGetCardData(int cardId, out CardData cardData) => _cardDataDict.TryGetValue(cardId, out cardData);
 
         public IReadOnlyList<CardData> GetCardAllCardsByType(CardType cardType)
         {

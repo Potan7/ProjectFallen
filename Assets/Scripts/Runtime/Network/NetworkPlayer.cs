@@ -95,19 +95,16 @@ namespace Runtime.Network
         }
 
         [Server]
-        public bool ServerRemoveCard(int cardId)
+        public bool ServerTryGetHandCard(int instanceId, out HandCard handCard)
         {
-            for (int i = 0; i < _hand.Count; i++)
+            foreach (var card in _hand)
             {
-                if (_hand[i].CardId != cardId)
-                    continue;
-
-                _hand.RemoveAt(i);
-                HandCount.Value = _hand.Count;
-                TargetUpdateHand(Owner, _hand);
+                if (card.InstanceId != instanceId) continue;
+                handCard = card;
                 return true;
-            }
-
+            }  
+            
+            handCard = default;
             return false;
         }
 

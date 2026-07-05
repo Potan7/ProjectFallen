@@ -29,14 +29,22 @@ namespace Runtime.UI.GamePlay
 
         // public event Action OnRollDiceClicked;
         public Observable<Unit> OnRollDiceClicked => rollDiceButton.onClick.AsObservable();
+        private readonly Subject<int> _onCardClickedSubject = new Subject<int>();
+        public Observable<int> OnCardClicked => _onCardClickedSubject.AsObservable();
         
         private int _playerId;
+        
+        private void Awake()
+        {
+            _cachedCardClickHandler = OnClickCard;
+        }
 
-        public void UpdateTurnText(int playerId)
+        public void UpdateCurrentPlayer(int playerId)
         {
             currentPlayerIdText.SetText(ZString.Format("Current Player: {0}", playerId));
 
-            rollDiceButton.interactable = playerId == _playerId;
+            bool isPlayerTurn = playerId == _playerId;
+            rollDiceButton.interactable = isPlayerTurn;
         }
 
         public void UpdateDiceResultText(int result)
@@ -48,11 +56,6 @@ namespace Runtime.UI.GamePlay
         {
             _playerId = playerId;
             playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
-        }
-
-        private void Awake()
-        {
-            _cachedCardClickHandler = OnClickCard;
         }
 
         public void AddHandCard(HandCard handCard, CardData card)
@@ -93,7 +96,12 @@ namespace Runtime.UI.GamePlay
 
         private void OnClickCard(int instanceId)
         {
-            Debug.Log($"[GameUIView] {instanceId} card is clicked");
+            _onCardClickedSubject.OnNext(instanceId);
+        }
+
+        private void OnDestroy()
+        {
+            _onCardClickedSubject.Dispose();
         }
     }
 }

@@ -23,6 +23,8 @@ namespace Runtime.UI.GamePlay
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
         private readonly Dictionary<int, HandCard> _currentCardsByInstanceId = new();
+
+        private bool _diceRolled;
         
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
@@ -42,7 +44,11 @@ namespace Runtime.UI.GamePlay
             
             // Model(상태)의 변화를 감지하여 View를 갱신하도록 R3 바인딩
             _state.CurrentTurnPlayerId
-                .Subscribe(this, (id, p) => p._view.UpdateTurnText(id))
+                .Subscribe(this, (id, p) =>
+                {
+                    p._view.UpdateCurrentPlayer(id);
+                    p._diceRolled = false;
+                })
                 .AddTo(ref _disposableBag);
             
             _state.LastDiceResult
@@ -56,30 +62,49 @@ namespace Runtime.UI.GamePlay
             
             // View의 이벤트를 감지하여 서버(Model)에 신호 전달
             _view.OnRollDiceClicked
-                .Subscribe(this, (_, p) => p._networkGameManager.RequestRollDiceFromLocalPlayer())
+                .ThrottleFirst(TimeSpan.FromMilliseconds(300))
+                .Where(this, (_, presenter) => !presenter._diceRolled)
+                .Subscribe(this, (_, p) =>
+                {
+                    p._networkGameManager.RequestRollDiceFromLocalPlayer();
+                    p._diceRolled = true;
+                })
+                .AddTo(ref _disposableBag);
+
+            _view.OnCardClicked
+                .ThrottleFirst(TimeSpan.FromMilliseconds(300))
+                .Where(this, (_, presenter) => !presenter._diceRolled)
+                .Subscribe(this, (id, presenter) => presenter.HandleCardClicked(id))
                 .AddTo(ref _disposableBag);
             
-            _view.SetPlayerId(InstanceFinder.ClientManager.Connection.ClientId);
+            _view.SetPlayerId(_networkGameManager.ClientManager.Connection.ClientId);
         }
-        
 
         public void Dispose()
         {
-            // 모든 R3 구독을 일괄 해제
             _disposableBag.Dispose();
         }
 
+        private void HandleCardClicked(int cardInstanceId)
+        {
+            if (_networkGameManager.ClientManager.Connection.ClientId != _state.CurrentTurnPlayerId.CurrentValue)
+            {
+                return;
+            }
+
+            _networkGameManager.RequestUseCardFromLocalPlayer(cardInstanceId);
+        }
+        
         private void RefreshHandDiff(List<HandCard> hand)
         {
             BuildCardsByInstanceId(_previousHand, _previousCardsByInstanceId);
             BuildCardsByInstanceId(hand, _currentCardsByInstanceId);
             
-            foreach (var pair in _currentCardsByInstanceId)
+            foreach (var (id, handCard) in _currentCardsByInstanceId)
             {
-                if (_previousCardsByInstanceId.ContainsKey(pair.Key))
+                if (_previousCardsByInstanceId.ContainsKey(id))
                     continue;
 
-                HandCard handCard = pair.Value;
                 CardData card = _cardDatabase.GetCardData(handCard.CardId);
                 if (card != null)
                     _view.AddHandCard(handCard, card);
