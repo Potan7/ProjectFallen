@@ -9,10 +9,12 @@ namespace Runtime.Board
         
         public int CalculateNextPosition(int currentPosition, int diceRoll)
         {
-            int nextPosition = currentPosition + diceRoll;
-            int goalIndex = TrackLength - 1;
+            return CalculateMovedPosition(currentPosition, diceRoll);
+        }
 
-            return Mathf.Min(nextPosition, goalIndex);
+        public int CalculateMovedPosition(int currentPosition, int amount)
+        {
+            return Mathf.Clamp(currentPosition + amount, 0, TrackLength - 1);
         }
 
         public bool HasReachedGoal(int position)

@@ -4,7 +4,6 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using R3;
-using Runtime.Card;
 using Runtime.GameFlow;
 using Runtime.Presentation;
 using Runtime.Serialization;
@@ -15,43 +14,33 @@ namespace Runtime.Network
 {
     public sealed class NetworkGameManager : NetworkBehaviour, INetworkGameManager, INetworkGameStateBroadcaster, INetworkMovementBroadcaster
     {
-        [SerializeField] private int minimumPlayerCount = 2;
-
         private readonly SyncVar<int> _syncCurrentPlayerId = new(-1);
         private readonly SyncVar<int> _syncLastDiceRolled = new(0);
 
         private IGameFlowService _gameFlowService;
-        private NetworkPlayerRegistry _playerRegistry;
-        private DiceTurnService _diceTurnService;
         private MovementPresentationCoordinator _movementPresentationCoordinator;
-        private TurnFlowService _turnFlowService;
         private NetworkGameStateBridge _stateBridge;
-        private CardFlowService _cardFlowService;
+        private ServerGameSessionService _sessionService;
+        private ServerPlayerCommandService _playerCommandService;
+
+        private IDisposable _currentPlayerIdDisposable;
 
         public NetworkGameStateBridge StateBridge => _stateBridge;
-
-        private bool _gameStarted;
-        
-        private IDisposable _currentPlayerIdDisposable;
 
         [Inject]
         public void Construct(
             IGameFlowService gameFlowService,
-            NetworkPlayerRegistry playerRegistry,
-            DiceTurnService diceTurnService,
             MovementPresentationCoordinator movementPresentationCoordinator,
-            TurnFlowService turnFlowService,
             NetworkGameStateBridge stateBridge,
-            CardFlowService cardFlowService)
+            ServerGameSessionService sessionService,
+            ServerPlayerCommandService playerCommandService)
         {
             _gameFlowService = gameFlowService;
-            _playerRegistry = playerRegistry;
-            _diceTurnService = diceTurnService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
-            _turnFlowService = turnFlowService;
             _stateBridge = stateBridge;
-            _cardFlowService = cardFlowService;
-            
+            _sessionService = sessionService;
+            _playerCommandService = playerCommandService;
+
             Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
 
@@ -66,7 +55,7 @@ namespace Runtime.Network
             base.OnStartServer();
 
             Debug.Log("[NetworkGameManager] OnStartServer called.");
-            
+
             if (IsServerInitialized)
             {
                 _currentPlayerIdDisposable?.Dispose();
@@ -76,7 +65,7 @@ namespace Runtime.Network
             }
 
             ServerRegisterExistingPlayers();
-            ServerTryStartGame();
+            _sessionService.TryStartGame();
         }
 
         public override void OnStartClient()
@@ -91,7 +80,7 @@ namespace Runtime.Network
         {
             _currentPlayerIdDisposable?.Dispose();
             _currentPlayerIdDisposable = null;
-            
+
             base.OnStopServer();
         }
 
@@ -110,16 +99,47 @@ namespace Runtime.Network
             CmdRequestRollDice(localPlayerId);
         }
 
-        [ServerRpc(RequireOwnership = false)]
-        public void CmdRequestRollDice(int playerId)
+        public void RequestUseCardFromLocalPlayer(int cardInstanceId, int selectedTargetPlayerId = -1)
         {
-            _diceTurnService.HandleRollDiceAsync(playerId, ServerManager.Clients.Count, this, this).Forget();
+            if (!IsClientInitialized)
+                return;
+
+            if (selectedTargetPlayerId < 0)
+                selectedTargetPlayerId = ClientManager.Connection.ClientId;
+
+            CmdRequestUseCard(cardInstanceId, selectedTargetPlayerId);
         }
 
         [ServerRpc(RequireOwnership = false)]
-        public void CmdNotifyMovementComplete(int connectionId)
+        public void CmdRequestRollDice(int playerId)
         {
-            _movementPresentationCoordinator.NotifyComplete(connectionId);
+            _playerCommandService
+                .HandleRollDiceAsync(playerId, ServerManager.Clients.Count, this, this)
+                .Forget();
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        public void CmdNotifyMovementComplete(int presentationId, NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid)
+                return;
+
+            _movementPresentationCoordinator.NotifyComplete(presentationId, caller.ClientId);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestUseCard(
+            int handCardInstanceId,
+            int selectedTargetPlayerId,
+            NetworkConnection caller = null)
+        {
+            _playerCommandService.HandleUseCardAsync(
+                    caller,
+                    handCardInstanceId,
+                    selectedTargetPlayerId,
+                    ServerManager.Clients.Count,
+                    this)
+                .Forget();
         }
 
         [ObserversRpc]
@@ -131,15 +151,23 @@ namespace Runtime.Network
         [Server]
         public void ServerRegisterPlayer(NetworkPlayer player)
         {
-            player.SetStateBridge(_stateBridge);
-            _playerRegistry.Register(player, OnPlayerPositionChanged);
-            ServerTryStartGame();
+            _sessionService.RegisterPlayer(player, OnPlayerPositionChanged);
         }
 
         [Server]
         public void ServerUnregisterPlayer(NetworkPlayer player)
         {
-            _playerRegistry.Unregister(player);
+            _sessionService.UnregisterPlayer(player);
+        }
+
+        public void SetLastDiceResult(int diceResult)
+        {
+            _syncLastDiceRolled.Value = diceResult;
+        }
+
+        public void BroadcastMovementPresentation(PlayerMovementData data)
+        {
+            RpcPlayMovementPresentation(data);
         }
 
         [Server]
@@ -153,25 +181,14 @@ namespace Runtime.Network
                 ServerRegisterPlayer(player);
         }
 
-        [Server]
-        private void ServerTryStartGame()
+        private void ConnectExistingPlayersToStateBridge()
         {
-            if (_gameStarted)
-                return;
+            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(
+                FindObjectsInactive.Exclude,
+                FindObjectsSortMode.None);
 
-            if (_playerRegistry.Count < minimumPlayerCount)
-            {
-                Debug.Log($"[NetworkGameManager] Waiting for more players. {_playerRegistry.Count}/{minimumPlayerCount}");
-                return;
-            }
-
-            _gameStarted = true;
-
-            var playerIds = _playerRegistry.GetSortedPlayerIds();
-            // _gameFlowService.StartGame(playerIds);
-            _turnFlowService.StartGameAsync(playerIds).Forget();
-            
-            Debug.Log($"[NetworkGameManager] Game started with {playerIds.Count} players.", this);
+            foreach (var player in players)
+                player.SetStateBridge(_stateBridge);
         }
 
         private void OnCurrentPlayerChanged(int prev, int next, bool asServer)
@@ -196,61 +213,6 @@ namespace Runtime.Network
                 return;
 
             _stateBridge.ApplyPlayerPosition(playerId, next);
-        }
-
-        public void SetLastDiceResult(int diceResult)
-        {
-            _syncLastDiceRolled.Value = diceResult;
-        }
-
-        public void BroadcastMovementPresentation(PlayerMovementData data)
-        {
-            RpcPlayMovementPresentation(data);
-        }
-
-        private void ConnectExistingPlayersToStateBridge()
-        {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(
-                FindObjectsInactive.Exclude,
-                FindObjectsSortMode.None);
-
-            foreach (var player in players)
-                player.SetStateBridge(_stateBridge);
-        }
-
-        public void RequestUseCardFromLocalPlayer(int cardInstanceId)
-        {
-
-            if (!IsClientInitialized)
-                return;
-
-            CmdRequestUseCard(cardInstanceId);
-        }
-
-        [ServerRpc(RequireOwnership = false)]
-        private void CmdRequestUseCard(int handCardInstanceId, NetworkConnection caller = null)
-        {
-            if (caller == null || !caller.IsValid)
-                return;
-
-            int playerId = caller.ClientId;
-            if (_syncCurrentPlayerId.Value != playerId) return;
-            if (!_playerRegistry.TryGet(playerId, out var player)) return;
-            
-            HandleUseCardAsync(player, handCardInstanceId).Forget();
-
-            // 1. 현재 턴인지 검증
-            // 2. playerId의 NetworkPlayer 찾기
-            // 3. player.ServerTryRemoveCardByInstanceId(handCardInstanceId, out int cardId)
-            // 4. CardDatabase.GetCardData(cardId)
-            // 5. CardEffectResolver 실행
-        }
-
-        private async UniTaskVoid HandleUseCardAsync(NetworkPlayer player, int handCardInstanceId)
-        {
-            bool used = await _cardFlowService.ServerTryUseCardAsync(player, handCardInstanceId);
-            if (!used)
-                Debug.LogWarning($"[NetworkGameManager] Failed to use card. PlayerId: {player.PlayerId}, HandCardInstanceId: {handCardInstanceId}", this);
         }
     }
 }

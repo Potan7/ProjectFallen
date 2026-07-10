@@ -14,13 +14,57 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Card.CardDataSheet
   cards:
   - cardId: 0
-    cardName: TestCard
+    cardName: DrawCard
+    cardImage: {fileID: 0}
+    cardDescription: "\uD14C\uC2A4\uD2B8 \uCE74\uB4DC\uC785\uB2C8\uB2E4.\n\uCE74\uB4DC\uB97C
+      3\uC7A5 \uB4DC\uB85C\uC6B0\uD569\uB2C8\uB2E4."
+    cardType: 0
+    useConditions: []
+    targetSelector:
+      rid: 5670243271169278146
+    useEffects:
+    - rid: 5670243271169278147
+  - cardId: 1
+    cardName: MoveCard
     cardImage: {fileID: 0}
     cardDescription: "\uD14C\uC2A4\uD2B8 \uCE74\uB4DC\uC785\uB2C8\uB2E4.\n\uC55E\uC73C\uB85C
-      3\uCE78 \uC804\uC9C4\uD569\uB2C8\uB2E4."
+      2\uCE78 \uC804\uC9C4\uD569\uB2C8\uB2E4."
     cardType: 0
-    effects:
-    - targetType: 0
-      valueSource: 0
-      constantValue: 3
-      actionType: 0
+    useConditions: []
+    targetSelector:
+      rid: 5670243271169278146
+    useEffects:
+    - rid: 5670243271169278159
+  - cardId: 2
+    cardName: TargetMoveCard
+    cardImage: {fileID: 0}
+    cardDescription: "\uD14C\uC2A4\uD2B8 \uCE74\uB4DC\uC785\uB2C8\uB2E4.\n\uB300\uC0C1\uC744
+      2\uCE78 \uB4A4\uB85C \uBCF4\uB0C5\uB2C8\uB2E4"
+    cardType: 0
+    useConditions: []
+    targetSelector:
+      rid: 5670243271169278161
+    useEffects:
+    - rid: 5670243271169278162
+  references:
+    version: 2
+    RefIds:
+    - rid: 5670243271169278146
+      type: {class: SelfTargetSelector, ns: Runtime.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243271169278147
+      type: {class: DrawCardEffect, ns: Runtime.Card, asm: Assembly-CSharp}
+      data:
+        drawCount: 3
+        drawCardTypes: 00000000
+    - rid: 5670243271169278159
+      type: {class: MoveCardEffect, ns: Runtime.Card, asm: Assembly-CSharp}
+      data:
+        moveCount: 2
+    - rid: 5670243271169278161
+      type: {class: SelectedPlayerTargetSelector, ns: Runtime.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243271169278162
+      type: {class: MoveCardEffect, ns: Runtime.Card, asm: Assembly-CSharp}
+      data:
+        moveCount: -2

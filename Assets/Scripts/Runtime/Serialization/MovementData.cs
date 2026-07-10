@@ -15,6 +15,7 @@ namespace Runtime.Serialization
     /// </summary>
     public struct PlayerMovementData
     {
+        public int PresentationId;
         public int PlayerId;
         public int FromIndex;
         public int ToIndex;

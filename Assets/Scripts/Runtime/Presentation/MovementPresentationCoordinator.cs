@@ -13,27 +13,29 @@ namespace Runtime.Presentation
         private static readonly TimeSpan PresentationTimeout = TimeSpan.FromSeconds(5.0);
 
         private readonly GameUIState _gameUIState;
-        private readonly HashSet<int> _readyConnectionIds = new();
+        private readonly Dictionary<int, HashSet<int>> _readyConnectionsByPresentation = new();
 
         public MovementPresentationCoordinator(GameUIState gameUIState)
         {
             _gameUIState = gameUIState;
         }
 
-        public void Reset()
+        public void Begin(int presentationId)
         {
-            _readyConnectionIds.Clear();
+            _readyConnectionsByPresentation[presentationId] = new HashSet<int>();
         }
 
-        public void NotifyComplete(int connectionId)
+        public void NotifyComplete(int presentationId, int connectionId)
         {
-            _readyConnectionIds.Add(connectionId);
+            if (_readyConnectionsByPresentation.TryGetValue(presentationId, out HashSet<int> connections))
+                connections.Add(connectionId);
         }
 
-        public async UniTask WaitForAllClientsAsync(int requiredClientCount, CancellationToken cancellationToken)
+        public async UniTask WaitForAllClientsAsync(
+            int presentationId,
+            int requiredClientCount,
+            CancellationToken cancellationToken)
         {
-            _requiredClientCount = requiredClientCount;
-
             using var timeoutCts = new CancellationTokenSource(PresentationTimeout);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
@@ -42,26 +44,31 @@ namespace Runtime.Presentation
             try
             {
                 await UniTask.WaitUntil(
-                    this,
-                    static coordinator => coordinator._readyConnectionIds.Count >= coordinator._requiredClientCount,
+                    (this, presentationId, requiredClientCount),
+                    static state => state.Item1.IsComplete(state.presentationId, state.requiredClientCount),
                     cancellationToken: linkedCts.Token);
             }
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
             {
                 Debug.LogWarning("[MovementPresentationCoordinator] Movement presentation timeout. Forcing turn transition.");
             }
-        }
-
-        private int _requiredClientCount;
-
-        public UniTask WaitForAllClientsAsync(int requiredClientCount)
-        {
-            return WaitForAllClientsAsync(requiredClientCount, CancellationToken.None);
+            finally
+            {
+                _readyConnectionsByPresentation.Remove(presentationId);
+            }
         }
 
         public void PlayClientPresentation(PlayerMovementData data)
         {
             _gameUIState?.OnPlayMovementPresentation.OnNext(data);
+        }
+
+        private bool IsComplete(int presentationId, int requiredClientCount)
+        {
+            return _readyConnectionsByPresentation.TryGetValue(
+                       presentationId,
+                       out HashSet<int> connections) &&
+                   connections.Count >= requiredClientCount;
         }
     }
 }

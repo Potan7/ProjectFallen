@@ -17,6 +17,12 @@ namespace Runtime.Card
         public int DrawCard(CardType cardType)
         {
             var list = _cardDatabase.GetCardAllCardsByType(cardType);
+            if (list == null || list.Count == 0)
+            {
+                Debug.LogWarning($"DrawCard: 조건에 맞는 카드가 없습니다. CardType: {cardType}");
+                return -1;
+            }
+
             int idx = Random.Range(0, list.Count);
 
             return list[idx].cardId;
@@ -31,6 +37,9 @@ namespace Runtime.Card
             foreach (var type in targetCardTypes)
             {
                 var list = _cardDatabase.GetCardAllCardsByType(type);
+                if (list == null || list.Count == 0)
+                    continue;
+
                 allCount += list.Count;
                 _cardCache.Add(list);
             }

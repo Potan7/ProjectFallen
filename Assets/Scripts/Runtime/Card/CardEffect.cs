@@ -1,22 +1,45 @@
 using Cysharp.Threading.Tasks;
-using Runtime.Board;
-using Runtime.GameFlow;
-using Runtime.Network;
-using UnityEngine;
 
 namespace Runtime.Card
 {
-    /// <summary>
-    /// 카드 효과가 실행될 때 비즈니스 서비스에 접근하기 위해 전달받는 런타임 컨텍스트입니다.
-    /// </summary>
-    public struct CardExecutionContext
+    public readonly struct CardRuleContext
     {
-        public int OwnerPlayerId;
-        public int TargetPlayerId;
-        
-        public IBoardService BoardService;
-        public IGameFlowService GameFlowService;
-        public ICardService CardService;
-        public INetworkGameManager NetworkManagerRaw;
+        public readonly CardRuleRequest Request;
+        public readonly CardRuleServices Services;
+        public readonly CardResolutionOutput Output;
+
+        public int OwnerPlayerId => Request.OwnerPlayerId;
+        public int SelectedPlayerId => Request.SelectedPlayerId;
+        public CardData SourceCard => Request.SourceCard;
+
+        public CardRuleContext(
+            int ownerPlayerId,
+            int selectedPlayerId,
+            CardData sourceCard,
+            CardRuleServices services,
+            CardResolutionOutput output)
+        {
+            Request = new CardRuleRequest(ownerPlayerId, selectedPlayerId, sourceCard);
+            Services = services;
+            Output = output;
+        }
+    }
+
+    [System.Serializable]
+    public abstract class CardCondition
+    {
+        public abstract bool IsSatisfied(in CardRuleContext context);
+    }
+
+    [System.Serializable]
+    public abstract class CardTargetSelector
+    {
+        public abstract int SelectTargetPlayerId(in CardRuleContext context);
+    }
+
+    [System.Serializable]
+    public abstract class CardEffect
+    {
+        public abstract UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId);
     }
 }

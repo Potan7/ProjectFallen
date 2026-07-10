@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FishNet;
 using LitMotion;
@@ -25,7 +26,8 @@ namespace Runtime.Presentation
         
         private int _targetPlayerId; 
         private int _currentTileIndex = 0; 
-        private bool _isMoving = false;
+        private readonly Queue<PlayerMovementData> _movementQueue = new();
+        private bool _isProcessingMovementQueue;
 
         private Vector3 _start;
         private Vector3 _end;
@@ -47,28 +49,53 @@ namespace Runtime.Presentation
             // 2. 서버가 보내는 이동 연출 명령(Subject) 구독 개시
             _uiState.OnPlayMovementPresentation
                 .Where(this, (data, view) => data.PlayerId == view._targetPlayerId)
-                .Subscribe(this, (data, view) =>
-                    view.HandleMovementPresentation(data).Forget()
-                )
+                .Subscribe(this, (data, view) => view.EnqueueMovement(data))
                 .AddTo(destroyCancellationToken);
         }
 
         /// <summary>
         /// 서버의 연출 지시 패킷을 받아 이동 타입별로 연출을 실행하고, 종료 시 서버에 완료를 알리는 핵심 연출 핸들러입니다.
         /// </summary>
-        private async UniTaskVoid HandleMovementPresentation(PlayerMovementData data)
+        private void EnqueueMovement(PlayerMovementData data)
         {
-            if (_isMoving) return;
-            _isMoving = true;
+            _movementQueue.Enqueue(data);
+            if (!_isProcessingMovementQueue)
+                ProcessMovementQueueAsync().Forget();
+        }
+
+        private async UniTaskVoid ProcessMovementQueueAsync()
+        {
+            if (_isProcessingMovementQueue)
+                return;
+
+            _isProcessingMovementQueue = true;
+            try
+            {
+                while (_movementQueue.Count > 0)
+                {
+                    PlayerMovementData data = _movementQueue.Dequeue();
+                    await PlayMovementAsync(data);
+                    _networkGameManager.CmdNotifyMovementComplete(data.PresentationId);
+                }
+            }
+            finally
+            {
+                _isProcessingMovementQueue = false;
+            }
+        }
+
+        private async UniTask PlayMovementAsync(PlayerMovementData data)
+        {
 
             // 1. 이동 타입에 따른 비주얼 연출 분기 처리
             switch (data.MoveType)
             {
                 case MovementType.WalkAndJump:
                     // 주사위 롤 등에 의한 1칸씩 순차적 점프 이동 연출
-                    while (_currentTileIndex < data.ToIndex)
+                    int direction = Math.Sign(data.ToIndex - _currentTileIndex);
+                    while (_currentTileIndex != data.ToIndex)
                     {
-                        int nextIndex = _currentTileIndex + 1;
+                        int nextIndex = _currentTileIndex + direction;
                         Vector3 startPos = _boardGenerator.GetTileWorldPosition(_targetPlayerId, _currentTileIndex);
                         Vector3 endPos = _boardGenerator.GetTileWorldPosition(_targetPlayerId, nextIndex);
                         await JumpToNextTile(startPos, endPos);
@@ -96,11 +123,8 @@ namespace Runtime.Presentation
                     break;
             }
 
-            _isMoving = false;
-
             // 2. [완료 보고 통보]: 연출이 정상적으로 종료되었음을 서버에 보고합니다.
                 // 내 로컬 커넥션 ID를 서버에 보고
-            _networkGameManager.CmdNotifyMovementComplete(_networkGameManager.ClientManager.Connection.ClientId);
         }
         
         private async UniTask JumpToNextTile(Vector3 start, Vector3 end)

@@ -9,14 +9,14 @@
         "com.unity.collections": "1.5.1",
         "com.unity.mathematics": "1.0.1"
       },
-      "hash": "2053ef5c23f2ae755dd85d5865b698c542c351b6"
+      "hash": "ab6e92bfe78ff911def2fd3c4e9c79bb5a186946"
     },
     "com.cysharp.memorypack": {
       "version": "https://github.com/Cysharp/MemoryPack.git?path=src/MemoryPack.Unity/Assets/MemoryPack.Unity",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "7b39da40f1be14c947e9a2805b9d09e462688566"
+      "hash": "85ab9ad76c380aca48c09ff3a0ad955ee5a2902b"
     },
     "com.cysharp.r3": {
       "version": "https://github.com/Cysharp/R3.git?path=src/R3.Unity/Assets/R3.Unity",
@@ -25,7 +25,7 @@
       "dependencies": {
         "com.unity.modules.imgui": "1.0.0"
       },
-      "hash": "3fed50ae5c7e123073f6e50218b2a0e6310d50b4"
+      "hash": "c6f8a932d9b8e771a9f405e6d72058a21ce0b457"
     },
     "com.cysharp.unitask": {
       "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",

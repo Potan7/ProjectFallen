@@ -15,6 +15,8 @@
         /// <returns></returns>
         int CalculateNextPosition(int currentPosition, int diceRoll);
 
+        int CalculateMovedPosition(int currentPosition, int amount);
+
         /// <summary>
         /// 플레이어가 골인지점에 도착했는지 확인
         /// </summary>

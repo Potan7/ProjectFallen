@@ -20,6 +20,9 @@ namespace Runtime.DI
         // 씬 내에 미리 생성되어 배치되어 있는 NetworkGameManager의 레퍼런스를 인스펙터에서 받아옵니다.
         [Header("Manager")]
         [SerializeField] private NetworkGameManager networkGameManager;
+
+        [Header("Game Settings")]
+        [SerializeField] private int minimumPlayerCount = 2;
         
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
@@ -33,6 +36,7 @@ namespace Runtime.DI
         protected override void Configure(IContainerBuilder builder)
         {
             Debug.Log("[GameLifetimeScope] Configure is called! Registering services...");
+            builder.RegisterInstance(new GameSessionSettings(minimumPlayerCount));
             
             // C# 클래스 등록
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
@@ -40,6 +44,8 @@ namespace Runtime.DI
             builder.Register<IBoardService, BoardService>(Lifetime.Singleton);
             builder.Register<ICardService, CardService>(Lifetime.Singleton);
             builder.Register<ICardEffectResolver, CardEffectResolver>(Lifetime.Singleton);
+            builder.Register<IPlayerMovementService, PlayerMovementService>(Lifetime.Singleton);
+            builder.Register<IMovementPresentationDispatcher, MovementPresentationDispatcher>(Lifetime.Singleton);
             
             // 인터페이스 알아서 찾기
             builder.Register<CardDatabase>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -52,6 +58,8 @@ namespace Runtime.DI
             builder.Register<TurnStartService>(Lifetime.Singleton);
             builder.Register<NetworkGameStateBridge>(Lifetime.Singleton);
             builder.Register<CardFlowService>(Lifetime.Singleton);
+            builder.Register<ServerGameSessionService>(Lifetime.Singleton);
+            builder.Register<ServerPlayerCommandService>(Lifetime.Singleton);
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
