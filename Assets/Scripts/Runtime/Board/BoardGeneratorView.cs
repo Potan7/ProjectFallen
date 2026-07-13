@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using Runtime.Network;
 using Runtime.Presentation;
 using UnityEngine;
 using VContainer;
@@ -94,6 +95,7 @@ namespace Runtime.Board
             return new Vector3(posX, posY, 0f);
         }
 
+        public IReadOnlyCollection<PlayerPieceView> GetPlayerPieces() => _playerPieces.Values;
         public PlayerPieceView GetPlayerPieceView(int playerId) => _playerPieces.GetValueOrDefault(playerId);
     }
 }

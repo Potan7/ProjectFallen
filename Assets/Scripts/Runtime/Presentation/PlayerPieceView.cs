@@ -25,6 +25,7 @@ namespace Runtime.Presentation
         private NetworkGameManager _networkGameManager;
         
         private int _targetPlayerId; 
+        public int PlayerId => _targetPlayerId; 
         private int _currentTileIndex = 0; 
         private readonly Queue<PlayerMovementData> _movementQueue = new();
         private bool _isProcessingMovementQueue;

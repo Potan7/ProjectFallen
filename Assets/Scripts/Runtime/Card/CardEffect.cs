@@ -34,6 +34,13 @@ namespace Runtime.Card
     [System.Serializable]
     public abstract class CardTargetSelector
     {
+        public enum CardTargetSelectionMode
+        {
+            Self,
+            SelectPlayer,
+        }
+        
+        public abstract CardTargetSelectionMode SelectionMode { get; }
         public abstract int SelectTargetPlayerId(in CardRuleContext context);
     }
 

@@ -26,6 +26,7 @@ namespace Runtime.DI
         
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
+        [SerializeField] private Runtime.UI.GamePlay.CardTargetSelector cardTargetSelector;
         
         [Header("World")]
         [SerializeField] private BoardGeneratorView boardGeneratorView; 
@@ -67,6 +68,7 @@ namespace Runtime.DI
             // 모노 등록 (인터페이스 주입 지원 및 자기 자신 구체 타입도 함께 지원하도록 AsImplementedInterfaces & AsSelf 적용)
             builder.RegisterComponent(networkGameManager).AsImplementedInterfaces().AsSelf();
             builder.RegisterComponent(gameUIView);
+            builder.RegisterComponent(cardTargetSelector);
             
             builder.RegisterComponent(boardGeneratorView); 
             

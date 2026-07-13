@@ -19,6 +19,7 @@ namespace Runtime.UI.GamePlay
         private readonly GameUIState _state;
         private readonly NetworkGameManager _networkGameManager;
         private readonly ICardDatabase _cardDatabase;
+        private readonly CardFlowService _cardFlowService;
 
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
@@ -28,17 +29,26 @@ namespace Runtime.UI.GamePlay
         
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
+        private CancellationTokenSource _presenterCts;
 
-        public GameUIPresenter(GameUIView view, GameUIState state, NetworkGameManager networkGameManager, ICardDatabase cardDatabase)
+        public GameUIPresenter(
+            GameUIView view, 
+            GameUIState state, 
+            NetworkGameManager networkGameManager, 
+            ICardDatabase cardDatabase,
+            CardFlowService cardFlowService)
         {
             _view = view;
             _state = state;
             _networkGameManager = networkGameManager;
             _cardDatabase = cardDatabase;
+            _cardFlowService = cardFlowService;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
         {
+            _presenterCts = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+
             await UniTask.WaitUntil(this, (t) => t._networkGameManager.IsClientInitialized, 
                 cancellationToken: cancellation);
             
@@ -83,17 +93,31 @@ namespace Runtime.UI.GamePlay
         public void Dispose()
         {
             _disposableBag.Dispose();
+            _presenterCts?.Cancel();
+            _presenterCts?.Dispose();
+            _presenterCts = null;
         }
 
         private void HandleCardClicked(int cardInstanceId)
         {
-            if (_networkGameManager.ClientManager.Connection.ClientId != _state.CurrentTurnPlayerId.CurrentValue)
+            int localPlayerId = _networkGameManager.ClientManager.Connection.ClientId;
+            if (localPlayerId != _state.CurrentTurnPlayerId.CurrentValue)
             {
                 return;
             }
 
-            _networkGameManager.RequestUseCardFromLocalPlayer(cardInstanceId);
+            HandleCardClickedAsync(cardInstanceId, localPlayerId, _presenterCts.Token).Forget();
         }
+
+        private async UniTaskVoid HandleCardClickedAsync(int cardInstanceId, int localPlayerId, CancellationToken cancellationToken)
+        {
+            int targetPlayerId = await _cardFlowService.ClientPrepareTargetAsync(cardInstanceId, localPlayerId, cancellationToken);
+            if (targetPlayerId >= 0)
+            {
+                _networkGameManager.RequestUseCardFromLocalPlayer(cardInstanceId, targetPlayerId);
+            }
+        }
+
         
         private void RefreshHandDiff(List<HandCard> hand)
         {

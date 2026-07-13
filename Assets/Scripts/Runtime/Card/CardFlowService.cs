@@ -1,7 +1,12 @@
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Runtime.GameFlow;
 using Runtime.Network;
 using Runtime.Presentation;
+using Runtime.UI.GamePlay;
+using UnityEngine;
+using ZLinq;
+using UICardTargetSelector = Runtime.UI.GamePlay.CardTargetSelector;
 
 namespace Runtime.Card
 {
@@ -11,17 +16,79 @@ namespace Runtime.Card
         private readonly ICardDatabase _cardDatabase;
         private readonly ICardEffectResolver _cardEffectResolver;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
+        private readonly GameUIState _uiState;
+        private readonly UICardTargetSelector _uiTargetSelector;
 
         public CardFlowService(
             IGameFlowService gameFlowService,
             ICardDatabase cardDatabase,
             ICardEffectResolver cardEffectResolver,
-            IMovementPresentationDispatcher movementDispatcher)
+            IMovementPresentationDispatcher movementDispatcher,
+            GameUIState uiState,
+            UICardTargetSelector uiTargetSelector)
         {
             _gameFlowService = gameFlowService;
             _cardDatabase = cardDatabase;
             _cardEffectResolver = cardEffectResolver;
             _movementDispatcher = movementDispatcher;
+            _uiState = uiState;
+            _uiTargetSelector = uiTargetSelector;
+        }
+
+        public async UniTask<int> ClientPrepareTargetAsync(int handCardInstanceId, int localPlayerId, CancellationToken cancellationToken = default)
+        {
+            if (_uiState.CurrentTurnPlayerId.CurrentValue != localPlayerId)
+            {
+                Debug.LogWarning($"[CardFlowService] Player {localPlayerId} tried to prepare target for card {handCardInstanceId} but current turn player is {_uiState.CurrentTurnPlayerId.CurrentValue}.");
+                return -1;
+            }
+
+            var hand = _uiState.LocalPlayerHand.Value;
+            if (hand == null)
+            {
+                Debug.LogWarning($"[CardFlowService] Local player {localPlayerId}'s hand is null.");
+                return -1;
+            }
+
+            HandCard handCard = default;
+            bool found = false;
+            foreach (var hc in hand)
+            {
+                if (hc.InstanceId == handCardInstanceId)
+                {
+                    handCard = hc;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                Debug.LogWarning($"[CardFlowService] Hand card instance {handCardInstanceId} not found in local hand.");
+                return -1;
+            }
+
+            if (!_cardDatabase.TryGetCardData(handCard.CardId, out CardData cardData))
+            {
+                Debug.LogError($"[CardFlowService] CardData for Card ID {handCard.CardId} not found.");
+                return -1;
+            }
+
+            int targetPlayerId = localPlayerId;
+            if (cardData.targetSelector.SelectionMode != CardTargetSelector.CardTargetSelectionMode.Self)
+            {
+                try
+                {
+                    targetPlayerId = await _uiTargetSelector.SelectAsync(cancellationToken);
+                }
+                catch (System.OperationCanceledException)
+                {
+                    Debug.Log("[CardFlowService] Card target selection was canceled.");
+                    return -1;
+                }
+            }
+
+            return targetPlayerId;
         }
 
         public async UniTask<bool> ServerTryUseCardAsync(

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using R3;
 using ObservableCollections;
 using Runtime.Card;
+using UnityEngine;
 
 namespace Runtime.UI.GamePlay
 {
@@ -10,6 +11,9 @@ namespace Runtime.UI.GamePlay
     {
         // 현재 턴인 플레이어
         public readonly ReactiveProperty<int> CurrentTurnPlayerId = new(-1);
+        
+        public readonly ReactiveProperty<Transform> CameraTargetTransform = new(null);
+        
         // 마지막 주사위 롤 결과 
         public readonly ReactiveProperty<int> LastDiceResult = new(-1);
 

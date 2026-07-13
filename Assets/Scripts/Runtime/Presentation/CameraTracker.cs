@@ -21,11 +21,19 @@ namespace Runtime.Presentation
         {
             _uiState = uiState;
             _view = view;
-
+            
             _uiState.CurrentTurnPlayerId
                 .Subscribe(this, (id, tracker) =>
                 {
-                    tracker.cinemachineCamera.Target.TrackingTarget = tracker._view.GetPlayerPieceView(id)?.transform;
+                    Transform targetTransform = tracker._view.GetPlayerPieceView(id)?.transform;
+                    tracker.cinemachineCamera.Target.TrackingTarget = targetTransform;
+                })
+                .AddTo(destroyCancellationToken);
+
+            _uiState.CameraTargetTransform
+                .Subscribe(this, (trans, tracker) =>
+                {
+                    tracker.cinemachineCamera.Target.TrackingTarget = trans;
                 })
                 .AddTo(destroyCancellationToken);
             
