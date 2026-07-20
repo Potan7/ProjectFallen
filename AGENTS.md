@@ -59,6 +59,14 @@ Avoid introducing traditional static `Instance` singletons for new gameplay syst
 - Use VContainer lifecycle interfaces or their current equivalents where appropriate.
 - For FishNet-spawned or dynamically instantiated objects, make the injection path explicit through VContainer's resolver or a project-owned factory rather than assuming automatic injection.
 
+### Inspector and Serialization Extensions: Alchemy
+
+- Alchemy `com.annulusgames.alchemy` 2.1.0 is installed from `https://github.com/annulusgames/Alchemy.git?path=/Alchemy/Assets/Alchemy`.
+- Prefer Alchemy inspector attributes for focused editor ergonomics, validation, conditional visibility, buttons, previews, and list presentation when they remove custom editor boilerplate.
+- Keep gameplay behavior independent from inspector-only presentation. Do not move authoritative rules into editor callbacks or attribute conditions.
+- Treat Alchemy serialization as opt-in. Before using `Alchemy.Serialization`, verify that its compile-time support is enabled and that the data does not belong to FishNet RPC/SyncType payloads, MemoryPack persistence, or another existing serialization boundary.
+- Verify attribute names and behavior against the installed local package source before use because Alchemy APIs may vary by version.
+
 ### Optimization Libraries
 
 - MemoryPack:
@@ -98,16 +106,18 @@ Avoid introducing traditional static `Instance` singletons for new gameplay syst
 
 ## Suggested Folder Intent
 
-The following folder layout is a recommended default for new runtime gameplay code. Keep `Runtime` as the preferred grouping for build-time gameplay systems, but follow an existing local structure when one is already established.
+The runtime code is organized by scene and feature ownership. Keep lobby-only and in-game code separate; add a `Shared` area only when a small contract is genuinely consumed by both.
 
-- `Assets/Scripts/Runtime/Network`: FishNet `NetworkBehaviour` entry points and RPC bridges.
-- `Assets/Scripts/Runtime/GameFlow`: turn loop, phase flow, dice resolution, win checks.
-- `Assets/Scripts/Runtime/Cards`: card definitions, card effects, trap logic, duel card logic.
-- `Assets/Scripts/Runtime/Board`: board data, tile indexing, movement rules.
-- `Assets/Scripts/Runtime/Presentation`: LitMotion-based piece and UI presentation.
-- `Assets/Scripts/Runtime/UI`: R3-bound views and presenters.
-- `Assets/Scripts/Runtime/DI`: VContainer `LifetimeScope` and registration modules.
-- `Assets/Scripts/Runtime/Serialization`: MemoryPack DTOs and save/network payloads.
+- `Assets/Scripts/Runtime/Lobby`: lobby scene flow, lobby networking, room UI, ready state, and scene handoff.
+- `Assets/Scripts/Runtime/Game/Network`: in-game FishNet `NetworkBehaviour` entry points and RPC bridges.
+- `Assets/Scripts/Runtime/Game/GameFlow`: turn loop, phase flow, dice resolution, and win checks.
+- `Assets/Scripts/Runtime/Game/Card`: card definitions, card effects, trap logic, and duel card logic.
+- `Assets/Scripts/Runtime/Game/Board`: board data, tile indexing, and movement rules.
+- `Assets/Scripts/Runtime/Game/Presentation`: LitMotion-based piece and in-game UI presentation.
+- `Assets/Scripts/Runtime/Game/UI`: R3-bound in-game views and presenters.
+- `Assets/Scripts/Runtime/Game/DI`: `GameLifetimeScope` and in-game registrations.
+- `Assets/Scripts/Runtime/Game/Serialization`: in-game DTOs and payloads.
+- `Assets/Scripts/Runtime/Game/Debug`: temporary in-game test tools. Keep them development-only and removable.
 
 ## Expected Code Style
 

@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Text;
+using Cysharp.Threading.Tasks;
+using R3;
+using Runtime.Game.Board;
+using Runtime.Game.Network;
+using Runtime.Game.Presentation;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using VContainer;
+
+namespace Runtime.Game.UI.GamePlay
+{
+    public class UICardTargetSelector : MonoBehaviour
+    {
+        [SerializeField] private Button leftButton;
+        [SerializeField] private Button rightButton;
+        [SerializeField] private Button confirmButton;
+        [SerializeField] private TextMeshProUGUI targetPlayerNameText;
+        [SerializeField] private GameObject selectorPanel;
+
+        private GameUIState _uiState;
+        private BoardGeneratorView _boardGenerator;
+
+        private readonly List<PlayerPieceView> _playerPieces = new();
+        private int _currentTargetIndex = 0;
+        private int _selectionItemCount;
+        private int _selectedTrackPlayerId;
+        private bool _isSelectorActive = false;
+        private SelectionMode _selectionMode;
+        private Transform _tileSelectionFocus;
+        
+        private UniTaskCompletionSource<int> _selectionTcs;
+        private CancellationTokenSource _selectionCts;
+
+        private enum SelectionMode
+        {
+            Player,
+            Tile,
+        }
+        
+        [Inject]
+        public void Construct(GameUIState uiState, BoardGeneratorView boardGenerator)
+        {
+            _uiState = uiState;
+            _boardGenerator = boardGenerator;
+        }
+
+        private void Awake()
+        {
+            leftButton.onClick.AddListener(OnLeftButtonClicked);
+            rightButton.onClick.AddListener(OnRightButtonClicked);
+            confirmButton.onClick.AddListener(OnConfirmButtonClicked);
+
+            var focusObject = new GameObject("CardTileSelectionFocus");
+            _tileSelectionFocus = focusObject.transform;
+            _tileSelectionFocus.SetParent(transform, false);
+            focusObject.SetActive(false);
+            
+            selectorPanel.SetActive(false);
+        }
+
+        public async UniTask<int> SelectAsync(CancellationToken cancellationToken = default)
+        {
+            if (_isSelectorActive)
+            {
+                Cancel();
+            }
+
+            // BoardGeneratorView에서 이미 생성해둔 PlayerPieceView들을 다이렉트로 가져와 정렬합니다.
+            _playerPieces.Clear();
+            _playerPieces.AddRange(_boardGenerator.GetPlayerPieces());
+            _playerPieces.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));
+
+            if (_playerPieces.Count <= 0)
+            {
+                throw new InvalidOperationException("No player pieces available for selection.");
+            }
+
+            _isSelectorActive = true;
+            _selectionMode = SelectionMode.Player;
+            _selectionItemCount = _playerPieces.Count;
+            
+            // 현재 활성화된 턴인 플레이어 ID의 인덱스로 초기 위치 설정
+            int currentTurnPlayerId = _uiState.CurrentTurnPlayerId.CurrentValue;
+            int startIdx = -1;
+            for (int i = 0; i < _playerPieces.Count; i++)
+            {
+                if (_playerPieces[i].PlayerId == currentTurnPlayerId)
+                {
+                    startIdx = i;
+                    break;
+                }
+            }
+            _currentTargetIndex = startIdx >= 0 ? startIdx : 0;
+
+            _selectionTcs = new UniTaskCompletionSource<int>();
+            _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                destroyCancellationToken
+            );
+            
+            selectorPanel.SetActive(true);
+            UpdatePlayer();
+
+            try
+            {
+                await using (_selectionCts.Token.RegisterWithoutCaptureExecutionContext(Cancel))
+                {
+                    return await _selectionTcs.Task;
+                }
+            }
+            finally
+            {
+                EndSelection();
+            }
+        }
+
+        public async UniTask<int> SelectTileAsync(
+            int trackPlayerId,
+            int trackLength,
+            CancellationToken cancellationToken = default)
+        {
+            if (_isSelectorActive)
+                Cancel();
+
+            if (trackLength <= 0)
+                throw new ArgumentOutOfRangeException(nameof(trackLength));
+
+            _isSelectorActive = true;
+            _selectionMode = SelectionMode.Tile;
+            _selectionItemCount = trackLength;
+            _selectedTrackPlayerId = trackPlayerId;
+            _currentTargetIndex = 0;
+
+            _selectionTcs = new UniTaskCompletionSource<int>();
+            _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                destroyCancellationToken);
+
+            selectorPanel.SetActive(true);
+            UpdateSelection();
+
+            try
+            {
+                await using (_selectionCts.Token.RegisterWithoutCaptureExecutionContext(Cancel))
+                {
+                    return await _selectionTcs.Task;
+                }
+            }
+            finally
+            {
+                EndSelection();
+            }
+        }
+
+        public void Cancel()
+        {
+            if (!_isSelectorActive)
+            {
+                return;
+            }
+
+            _selectionTcs?.TrySetCanceled();
+        }
+
+        public void SelectByPlayerId(int playerId)
+        {
+            if (_selectionMode != SelectionMode.Player)
+                return;
+
+            int index = -1;
+            for (int i = 0; i < _playerPieces.Count; i++)
+            {
+                if (_playerPieces[i].PlayerId == playerId)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index == -1)
+            {
+                UnityEngine.Debug.LogError($"Player with ID {playerId} not found in selection list.");
+                return;
+            }
+
+            _currentTargetIndex = index;
+            UpdatePlayer();
+        }
+
+        private void EndSelection()
+        {
+            _isSelectorActive = false;
+            
+            _selectionCts?.Dispose();
+            _selectionCts = null;
+            _selectionTcs = null;
+
+            if (_tileSelectionFocus != null)
+                _tileSelectionFocus.gameObject.SetActive(false);
+            
+            PlayerPieceView currentPlayer = _boardGenerator.GetPlayerPieceView(
+                _uiState.CurrentTurnPlayerId.CurrentValue);
+            if (currentPlayer != null)
+                _uiState.CameraTargetTransform.Value = currentPlayer.transform;
+            
+            selectorPanel.SetActive(false);
+        }
+
+        private void OnLeftButtonClicked()
+        {
+            if (_selectionItemCount <= 0)
+                return;
+
+            _currentTargetIndex = (_currentTargetIndex - 1 + _selectionItemCount) % _selectionItemCount;
+            UpdateSelection();
+        }
+
+        private void OnRightButtonClicked()
+        {
+            if (_selectionItemCount <= 0)
+                return;
+
+            _currentTargetIndex = (_currentTargetIndex + 1) % _selectionItemCount;
+            UpdateSelection();
+        }
+
+        private void UpdateSelection()
+        {
+            if (_selectionMode == SelectionMode.Tile)
+            {
+                UpdateTile();
+                return;
+            }
+
+            UpdatePlayer();
+        }
+
+        private void UpdatePlayer()
+        {
+            if (_currentTargetIndex < 0 || _currentTargetIndex >= _playerPieces.Count)
+            {
+                UnityEngine.Debug.LogError($"Target index {_currentTargetIndex} is out of bounds.");
+                return;
+            }
+
+            PlayerPieceView playerPiece = _playerPieces[_currentTargetIndex];
+
+            // TODO: Update the UI to show the selected player's name
+            targetPlayerNameText.SetText(ZString.Format("Target Player: {0}", playerPiece.PlayerId));
+            _uiState.CameraTargetTransform.Value = playerPiece.transform;
+        }
+
+        private void UpdateTile()
+        {
+            if (_currentTargetIndex < 0 || _currentTargetIndex >= _selectionItemCount)
+            {
+                UnityEngine.Debug.LogError($"Target tile {_currentTargetIndex} is out of bounds.");
+                return;
+            }
+
+            targetPlayerNameText.SetText(ZString.Format(
+                "Player {0} / Tile {1}",
+                _selectedTrackPlayerId,
+                _currentTargetIndex));
+
+            _tileSelectionFocus.position = _boardGenerator.GetTileWorldPosition(
+                _selectedTrackPlayerId,
+                _currentTargetIndex);
+            _tileSelectionFocus.gameObject.SetActive(true);
+            _uiState.CameraTargetTransform.Value = _tileSelectionFocus;
+        }
+
+        private void OnConfirmButtonClicked()
+        {
+            if (!_isSelectorActive)
+            {
+                return;
+            }
+
+            int result = _selectionMode == SelectionMode.Player
+                ? _playerPieces[_currentTargetIndex].PlayerId
+                : _currentTargetIndex;
+            _selectionTcs.TrySetResult(result);
+        }
+
+    }
+}

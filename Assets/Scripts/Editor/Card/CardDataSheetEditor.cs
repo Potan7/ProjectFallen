@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
-using Runtime.Card;
+using Runtime.Game.Card;
 
 namespace ProjectFallen.Editor.Card
 {
@@ -22,7 +22,11 @@ namespace ProjectFallen.Editor.Card
 
             DrawCards();
 
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties())
+            {
+                CardDataSheetIdValidator.Invalidate();
+                Repaint();
+            }
         }
 
         private void DrawCards()
@@ -67,6 +71,7 @@ namespace ProjectFallen.Editor.Card
             {
                 EditorGUI.indentLevel++;
                 EditorGUILayout.PropertyField(cardId);
+                DrawCardIdConflicts(index, cardId.intValue);
                 EditorGUILayout.PropertyField(cardName);
                 EditorGUILayout.PropertyField(card.FindPropertyRelative("cardImage"));
                 EditorGUILayout.PropertyField(card.FindPropertyRelative("cardDescription"));
@@ -77,10 +82,71 @@ namespace ProjectFallen.Editor.Card
                 DrawManagedReferenceList(card.FindPropertyRelative("useConditions"), typeof(CardCondition), "Conditions");
                 DrawManagedReference(card.FindPropertyRelative("targetSelector"), typeof(CardTargetSelector), "Target Selector");
                 DrawManagedReferenceList(card.FindPropertyRelative("useEffects"), typeof(CardEffect), "Effects");
+
+                if ((CardType)card.FindPropertyRelative("cardType").enumValueIndex == CardType.Trap)
+                {
+                    DrawTrapRule(card.FindPropertyRelative("trapDefinition"));
+                }
                 EditorGUI.indentLevel--;
             }
 
             EditorGUILayout.EndVertical();
+        }
+
+        private void DrawCardIdConflicts(int cardIndex, int cardId)
+        {
+            var currentSheet = (CardDataSheet)target;
+            IReadOnlyList<CardDataSheetIdValidator.CardLocation> conflicts =
+                CardDataSheetIdValidator.GetConflicts(
+                    currentSheet,
+                    cardIndex,
+                    cardId);
+
+            if (conflicts.Count == 0)
+                return;
+
+            for (int i = 0; i < conflicts.Count; i++)
+            {
+                CardDataSheetIdValidator.CardLocation conflict = conflicts[i];
+                string cardName = string.IsNullOrWhiteSpace(conflict.CardName)
+                    ? "(Unnamed Card)"
+                    : conflict.CardName;
+
+                EditorGUILayout.HelpBox(
+                    $"Card ID {cardId} conflicts with:\n" +
+                    $"{conflict.AssetPath}\n" +
+                    $"{cardName} [index {conflict.CardIndex}]",
+                    MessageType.Error);
+
+                if (GUILayout.Button($"Select {conflict.Sheet.name}"))
+                {
+                    Selection.activeObject = conflict.Sheet;
+                    EditorGUIUtility.PingObject(conflict.Sheet);
+                }
+            }
+        }
+
+        private static void DrawTrapRule(SerializedProperty trapDefinition)
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Trap Rule", EditorStyles.boldLabel);
+
+            DrawManagedReference(
+                trapDefinition.FindPropertyRelative("binding"),
+                typeof(TrapBindingDefinition),
+                "Binding");
+            DrawManagedReference(
+                trapDefinition.FindPropertyRelative("triggerCondition"),
+                typeof(TrapTriggerCondition),
+                "Trigger Condition");
+            DrawManagedReferenceList(
+                trapDefinition.FindPropertyRelative("activationEffects"),
+                typeof(CardEffect),
+                "Activation Effects");
+
+            EditorGUILayout.PropertyField(trapDefinition.FindPropertyRelative("consumePolicy"));
+            EditorGUILayout.PropertyField(trapDefinition.FindPropertyRelative("activationCount"));
+            EditorGUILayout.PropertyField(trapDefinition.FindPropertyRelative("priority"));
         }
 
         private static void DrawManagedReferenceList(SerializedProperty property, Type baseType, string label)

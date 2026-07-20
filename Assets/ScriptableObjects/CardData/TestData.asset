@@ -24,6 +24,15 @@ MonoBehaviour:
       rid: 5670243271169278146
     useEffects:
     - rid: 5670243271169278147
+    trapDefinition:
+      binding:
+        rid: 5670243411587760128
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
   - cardId: 1
     cardName: MoveCard
     cardImage: {fileID: 0}
@@ -35,6 +44,15 @@ MonoBehaviour:
       rid: 5670243271169278146
     useEffects:
     - rid: 5670243271169278159
+    trapDefinition:
+      binding:
+        rid: 5670243411587760129
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
   - cardId: 2
     cardName: TargetMoveCard
     cardImage: {fileID: 0}
@@ -46,9 +64,20 @@ MonoBehaviour:
       rid: 5670243271169278161
     useEffects:
     - rid: 5670243271169278162
+    trapDefinition:
+      binding:
+        rid: 5670243411587760130
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 5670243271169278146
       type: {class: SelfTargetSelector, ns: Runtime.Card, asm: Assembly-CSharp}
       data: 
@@ -56,11 +85,12 @@ MonoBehaviour:
       type: {class: DrawCardEffect, ns: Runtime.Card, asm: Assembly-CSharp}
       data:
         drawCount: 3
-        drawCardTypes: 00000000
+        drawCardTypes: 000000000100000002000000
     - rid: 5670243271169278159
       type: {class: MoveCardEffect, ns: Runtime.Card, asm: Assembly-CSharp}
       data:
         moveCount: 2
+        movementType: 1
     - rid: 5670243271169278161
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Card, asm: Assembly-CSharp}
       data: 
@@ -68,3 +98,13 @@ MonoBehaviour:
       type: {class: MoveCardEffect, ns: Runtime.Card, asm: Assembly-CSharp}
       data:
         moveCount: -2
+        movementType: 0
+    - rid: 5670243411587760128
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243411587760129
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243411587760130
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Card, asm: Assembly-CSharp}
+      data: 

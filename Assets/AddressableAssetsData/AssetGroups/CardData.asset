@@ -21,6 +21,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - CardDataSheet
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7defaf6a573642f449bada6a0a3ba62e
+    m_Address: Assets/ScriptableObjects/CardData/TestTrapCards.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - CardDataSheet
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 4ccfefa8b8d43fa42abbae6d961413da, type: 2}
   m_SchemaSet:
