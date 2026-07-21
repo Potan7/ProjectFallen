@@ -300,8 +300,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d40e4b28582715a4b860461eac0bf28e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Network.MainMenuManager
-  nextSceneName: GameScene
-  loadingScreen: {fileID: 771386135}
+  lobbyScene:
+    asset: {fileID: 102900000, guid: 5ed5231e2d334394a8b640a718d4dd12, type: 3}
+    guid: 5ed5231e2d334394a8b640a718d4dd12
+  uiManager: {fileID: 1295131695}
 --- !u!1 &240897776
 GameObject:
   m_ObjectHideFlags: 0
@@ -511,19 +513,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 263158145}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 187057889}
-        m_TargetAssemblyTypeName: Runtime.Network.MainMenuManager, Assembly-CSharp
-        m_MethodName: ActionStartClient
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &263158145
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -720,19 +710,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1018583534}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 187057889}
-        m_TargetAssemblyTypeName: Runtime.Network.MainMenuManager, Assembly-CSharp
-        m_MethodName: ActionStartHost
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &1018583534
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -875,6 +853,7 @@ GameObject:
   - component: {fileID: 1295131693}
   - component: {fileID: 1295131692}
   - component: {fileID: 1295131691}
+  - component: {fileID: 1295131695}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -967,6 +946,21 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1295131695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1295131690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3d84ca8fe5b45f0842a9bd243e4430f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.MainMenu.MainMenuUIManager
+  hostButton: {fileID: 1018583533}
+  joinButton: {fileID: 263158144}
+  loadingScreen: {fileID: 771386135}
 --- !u!1 &1591534512
 GameObject:
   m_ObjectHideFlags: 0

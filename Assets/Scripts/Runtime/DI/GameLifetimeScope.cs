@@ -8,7 +8,7 @@ using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
-namespace Runtime.Game.DI
+namespace Runtime.DI
 {
     /// <summary>
     /// VContainer의 DI 컨테이너 범위를 결정하는 LifetimeScope 컴포넌트입니다.
@@ -26,7 +26,7 @@ namespace Runtime.Game.DI
         
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
-        [SerializeField] private UI.GamePlay.UICardTargetSelector uiCardTargetSelector;
+        [SerializeField] private UICardTargetSelector uiCardTargetSelector;
         
         [Header("World")]
         [SerializeField] private BoardGeneratorView boardGeneratorView; 

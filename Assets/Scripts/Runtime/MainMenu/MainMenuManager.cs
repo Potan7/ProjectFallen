@@ -1,9 +1,12 @@
+using Cysharp.Threading.Tasks;
+using Eflatun.SceneReference;
 using FishNet;
 using FishNet.Managing.Scened;
 using FishNet.Transporting;
+using R3;
 using UnityEngine;
 
-namespace Runtime.Bootstrap.Network
+namespace Runtime.MainMenu
 {
     /// <summary>
     /// 메인 메뉴에서 서버/클라이언트 시작을 중재하고, 
@@ -12,22 +15,28 @@ namespace Runtime.Bootstrap.Network
     public class MainMenuManager : MonoBehaviour
     {
         [Header("Scene Routing Configuration")]
-        [Tooltip("호스트 구동 시 서버에서 모든 클라이언트를 강제 이동시킬 다음 씬 이름입니다. (향후 로비 씬으로 변경 가능)")]
-        [SerializeField] private string nextSceneName = "GameScene";
+        [SerializeField]
+        private SceneReference lobbyScene;
         
         [Header("UI References")]
-        [SerializeField] private GameObject loadingScreen;
+        [SerializeField] private MainMenuUIManager uiManager;
 
         private void Start()
         {
-            loadingScreen.SetActive(false);
+            uiManager.OnHostButtonClicked
+                .Subscribe(this, (_, man) => man.ActionStartHost())
+                .AddTo(destroyCancellationToken);
+            
+            uiManager.OnJoinButtonClicked
+                .Subscribe(this, (_, man) => man.ActionStartClient())
+                .AddTo(destroyCancellationToken);
+
+            uiManager.SetLoadingScreenActive(false);
             
             // 서버 연결 성공(Started) 상태 이벤트를 감지하기 위해 콜백을 이벤트에 구독합니다.
             InstanceFinder.ServerManager.OnServerConnectionState += OnServerConnectionState;
-            InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnetionState;
+            InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
         }
-
-
 
         private void OnDestroy()
         {
@@ -39,39 +48,23 @@ namespace Runtime.Bootstrap.Network
 
             if (InstanceFinder.ClientManager != null)
             {
-                InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnetionState;
+                InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             }
         }
-
-        /// <summary>
-        /// UI "Host 시작" 버튼에 바인딩할 퍼블릭 메서드입니다.
-        /// </summary>
+        
         public void ActionStartHost()
         {
-            ShowLoadingOverlay();
+            uiManager.SetLoadingScreenActive(true);
             InstanceFinder.ServerManager.StartConnection();
             InstanceFinder.ClientManager.StartConnection();
         }
 
-        /// <summary>
-        /// UI "Client 시작" 버튼에 바인딩할 퍼블릭 메서드입니다.
-        /// </summary>
         public void ActionStartClient()
         {
-            ShowLoadingOverlay();
+            uiManager.SetLoadingScreenActive(true);
             
             // 클라이언트 접속 (서버 연결 완료 시 서버가 지정한 글로벌 씬으로 자동 이동함)
             InstanceFinder.ClientManager.StartConnection();
-        }
-        
-        private void ShowLoadingOverlay()
-        {
-            loadingScreen.SetActive(true);
-        }
-
-        private void HideLoadingOverlay()
-        {
-            loadingScreen.SetActive(false);
         }
 
         /// <summary>
@@ -79,27 +72,32 @@ namespace Runtime.Bootstrap.Network
         /// </summary>
         private void OnServerConnectionState(ServerConnectionStateArgs args)
         {
-            // [호스트용] 서버가 시작 완료되면 글로벌 씬 동기 전환 개시
-            if (args.ConnectionState == LocalConnectionState.Started)
+            switch (args.ConnectionState)
             {
-                Debug.Log($"[MainMenuManager] Server started. Loading: {nextSceneName}");
-                SceneLoadData sld = new SceneLoadData(nextSceneName);
-                sld.ReplaceScenes = ReplaceOption.All;
-                InstanceFinder.SceneManager.LoadGlobalScenes(sld);
-            }
-            // 서버 가동 도중 에러나 중지가 났을 때 처리
-            else if (args.ConnectionState == LocalConnectionState.Stopped)
-            {
-                HideLoadingOverlay();
-                Debug.LogWarning("[MainMenuManager] Server connection failed or stopped.");
+                // [호스트용] 서버가 시작 완료되면 글로벌 씬 동기 전환 개시
+                case LocalConnectionState.Started:
+                {
+                    Debug.Log($"[MainMenuManager] Server started. Loading: {lobbyScene.Name}");
+                    SceneLoadData sld = new SceneLoadData(lobbyScene.Name);
+                    sld.ReplaceScenes = ReplaceOption.All;
+                    InstanceFinder.SceneManager.LoadGlobalScenes(sld);
+                    break;
+                }
+                // 서버 가동 도중 에러나 중지가 났을 때 처리
+                case LocalConnectionState.Stopped:
+                    uiManager.SetLoadingScreenActive(false);
+                    Debug.LogWarning("[MainMenuManager] Server connection failed or stopped.");
+                    break;
+                default:
+                    break;
             }
         }
         
-        private void OnClientConnetionState(ClientConnectionStateArgs args)
+        private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
             if (args.ConnectionState == LocalConnectionState.Stopped)
             {
-                HideLoadingOverlay();
+                uiManager.SetLoadingScreenActive(false);
                 Debug.LogWarning("[MainMenuManager] Client connection stopped");
             }
         }
