@@ -43,6 +43,7 @@ MonoBehaviour:
     - com.cysharp.zstring
     - com.eflatun.scenereference
     - com.github-glitchenzo.nugetforunity
+    - com.rlabrecque.steamworks.net
     - jp.hadashikick.vcontainer
     m_IsDefault: 0
     m_Capabilities: 0
