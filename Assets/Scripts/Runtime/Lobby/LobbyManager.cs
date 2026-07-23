@@ -27,6 +27,7 @@ namespace Runtime.Lobby
             _uiManager.OnStartButtonClicked
                 .Subscribe(this, (_, man) =>
                 {
+                    man._uiManager.SetLoadingScreenActive(true);
                     man._networkManager.LoadGameScene();
                 })
                 .AddTo(destroyCancellationToken);

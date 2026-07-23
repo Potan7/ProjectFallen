@@ -1,0 +1,117 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FishNet;
+using FishNet.Connection;
+using FishNet.Object;
+using Runtime.Shared;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace Runtime.Game.Network
+{
+    public sealed class GamePlayerSpawnSettings
+    {
+        public GamePlayerSpawnSettings(NetworkObject playerPrefab)
+        {
+            PlayerPrefab = playerPrefab;
+        }
+
+        public NetworkObject PlayerPrefab { get; }
+    }
+
+    public sealed class GameServerBootstrap : IAsyncStartable
+    {
+        private readonly GameLaunchCoordinator _launchCoordinator;
+        private readonly NetworkSession _networkSession;
+        private readonly GamePlayerSpawnSettings _spawnSettings;
+
+        public GameServerBootstrap(
+            GameLaunchCoordinator launchCoordinator,
+            NetworkSession networkSession,
+            GamePlayerSpawnSettings spawnSettings)
+        {
+            _launchCoordinator = launchCoordinator;
+            _networkSession = networkSession;
+            _spawnSettings = spawnSettings;
+        }
+
+        public async UniTask StartAsync(CancellationToken cancellation = default)
+        {
+            if (!InstanceFinder.IsServerStarted)
+                return;
+
+            // Wait until the launch coordinator is in a state where it can spawn players or has failed
+            await UniTask.WaitUntil(
+                _launchCoordinator,
+                static coordinator =>
+                    coordinator.LaunchState is GameLaunchState.SpawningPlayers or GameLaunchState.Failed,
+                cancellationToken: cancellation);
+
+            if (_launchCoordinator.LaunchState == GameLaunchState.Failed)
+                return;
+
+            SpawnPlayers();
+        }
+
+        private void SpawnPlayers()
+        {
+            if (_spawnSettings.PlayerPrefab == null)
+            {
+                _launchCoordinator.FailLaunch(
+                    "[GameServerBootstrap] NetworkPlayer prefab is not configured.");
+                return;
+            }
+
+            if (!_launchCoordinator.GameScene.IsValid() ||
+                !_launchCoordinator.GameScene.isLoaded)
+            {
+                _launchCoordinator.FailLaunch(
+                    "[GameServerBootstrap] Game scene is not valid or loaded.");
+                return;
+            }
+
+            PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
+            if (playerInfos == null || playerInfos.Length == 0)
+            {
+                _launchCoordinator.FailLaunch(
+                    "[GameServerBootstrap] Frozen player roster is empty.");
+                return;
+            }
+
+            var networkManager = InstanceFinder.NetworkManager;
+            var serverManager = InstanceFinder.ServerManager;
+
+            for (int i = 0; i < playerInfos.Length; i++)
+            {
+                PlayerInfo playerInfo = playerInfos[i];
+
+                if (!serverManager.Clients.TryGetValue(
+                        playerInfo.PlayerId,
+                        out NetworkConnection connection) ||
+                    !connection.IsValid ||
+                    !connection.IsActive)
+                {
+                    _launchCoordinator.FailLaunch(
+                        $"[GameServerBootstrap] Player {playerInfo.PlayerId} connection is no longer valid.");
+                    return;
+                }
+
+                NetworkObject playerObject = networkManager.GetPooledInstantiated(
+                    _spawnSettings.PlayerPrefab,
+                    Vector3.zero,
+                    Quaternion.identity,
+                    asServer: true);
+
+                serverManager.Spawn(
+                    playerObject,
+                    connection,
+                    _launchCoordinator.GameScene);
+
+                Debug.Log(
+                    $"[GameServerBootstrap] Spawned NetworkPlayer for player {playerInfo.PlayerId}.");
+            }
+
+            _launchCoordinator.TryCompletePlayerSpawning();
+        }
+    }
+}

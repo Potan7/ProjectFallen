@@ -35,10 +35,10 @@ namespace Runtime.Lobby.UI
             }
         }
 
-        private void OnPlayerListChanged(SyncListOperation op, int index, PlayerInfo oldItem, PlayerInfo newItem, bool asServer)
+        private void OnPlayerListChanged(SyncListOperation op, int index, LobbyPlayerInfo oldItem, LobbyPlayerInfo newItem, bool asServer)
         {
             if (asServer) return; // Only handle client-side updates
-            DevLog.LogColor($"Player list changed: {op} at index {index}.", Color.green, this);
+            // DevLog.LogColor($"Player list changed: {op} at index {index}.", Color.green, this);
 
             if (op == SyncListOperation.Complete)
             {
@@ -82,20 +82,7 @@ namespace Runtime.Lobby.UI
             }
         }
 
-        private void RemovePlayerSlot(PlayerInfo oldItem, int index)
-        {
-            for (int i = 0; i < _playerSlots.Count; i++)
-            {
-                if (_playerSlots[i].PlayerIndex == oldItem.PlayerId)
-                {
-                    Destroy(_playerSlots[i].gameObject);
-                    _playerSlots.RemoveAt(i);
-                    break;
-                }
-            }
-        }
-
-        private void AddPlayerSlot(PlayerInfo newItem, int index)
+        private void AddPlayerSlot(LobbyPlayerInfo newItem, int index)
         {
             var slot = Instantiate(playerSlotPrefab, transform);
             slot.SetPlayerInfo(newItem.PlayerName, newItem.PlayerId);

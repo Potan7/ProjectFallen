@@ -2304,7 +2304,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.DI.LobbyLifetimeScope
   parentReference:
-    TypeName: 
+    TypeName: Runtime.DI.RootLifeTimeScope
   autoRun: 1
   autoInjectGameObjects:
   - {fileID: 280663829}

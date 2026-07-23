@@ -33,5 +33,10 @@ namespace Runtime.Lobby.UI
         {
             startButton.gameObject.SetActive(isActive);
         }
+        
+        public void SetLoadingScreenActive(bool isActive)
+        {
+            loadingScreen.SetActive(isActive);
+        }
     }
 }

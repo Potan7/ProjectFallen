@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cysharp.Text;
 using Eflatun.SceneReference;
 using FishNet;
@@ -13,6 +14,7 @@ using Runtime.Shared;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
+using VContainer;
 
 namespace Runtime.Lobby
 {
@@ -22,9 +24,17 @@ namespace Runtime.Lobby
         private SceneReference gameScene;
         [SerializeField] private SceneReference mainMenuScene;
 
-        public readonly SyncList<PlayerInfo> PlayerInfos = new SyncList<PlayerInfo>();
+        public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
         
         private Scene _lobbyScene;
+        
+        private GameLaunchCoordinator _gameLaunchCoordinator;
+        
+        [Inject]
+        public void Initialize(GameLaunchCoordinator gameLaunchCoordinator)
+        {
+            _gameLaunchCoordinator = gameLaunchCoordinator;
+        }
 
         public override void OnStartServer()
         {
@@ -33,9 +43,10 @@ namespace Runtime.Lobby
             _lobbyScene = gameObject.scene;
             InstanceFinder.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             
-            // 서버가 시작하자마자 0번 플레이어가 있다 -> 호스트인 자신임
-            if (InstanceFinder.ServerManager.Clients.TryGetValue(0, out NetworkConnection localConn))
+            // 서버가 시작하자마자 플레이어가 있다 -> 호스트인 자신임
+            if (InstanceFinder.ServerManager.Clients.Count > 0)
             {
+                NetworkConnection localConn = InstanceFinder.ServerManager.Clients.First().Value;
                 ServerAddPlayer(localConn);
             }
         }
@@ -103,11 +114,7 @@ namespace Runtime.Lobby
                 }
             }
             
-            PlayerInfos.Add(new PlayerInfo()
-            {
-                PlayerId = argsConnection.ClientId,
-                PlayerName = ZString.Concat("Player_", argsConnection.ClientId)
-            });
+            PlayerInfos.Add(new LobbyPlayerInfo(argsConnection.ClientId, $"Player {argsConnection.ClientId}"));
         }
 
         [Server]
@@ -139,12 +146,14 @@ namespace Runtime.Lobby
                 Debug.LogError("[LobbyNetworkBridge] Game scene reference is not set.");
                 return;
             }
+            
+            bool success = _gameLaunchCoordinator.TryBeginLaunch(PlayerInfos, gameScene.Name);
 
-            SceneLoadData loadData = new SceneLoadData(gameScene.Name)
-            {
-                ReplaceScenes = ReplaceOption.All
-            };
-            InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
+            // SceneLoadData loadData = new SceneLoadData(gameScene.Name)
+            // {
+            //     ReplaceScenes = ReplaceOption.All
+            // };
+            // InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
         }
 
         public void ExitLobby()

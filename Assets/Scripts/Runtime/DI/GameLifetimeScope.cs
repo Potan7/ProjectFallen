@@ -4,6 +4,8 @@ using Runtime.Game.GameFlow;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.UI.GamePlay;
+using FishNet.Object;
+using Potan.CoreUtils;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -20,6 +22,7 @@ namespace Runtime.DI
         // 씬 내에 미리 생성되어 배치되어 있는 NetworkGameManager의 레퍼런스를 인스펙터에서 받아옵니다.
         [Header("Manager")]
         [SerializeField] private NetworkGameManager networkGameManager;
+        [SerializeField] private NetworkObject networkPlayerPrefab;
 
         [Header("Game Settings")]
         [SerializeField] private int minimumPlayerCount = 2;
@@ -36,8 +39,9 @@ namespace Runtime.DI
         /// </summary>
         protected override void Configure(IContainerBuilder builder)
         {
-            UnityEngine.Debug.Log("[GameLifetimeScope] Configure is called! Registering services...");
+            DevLog.Log("[GameLifetimeScope] Configure is called! Registering services...");
             builder.RegisterInstance(new GameSessionSettings(minimumPlayerCount));
+            builder.RegisterInstance(new GamePlayerSpawnSettings(networkPlayerPrefab));
             
             // C# 클래스 등록
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
@@ -77,6 +81,7 @@ namespace Runtime.DI
             
             // IStartable 등록
             builder.RegisterEntryPoint<GameUIPresenter>();
+            builder.RegisterEntryPoint<GameServerBootstrap>();
         }
     }
 }
