@@ -14,17 +14,24 @@ namespace Runtime.Lobby.UI
         // 5. 방 설정 화면
         // 6. 채팅창
         
-        [SerializeField] private LobbyPlayerList playerList;
-        [SerializeField] private LobbyRoomSettingScreen roomSettingScreen;
-        
         [SerializeField] private Button readyButton;
         [SerializeField] private Button startButton;
+        [SerializeField] private Button exitButton;
         
         [SerializeField] private GameObject loadingScreen;
         
-        [SerializeField] private GameObject chatScreen; // 일단은 미구현
-        
         public Observable<Unit> OnReadyButtonClicked => readyButton.onClick.AsObservable();
         public Observable<Unit> OnStartButtonClicked => startButton.onClick.AsObservable();
+        public Observable<Unit> OnExitButtonClicked => exitButton.onClick.AsObservable();
+        
+        public void SetStartButtonInteractable(bool isInteractable)
+        {
+            startButton.interactable = isInteractable;
+        }
+        
+        public void SetStartButtonActive(bool isActive)
+        {
+            startButton.gameObject.SetActive(isActive);
+        }
     }
 }

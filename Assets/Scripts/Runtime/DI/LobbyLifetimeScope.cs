@@ -10,7 +10,7 @@ namespace Runtime.DI
     public class LobbyLifetimeScope : LifetimeScope
     {
         [SerializeField] private LobbyUIManager lobbyUIManager;
-        [SerializeField] private LobbyNetworkBridge lobbyNetworkManager;
+        [SerializeField] private LobbyNetworkManager lobbyNetworkManager;
         
         protected override void Configure(IContainerBuilder builder)
         {

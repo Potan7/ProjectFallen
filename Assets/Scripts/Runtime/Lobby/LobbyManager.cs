@@ -12,13 +12,17 @@ namespace Runtime.Lobby
     public class LobbyManager : MonoBehaviour
     {
         private LobbyUIManager _uiManager;
-        private LobbyNetworkBridge _networkManager;
+        private LobbyNetworkManager _networkManager;
+
+        private bool _isServer;
         
         [Inject]
-        public void Initialize(LobbyUIManager uiManager, LobbyNetworkBridge networkManager)
+        public void Initialize(LobbyUIManager uiManager, LobbyNetworkManager networkManager)
         {
             _uiManager = uiManager;
             _networkManager = networkManager;
+
+            _isServer = InstanceFinder.NetworkManager.IsServerStarted;
 
             _uiManager.OnStartButtonClicked
                 .Subscribe(this, (_, man) =>
@@ -26,7 +30,13 @@ namespace Runtime.Lobby
                     man._networkManager.LoadGameScene();
                 })
                 .AddTo(destroyCancellationToken);
-            
+
+            _uiManager.OnExitButtonClicked
+                .Subscribe(this, (_, man) => { man._networkManager.ExitLobby(); })
+                .AddTo(destroyCancellationToken);
+
+            _uiManager.SetStartButtonActive(_isServer);
+
             DevLog.Log("LobbyManager initialized with UI and Network Bridge.", this);
         }
     }

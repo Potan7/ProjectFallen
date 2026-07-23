@@ -1,0 +1,168 @@
+﻿using System;
+using System.Collections.Generic;
+using Cysharp.Text;
+using Eflatun.SceneReference;
+using FishNet;
+using FishNet.Connection;
+using FishNet.Managing.Scened;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using FishNet.Transporting;
+using Potan.CoreUtils;
+using Runtime.Shared;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
+
+namespace Runtime.Lobby
+{
+    public class LobbyNetworkManager : NetworkBehaviour
+    {
+        [Header("Lobby Settings")] [SerializeField]
+        private SceneReference gameScene;
+        [SerializeField] private SceneReference mainMenuScene;
+
+        public readonly SyncList<PlayerInfo> PlayerInfos = new SyncList<PlayerInfo>();
+        
+        private Scene _lobbyScene;
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+
+            _lobbyScene = gameObject.scene;
+            InstanceFinder.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
+            
+            // 서버가 시작하자마자 0번 플레이어가 있다 -> 호스트인 자신임
+            if (InstanceFinder.ServerManager.Clients.TryGetValue(0, out NetworkConnection localConn))
+            {
+                ServerAddPlayer(localConn);
+            }
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            
+            InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
+        }
+
+        private void OnDestroy()
+        {
+            if (InstanceFinder.ServerManager != null)
+            {
+                InstanceFinder.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
+            }
+
+            if (InstanceFinder.ClientManager != null)
+            {
+                InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+            }
+        }
+
+        private void OnClientConnectionState(ClientConnectionStateArgs args)
+        {
+            DevLog.LogColor($"connection state changed to {args.ConnectionState}.", Color.cyan, this);
+            if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
+                // 클라이언트가 연결을 종료했을 때, 로비 씬에서 나가도록 처리
+                if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != mainMenuScene.Name)
+                {
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(mainMenuScene.Name);
+                }
+            }
+        }
+
+        private void OnRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
+        {
+            int clientId = conn.ClientId;
+
+            // 1. 클라이언트가 서버에 완전히 연결되었을 때 (입장)
+            if (args.ConnectionState == RemoteConnectionState.Started)
+            {
+                DevLog.LogColor($"Client {clientId} connected.", Color.green, this);
+                ServerAddPlayer(conn);
+            }
+            // 2. 클라이언트 연결이 끊겼을 때 (퇴장 - 버튼 클릭, 창 닫기, 튕김 모두 포함)
+            else if (args.ConnectionState == RemoteConnectionState.Stopped)
+            {
+                DevLog.LogColor($"Client {clientId} disconnected.", Color.red, this);
+                ServerRemovePlayer(conn);
+            }
+        }
+
+        [Server]
+        private void ServerAddPlayer(NetworkConnection argsConnection)
+        {
+            foreach (var playerInfo in PlayerInfos)
+            {
+                if (playerInfo.PlayerId == argsConnection.ClientId)
+                {
+                    DevLog.LogWarning($"[LobbyNetworkBridge] Player with ID {argsConnection.ClientId} already exists in the lobby.", this);
+                    return;
+                }
+            }
+            
+            PlayerInfos.Add(new PlayerInfo()
+            {
+                PlayerId = argsConnection.ClientId,
+                PlayerName = ZString.Concat("Player_", argsConnection.ClientId)
+            });
+        }
+
+        [Server]
+        private void ServerRemovePlayer(NetworkConnection argsConnection)
+        {
+            int targetId = argsConnection.ClientId;
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                if (PlayerInfos[i].PlayerId == targetId)
+                {
+                    PlayerInfos.RemoveAt(i);
+                    return;
+                }
+            }
+            DevLog.LogWarning($"Player with ID {targetId} not found in the lobby.", this);
+        }
+
+        [Server]
+        public void LoadGameScene()
+        {
+            if (!IsServerInitialized)
+            {
+                Debug.LogWarning("[LobbyNetworkBridge] Only the server can initiate scene loading.");
+                return;
+            }
+
+            if (gameScene == null)
+            {
+                Debug.LogError("[LobbyNetworkBridge] Game scene reference is not set.");
+                return;
+            }
+
+            SceneLoadData loadData = new SceneLoadData(gameScene.Name)
+            {
+                ReplaceScenes = ReplaceOption.All
+            };
+            InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
+        }
+
+        public void ExitLobby()
+        {
+            if (IsServerInitialized)
+            {
+                // 서버인 경우, 모든 클라이언트를 종료시키고 서버를 종료
+                foreach (var pair in InstanceFinder.ServerManager.Clients)
+                {
+                    pair.Value.Disconnect(true);
+                }
+                InstanceFinder.ServerManager.StopConnection(true);
+            }
+            else if (IsClientInitialized)
+            {
+                // 클라이언트인 경우, 서버와의 연결을 종료
+                InstanceFinder.ClientManager.StopConnection();
+            }
+        }
+    }
+}
