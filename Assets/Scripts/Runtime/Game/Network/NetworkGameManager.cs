@@ -65,8 +65,6 @@ namespace Runtime.Game.Network
                     .Subscribe(this, (id, manager) => manager._syncCurrentPlayerId.Value = id);
             }
 
-            ServerRegisterExistingPlayers();
-            _sessionService.TryStartGame();
         }
 
         public override void OnStartClient()
@@ -74,7 +72,6 @@ namespace Runtime.Game.Network
             base.OnStartClient();
 
             UnityEngine.Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
-            ConnectExistingPlayersToStateBridge();
         }
 
         public override void OnStopServer()
@@ -193,27 +190,6 @@ namespace Runtime.Game.Network
         public void BroadcastMovementPresentation(PlayerMovementData data)
         {
             RpcPlayMovementPresentation(data);
-        }
-
-        [Server]
-        private void ServerRegisterExistingPlayers()
-        {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(
-                FindObjectsInactive.Exclude,
-                FindObjectsSortMode.None);
-
-            foreach (var player in players)
-                ServerRegisterPlayer(player);
-        }
-
-        private void ConnectExistingPlayersToStateBridge()
-        {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(
-                FindObjectsInactive.Exclude,
-                FindObjectsSortMode.None);
-
-            foreach (var player in players)
-                player.SetStateBridge(_stateBridge);
         }
 
         private void OnCurrentPlayerChanged(int prev, int next, bool asServer)

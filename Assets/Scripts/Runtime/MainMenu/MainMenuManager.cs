@@ -14,12 +14,21 @@ namespace Runtime.MainMenu
     /// </summary>
     public class MainMenuManager : MonoBehaviour
     {
+        private enum ConnectionAttempt
+        {
+            None,
+            Host,
+            Client
+        }
+
         [Header("Scene Routing Configuration")]
         [SerializeField]
         private SceneReference lobbyScene;
         
         [Header("UI References")]
         [SerializeField] private MainMenuUIManager uiManager;
+
+        private ConnectionAttempt _connectionAttempt;
 
         private void Start()
         {
@@ -32,6 +41,7 @@ namespace Runtime.MainMenu
                 .AddTo(destroyCancellationToken);
 
             uiManager.SetLoadingScreenActive(false);
+            uiManager.SetConnectionButtonsInteractable(true);
             
             // 서버 연결 성공(Started) 상태 이벤트를 감지하기 위해 콜백을 이벤트에 구독합니다.
             InstanceFinder.ServerManager.OnServerConnectionState += OnServerConnectionState;
@@ -54,17 +64,23 @@ namespace Runtime.MainMenu
         
         public void ActionStartHost()
         {
-            uiManager.SetLoadingScreenActive(true);
-            InstanceFinder.ServerManager.StartConnection();
-            InstanceFinder.ClientManager.StartConnection();
+            if (!TryBeginConnectionAttempt(ConnectionAttempt.Host))
+                return;
+
+            bool startAccepted = InstanceFinder.ServerManager.StartConnection();
+            if (!startAccepted && _connectionAttempt == ConnectionAttempt.Host)
+                FailHostStart("Server start request was rejected.");
         }
 
         public void ActionStartClient()
         {
-            uiManager.SetLoadingScreenActive(true);
+            if (!TryBeginConnectionAttempt(ConnectionAttempt.Client))
+                return;
             
             // 클라이언트 접속 (서버 연결 완료 시 서버가 지정한 글로벌 씬으로 자동 이동함)
-            InstanceFinder.ClientManager.StartConnection();
+            bool startAccepted = InstanceFinder.ClientManager.StartConnection();
+            if (!startAccepted && _connectionAttempt == ConnectionAttempt.Client)
+                FailClientStart("Client start request was rejected.");
         }
 
         /// <summary>
@@ -77,16 +93,23 @@ namespace Runtime.MainMenu
                 // [호스트용] 서버가 시작 완료되면 글로벌 씬 동기 전환 개시
                 case LocalConnectionState.Started:
                 {
-                    Debug.Log($"[MainMenuManager] Server started. Loading: {lobbyScene.Name}");
-                    SceneLoadData sld = new SceneLoadData(lobbyScene.Name);
-                    sld.ReplaceScenes = ReplaceOption.All;
-                    InstanceFinder.SceneManager.LoadGlobalScenes(sld);
+                    if (_connectionAttempt != ConnectionAttempt.Host)
+                        break;
+
+                    Debug.Log("[MainMenuManager] Server started. Starting local host client.");
+                    bool clientStartAccepted = InstanceFinder.ClientManager.StartConnection();
+                    if (!clientStartAccepted && _connectionAttempt == ConnectionAttempt.Host)
+                    {
+                        FailHostStart(
+                            "Local client start request was rejected.",
+                            stopStartedServer: true);
+                    }
                     break;
                 }
                 // 서버 가동 도중 에러나 중지가 났을 때 처리
                 case LocalConnectionState.Stopped:
-                    uiManager.SetLoadingScreenActive(false);
-                    Debug.LogWarning("[MainMenuManager] Server connection failed or stopped.");
+                    if (_connectionAttempt == ConnectionAttempt.Host)
+                        FailHostStart("Server failed to start or stopped during host creation.");
                     break;
                 default:
                     break;
@@ -95,11 +118,62 @@ namespace Runtime.MainMenu
         
         private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
-            if (args.ConnectionState == LocalConnectionState.Stopped)
+            switch (args.ConnectionState)
             {
-                uiManager.SetLoadingScreenActive(false);
-                Debug.LogWarning("[MainMenuManager] Client connection stopped");
+                case LocalConnectionState.Started:
+                    if (_connectionAttempt == ConnectionAttempt.Host)
+                    {
+                        Debug.Log($"[MainMenuManager] Host ready. Loading: {lobbyScene.Name}");
+                        SceneLoadData sceneLoadData = new SceneLoadData(lobbyScene.Name)
+                        {
+                            ReplaceScenes = ReplaceOption.All
+                        };
+                        InstanceFinder.SceneManager.LoadGlobalScenes(sceneLoadData);
+                    }
+                    break;
+                case LocalConnectionState.Stopped:
+                    if (_connectionAttempt == ConnectionAttempt.Host)
+                    {
+                        FailHostStart(
+                            "Local client failed to connect.",
+                            stopStartedServer: true);
+                    }
+                    else if (_connectionAttempt == ConnectionAttempt.Client)
+                    {
+                        FailClientStart("Client failed to connect.");
+                    }
+                    break;
             }
+        }
+
+        private bool TryBeginConnectionAttempt(ConnectionAttempt attempt)
+        {
+            if (_connectionAttempt != ConnectionAttempt.None)
+                return false;
+
+            _connectionAttempt = attempt;
+            uiManager.SetConnectionButtonsInteractable(false);
+            uiManager.SetLoadingScreenActive(true);
+            return true;
+        }
+
+        private void FailHostStart(string reason, bool stopStartedServer = false)
+        {
+            _connectionAttempt = ConnectionAttempt.None;
+            uiManager.SetLoadingScreenActive(false);
+            uiManager.SetConnectionButtonsInteractable(true);
+            Debug.LogError($"[MainMenuManager] Host creation failed: {reason}");
+
+            if (stopStartedServer && InstanceFinder.IsServerStarted)
+                InstanceFinder.ServerManager.StopConnection(true);
+        }
+
+        private void FailClientStart(string reason)
+        {
+            _connectionAttempt = ConnectionAttempt.None;
+            uiManager.SetLoadingScreenActive(false);
+            uiManager.SetConnectionButtonsInteractable(true);
+            Debug.LogError($"[MainMenuManager] Client connection failed: {reason}");
         }
     }
 }

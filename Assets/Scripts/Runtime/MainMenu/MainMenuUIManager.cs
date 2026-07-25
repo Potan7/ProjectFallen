@@ -20,5 +20,11 @@ namespace Runtime.MainMenu
         {
             loadingScreen.SetActive(isActive);
         }
+
+        public void SetConnectionButtonsInteractable(bool interactable)
+        {
+            hostButton.interactable = interactable;
+            joinButton.interactable = interactable;
+        }
     }
 }

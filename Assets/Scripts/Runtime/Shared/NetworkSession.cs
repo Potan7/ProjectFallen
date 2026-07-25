@@ -16,6 +16,17 @@ namespace Runtime.Shared
             _loadedPlayerIds.Clear();
         }
 
+        internal void SetLobbyPlayerInfos(IReadOnlyList<LobbyPlayerInfo> lobbyPlayerInfos)
+        {
+            PlayerInfo[] playerInfos = new PlayerInfo[lobbyPlayerInfos.Count];
+            for (int i = 0; i < lobbyPlayerInfos.Count; i++)
+            {
+                playerInfos[i] = new PlayerInfo(lobbyPlayerInfos[i], i);
+            }
+
+            SetPlayerInfos(playerInfos);
+        }
+
         /// <summary>
         /// 주어진 playerId가 현재 세션에서 예상되는 플레이어인지 확인합니다.
         /// </summary>

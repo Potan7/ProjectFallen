@@ -29,11 +29,14 @@ namespace Runtime.Lobby
         private Scene _lobbyScene;
         
         private GameLaunchCoordinator _gameLaunchCoordinator;
+        private NetworkSession _networkSession;
+        private bool _isPlayerInfosSubscribed;
         
         [Inject]
-        public void Initialize(GameLaunchCoordinator gameLaunchCoordinator)
+        public void Initialize(GameLaunchCoordinator gameLaunchCoordinator, NetworkSession networkSession)
         {
             _gameLaunchCoordinator = gameLaunchCoordinator;
+            _networkSession = networkSession;
         }
 
         public override void OnStartServer()
@@ -56,10 +59,19 @@ namespace Runtime.Lobby
             base.OnStartClient();
             
             InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
+            PlayerInfos.OnChange += OnPlayerInfosChanged;
+            _isPlayerInfosSubscribed = true;
+            UpdateNetworkSessionPlayerInfos();
         }
 
         private void OnDestroy()
         {
+            if (_isPlayerInfosSubscribed)
+            {
+                PlayerInfos.OnChange -= OnPlayerInfosChanged;
+                _isPlayerInfosSubscribed = false;
+            }
+
             if (InstanceFinder.ServerManager != null)
             {
                 InstanceFinder.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
@@ -69,6 +81,24 @@ namespace Runtime.Lobby
             {
                 InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             }
+        }
+
+        private void OnPlayerInfosChanged(
+            SyncListOperation operation,
+            int index,
+            LobbyPlayerInfo oldItem,
+            LobbyPlayerInfo newItem,
+            bool asServer)
+        {
+            if (asServer)
+                return;
+
+            UpdateNetworkSessionPlayerInfos();
+        }
+
+        private void UpdateNetworkSessionPlayerInfos()
+        {
+            _networkSession.SetLobbyPlayerInfos(PlayerInfos);
         }
 
         private void OnClientConnectionState(ClientConnectionStateArgs args)

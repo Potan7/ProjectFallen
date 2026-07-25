@@ -13,45 +13,55 @@ namespace Runtime.Game.Network
 
         public readonly SyncVar<int> CurrentPosition = new(0);
         public readonly SyncVar<int> HandCount = new(0);
+        private readonly SyncVar<NetworkGameManager> _gameManager = new();
 
         private readonly List<HandCard> _hand = new();
         private int _nextHandCardInstanceId = 1;
         private NetworkGameStateBridge _stateBridge;
 
-        public override void OnStartServer()
+        private void Awake()
         {
-            base.OnStartServer();
+            _gameManager.OnChange += OnGameManagerChanged;
+        }
 
-            TryRegisterToGameManager();
+        private void OnDestroy()
+        {
+            _gameManager.OnChange -= OnGameManagerChanged;
         }
 
         public override void OnStartClient()
         {
             base.OnStartClient();
 
-            TryConnectStateBridge();
+            BindGameManager(_gameManager.Value);
         }
 
         [Server]
-        private void TryRegisterToGameManager()
+        public void ServerBindGameManager(NetworkGameManager gameManager)
         {
-            var manager = FindFirstObjectByType<NetworkGameManager>();
-            if (manager == null)
+            if (gameManager == null)
             {
-                UnityEngine.Debug.Log("[NetworkPlayer] NetworkGameManager not found yet. It will register this player when the scene is ready.");
+                UnityEngine.Debug.LogError("[NetworkPlayer] Cannot bind a null NetworkGameManager.");
                 return;
             }
 
-            manager.ServerRegisterPlayer(this);
+            _gameManager.Value = gameManager;
+            BindGameManager(gameManager);
         }
 
         public override void OnStopServer()
         {
-            var manager = FindFirstObjectByType<NetworkGameManager>();
-            if (manager != null)
-                manager.ServerUnregisterPlayer(this);
+            NetworkGameManager gameManager = _gameManager.Value;
+            if (gameManager != null)
+                gameManager.ServerUnregisterPlayer(this);
 
             base.OnStopServer();
+        }
+
+        public override void OnStopClient()
+        {
+            _stateBridge = null;
+            base.OnStopClient();
         }
 
         [Server]
@@ -139,19 +149,29 @@ namespace Runtime.Game.Network
             if (!IsOwner)
                 return;
 
-            if (_stateBridge == null)
-                TryConnectStateBridge();
-
             _stateBridge?.ApplyLocalHand(handCards);
         }
 
-        private void TryConnectStateBridge()
+        private void OnGameManagerChanged(
+            NetworkGameManager previous,
+            NetworkGameManager next,
+            bool asServer)
         {
-            var manager = FindFirstObjectByType<NetworkGameManager>();
-            if (manager == null)
-                return;
+            BindGameManager(next);
+        }
 
-            SetStateBridge(manager.StateBridge);
+        private void BindGameManager(NetworkGameManager gameManager)
+        {
+            if (gameManager == null)
+            {
+                _stateBridge = null;
+                return;
+            }
+
+            SetStateBridge(gameManager.StateBridge);
+
+            if (IsOwner && _hand.Count > 0)
+                _stateBridge.ApplyLocalHand(_hand);
         }
     }
 }

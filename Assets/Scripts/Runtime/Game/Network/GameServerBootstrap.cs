@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
+using Runtime.Game.GameFlow;
 using Runtime.Shared;
 using UnityEngine;
 using VContainer.Unity;
@@ -24,15 +25,21 @@ namespace Runtime.Game.Network
         private readonly GameLaunchCoordinator _launchCoordinator;
         private readonly NetworkSession _networkSession;
         private readonly GamePlayerSpawnSettings _spawnSettings;
+        private readonly ServerGameSessionService _sessionService;
+        private readonly NetworkGameManager _networkGameManager;
 
         public GameServerBootstrap(
             GameLaunchCoordinator launchCoordinator,
             NetworkSession networkSession,
-            GamePlayerSpawnSettings spawnSettings)
+            GamePlayerSpawnSettings spawnSettings,
+            ServerGameSessionService sessionService,
+            NetworkGameManager networkGameManager)
         {
             _launchCoordinator = launchCoordinator;
             _networkSession = networkSession;
             _spawnSettings = spawnSettings;
+            _sessionService = sessionService;
+            _networkGameManager = networkGameManager;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
@@ -59,6 +66,13 @@ namespace Runtime.Game.Network
             {
                 _launchCoordinator.FailLaunch(
                     "[GameServerBootstrap] NetworkPlayer prefab is not configured.");
+                return;
+            }
+
+            if (!_spawnSettings.PlayerPrefab.TryGetComponent(out NetworkPlayer _))
+            {
+                _launchCoordinator.FailLaunch(
+                    "[GameServerBootstrap] Configured player prefab does not contain NetworkPlayer.");
                 return;
             }
 
@@ -101,17 +115,22 @@ namespace Runtime.Game.Network
                     Vector3.zero,
                     Quaternion.identity,
                     asServer: true);
+                NetworkPlayer networkPlayer = playerObject.GetComponent<NetworkPlayer>();
 
                 serverManager.Spawn(
                     playerObject,
                     connection,
                     _launchCoordinator.GameScene);
 
+                networkPlayer.ServerBindGameManager(_networkGameManager);
+                _networkGameManager.ServerRegisterPlayer(networkPlayer);
+
                 Debug.Log(
                     $"[GameServerBootstrap] Spawned NetworkPlayer for player {playerInfo.PlayerId}.");
             }
 
-            _launchCoordinator.TryCompletePlayerSpawning();
+            if (_launchCoordinator.TryCompletePlayerSpawning())
+                _sessionService.TryStartGame();
         }
     }
 }

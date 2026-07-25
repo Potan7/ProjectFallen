@@ -172,6 +172,16 @@ namespace Runtime.Shared
             return true;
         }
 
+        public bool TryCompleteRegistry()
+        {
+            if (LaunchState != GameLaunchState.WaitingForRegistry)
+                return false;
+
+            LaunchState = GameLaunchState.Running;
+            DevLog.Log("[GameLaunchCoordinator] Frozen roster registered. Game is running.");
+            return true;
+        }
+
         public void FailLaunch(string reason)
         {
             LaunchState = GameLaunchState.Failed;

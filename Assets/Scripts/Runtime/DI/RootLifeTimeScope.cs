@@ -1,4 +1,5 @@
 ﻿using Runtime.Shared;
+using Runtime.Shared.Input;
 using VContainer;
 using VContainer.Unity;
 
@@ -13,6 +14,7 @@ namespace Runtime.DI
         {
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<GameLaunchCoordinator>(Lifetime.Singleton);
+            builder.Register<InputSystemManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
     }
 }

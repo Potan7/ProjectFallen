@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Presentation;
+using Runtime.Shared;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -18,14 +19,20 @@ namespace Runtime.Game.Board
 
         private IBoardService _boardService;
         private IObjectResolver _container;
+        private NetworkSession _networkSession;
 
         private readonly Dictionary<int, PlayerPieceView> _playerPieces = new();
+        private readonly Dictionary<int, int> _playerLineIndices = new();
 
         [Inject]
-        public void Construct(IBoardService boardService, IObjectResolver container)
+        public void Construct(
+            IBoardService boardService,
+            IObjectResolver container,
+            NetworkSession networkSession)
         {
             _boardService = boardService;
             _container = container;
+            _networkSession = networkSession;
         }
 
         private async void Start()
@@ -42,8 +49,25 @@ namespace Runtime.Game.Board
 
         private async UniTask GenerateBoardAndPiecesAsync()
         {
-            // 훗날 외부에서 수정할 데이터
-            int playerCount = 2;
+            PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
+            if (playerInfos == null || playerInfos.Length == 0)
+                throw new InvalidOperationException("[BoardGeneratorView] 확정된 플레이어 로스터가 없습니다.");
+
+            PlayerInfo[] orderedPlayers = (PlayerInfo[])playerInfos.Clone();
+            Array.Sort(orderedPlayers, static (left, right) => left.PlayOrder.CompareTo(right.PlayOrder));
+
+            _playerLineIndices.Clear();
+            for (int lineIndex = 0; lineIndex < orderedPlayers.Length; lineIndex++)
+            {
+                int playerId = orderedPlayers[lineIndex].PlayerId;
+                if (!_playerLineIndices.TryAdd(playerId, lineIndex))
+                {
+                    throw new InvalidOperationException(
+                        $"[BoardGeneratorView] 중복된 PlayerId가 로스터에 존재합니다: {playerId}");
+                }
+            }
+
+            int playerCount = orderedPlayers.Length;
             int trackLength = _boardService.TrackLength;
             
             // 맵 미리 생성하기
@@ -54,11 +78,12 @@ namespace Runtime.Game.Board
             Vector3[] positions = new Vector3[totalMapCount];
             int index = 0;
 
-            for (var player = 0; player < playerCount; player++)
+            for (var playerIndex = 0; playerIndex < playerCount; playerIndex++)
             {
+                int playerId = orderedPlayers[playerIndex].PlayerId;
                 for (var tile = 0; tile < trackLength; tile++)
                 {
-                    positions[index] = GetTileWorldPosition(player, tile);
+                    positions[index] = GetTileWorldPosition(playerId, tile);
                     index++;
                 }
             }
@@ -66,17 +91,18 @@ namespace Runtime.Game.Board
             var op = InstantiateAsync(tilePrefab, totalMapCount, transform, positions, rotations);
             await op;
             
-            for (var player = 0; player < playerCount; player++)
+            for (var playerIndex = 0; playerIndex < playerCount; playerIndex++)
             {
-                Vector3 pieceStartPos = GetTileWorldPosition(player, 0);
+                int playerId = orderedPlayers[playerIndex].PlayerId;
+                Vector3 pieceStartPos = GetTileWorldPosition(playerId, 0);
                 PlayerPieceView newPiece = Instantiate(playerPiecePrefab, pieceStartPos, Quaternion.identity);
 #if UNITY_EDITOR
-                newPiece.name = $"Player_{player}";
+                newPiece.name = $"Player_{playerId}";
 #endif
                 _container.InjectGameObject(newPiece.gameObject);
-                newPiece.Initialize(player);
+                newPiece.Initialize(playerId);
                 
-                _playerPieces[player] = newPiece;
+                _playerPieces[playerId] = newPiece;
             }
             
         }
@@ -89,8 +115,11 @@ namespace Runtime.Game.Board
         /// <returns></returns>
         public Vector3 GetTileWorldPosition(int playerId, int tileIndex)
         {
+            if (!_playerLineIndices.TryGetValue(playerId, out int lineIndex))
+                throw new KeyNotFoundException($"[BoardGeneratorView] PlayerId {playerId}에 해당하는 라인이 없습니다.");
+
             float posX = tileIndex * tileSpacingX;
-            float posY = -playerId * trackSpacingY; 
+            float posY = -lineIndex * trackSpacingY; 
             return new Vector3(posX, posY, 0f);
         }
 
