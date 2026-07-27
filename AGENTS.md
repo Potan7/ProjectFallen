@@ -102,6 +102,7 @@ Avoid introducing traditional static `Instance` singletons for new gameplay syst
 - Use lifecycle cancellation in async flows owned by scene objects or gameplay sessions.
 - Dispose R3 subscriptions and VContainer-managed resources deterministically.
 - Keep public API names clear about authority boundaries. Names should communicate whether a method submits client input, runs server-side resolution, or plays client-side presentation, without assuming a specific package suffix unless the current package convention requires it.
+- AI가 작성하거나 수정한 코드에는 핵심 의도나 비자명한 이유를 설명하는 짧은 주석을 남기십시오. 코드 자체를 반복 설명하거나 장황한 주석은 작성하지 마십시오.
 - **Disable Domain/Scene Reload Warning**: 이 프로젝트는 Play 모드 진입 시 Domain 및 Scene을 Reload하지 않도록 설정되어 있습니다. static 필드나 전역 캐시 상태를 사용하는 경우 플레이 모드를 재진입할 때 데이터가 유실되지 않고 이전 세션의 값이 유지되는 버그가 발생합니다. static 필드 사용을 강력히 지양하고, 사용해야 할 경우 반드시 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` 등을 사용해 값을 초기화하는 코드를 구현하십시오.
 
 ## Suggested Folder Intent

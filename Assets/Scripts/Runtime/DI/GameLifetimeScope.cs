@@ -32,7 +32,8 @@ namespace Runtime.DI
         [SerializeField] private UICardTargetSelector uiCardTargetSelector;
         
         [Header("World")]
-        [SerializeField] private BoardGeneratorView boardGeneratorView; 
+        [SerializeField] private BoardGeneratorView boardGeneratorView;
+        [SerializeField] private CameraNavigationController cameraNavigationController;
 
         /// <summary>
         /// 의존성을 바인딩하고 컨테이너를 구축하기 위해 VContainer가 자동으로 호출하는 핵심 설정 메서드입니다.
@@ -77,7 +78,10 @@ namespace Runtime.DI
             builder.RegisterComponent(gameUIView);
             builder.RegisterComponent(uiCardTargetSelector);
             
-            builder.RegisterComponent(boardGeneratorView); 
+            builder.RegisterComponent(boardGeneratorView);
+
+            if (cameraNavigationController != null)
+                builder.RegisterComponent(cameraNavigationController);
             
             // IStartable 등록
             builder.RegisterEntryPoint<GameUIPresenter>();

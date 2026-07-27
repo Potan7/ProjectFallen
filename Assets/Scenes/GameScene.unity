@@ -119,6 +119,51 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &48498961
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 48498962}
+  - component: {fileID: 48498963}
+  m_Layer: 0
+  m_Name: Board
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &48498962
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 48498961}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &48498963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 48498961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7108a9be20589f468bd51d93f9b8f5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.Presentation.MapDragSurface
+  navigationController: {fileID: 527800533}
 --- !u!1 &78959168
 GameObject:
   m_ObjectHideFlags: 0
@@ -150,6 +195,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Board.BoardGeneratorView
   tilePrefab: {fileID: 5484695327128624276, guid: c60bcbc919dc41743b647aa77fd0e0da, type: 3}
   playerPiecePrefab: {fileID: 6771439142501445076, guid: 5ca4c7161511eae49847ec30ae1a3c9c, type: 3}
+  boardParent: {fileID: 48498962}
   tileSpacingX: 1.2
   trackSpacingY: 1.5
 --- !u!4 &78959170
@@ -793,6 +839,55 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 453463044}
   m_CullTransparentMesh: 1
+--- !u!1 &527800531
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 527800532}
+  - component: {fileID: 527800533}
+  m_Layer: 0
+  m_Name: CameraNavigationController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &527800532
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 527800531}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1964647590}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &527800533
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 527800531}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ffd74d916bb4ea4a8c721b20ecb6887, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.Presentation.CameraNavigationController
+  inputCamera: {fileID: 1323078419}
+  cameraTracker: {fileID: 1304982961}
+  navigationPlaneOrigin: {fileID: 48498962}
+  keyboardPanSpeed: 8
+  navigationPlaneLocalNormal: {x: 0, y: 0, z: 1}
 --- !u!1 &660657585
 GameObject:
   m_ObjectHideFlags: 0
@@ -2554,6 +2649,7 @@ MonoBehaviour:
   gameUIView: {fileID: 1226932188}
   uiCardTargetSelector: {fileID: 1514497248}
   boardGeneratorView: {fileID: 78959169}
+  cameraNavigationController: {fileID: 527800533}
 --- !u!4 &1666335182
 Transform:
   m_ObjectHideFlags: 0
@@ -3080,6 +3176,7 @@ Transform:
   - {fileID: 1786026799}
   - {fileID: 78959170}
   - {fileID: 1304982960}
+  - {fileID: 527800532}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2007610690
@@ -3705,3 +3802,4 @@ SceneRoots:
   - {fileID: 2085788265}
   - {fileID: 1666335182}
   - {fileID: 1964647590}
+  - {fileID: 48498962}

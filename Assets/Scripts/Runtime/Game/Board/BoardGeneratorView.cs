@@ -14,6 +14,8 @@ namespace Runtime.Game.Board
         [Header("Prefabs & Layouts")] 
         [SerializeField] private GameObject tilePrefab;
         [SerializeField] private PlayerPieceView playerPiecePrefab;
+        
+        [SerializeField] private Transform boardParent;
         [SerializeField] private float tileSpacingX = 1.2f;
         [SerializeField] private float trackSpacingY = 1.5f;
 
@@ -88,7 +90,7 @@ namespace Runtime.Game.Board
                 }
             }
 
-            var op = InstantiateAsync(tilePrefab, totalMapCount, transform, positions, rotations);
+            var op = InstantiateAsync(tilePrefab, totalMapCount, boardParent, positions, rotations);
             await op;
             
             for (var playerIndex = 0; playerIndex < playerCount; playerIndex++)
