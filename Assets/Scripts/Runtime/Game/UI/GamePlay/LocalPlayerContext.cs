@@ -47,6 +47,21 @@ namespace Runtime.Game.UI.GamePlay
             TryApplyHotseatTurn();
         }
 
+        public bool TrySelectControlledPlayer(int playerId)
+        {
+            if (!_playerControlRegistry.CanControl(_localClientId, playerId))
+                return false;
+
+            // 로컬 선택은 표시/입력 대상만 바꾸며 서버의 현재 턴은 변경하지 않는다.
+            _activePlayerId.Value = playerId;
+            return true;
+        }
+
+        public bool CanControl(int playerId)
+        {
+            return _playerControlRegistry.CanControl(_localClientId, playerId);
+        }
+
         private void TryApplyHotseatTurn()
         {
             // Network 초기화와 첫 턴 동기화 순서가 달라도 두 값이 준비된 시점에 활성화한다.

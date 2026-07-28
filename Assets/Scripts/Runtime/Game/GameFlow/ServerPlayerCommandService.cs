@@ -46,29 +46,6 @@ namespace Runtime.Game.GameFlow
                 movementBroadcaster);
         }
 
-        public UniTask HandleDebugRollDiceAsync(
-            NetworkConnection caller,
-            int playerId,
-            int forcedDiceResult,
-            int requiredClientCount,
-            INetworkGameStateBroadcaster gameStateBroadcaster,
-            INetworkMovementBroadcaster movementBroadcaster)
-        {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (!TryGetControlledTurnPlayer(caller, playerId, out _))
-                return UniTask.CompletedTask;
-
-            return _diceTurnService.HandleForcedRollDiceAsync(
-                playerId,
-                forcedDiceResult,
-                requiredClientCount,
-                gameStateBroadcaster,
-                movementBroadcaster);
-#else
-            return UniTask.CompletedTask;
-#endif
-        }
-
         public async UniTask HandleUseCardAsync(
             NetworkConnection caller,
             int playerId,
@@ -107,8 +84,19 @@ namespace Runtime.Game.GameFlow
             player = null;
 
             // 클라이언트가 보낸 PlayerId는 신뢰하지 않고 세션 제어권과 현재 턴을 함께 검증한다.
+            return _gameFlowService.CurrentTurnPlayerId.CurrentValue == playerId &&
+                   TryGetControlledPlayer(caller, playerId, out player);
+        }
+
+        private bool TryGetControlledPlayer(
+            NetworkConnection caller,
+            int playerId,
+            out NetworkPlayer player)
+        {
+            player = null;
+
+            // 모든 플레이어 명령은 요청 Connection의 실제 제어권을 먼저 확인한다.
             return _playerControlRegistry.CanControl(caller, playerId) &&
-                   _gameFlowService.CurrentTurnPlayerId.CurrentValue == playerId &&
                    _playerRegistry.TryGet(playerId, out player);
         }
     }

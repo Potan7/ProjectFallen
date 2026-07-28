@@ -14,7 +14,7 @@ using VContainer;
 
 namespace Runtime.Game.Network
 {
-    public sealed class NetworkGameManager : NetworkBehaviour, INetworkGameManager, INetworkGameStateBroadcaster, INetworkMovementBroadcaster
+    public sealed partial class NetworkGameManager : NetworkBehaviour, INetworkGameManager, INetworkGameStateBroadcaster, INetworkMovementBroadcaster
     {
         private readonly SyncVar<int> _syncCurrentPlayerId = new(-1);
         private readonly SyncVar<int> _syncLastDiceRolled = new(0);
@@ -117,23 +117,6 @@ namespace Runtime.Game.Network
             CmdRequestUseCard(localPlayerId, cardInstanceId, selection);
         }
 
-        public bool RequestDebugDiceRollFromLocalPlayer(int forcedDiceResult)
-        {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (!IsClientInitialized || forcedDiceResult is < 1 or > 6)
-                return false;
-
-            int localPlayerId = _localPlayerContext.CurrentPlayerId;
-            if (localPlayerId < 0)
-                return false;
-
-            CmdRequestDebugRollDice(localPlayerId, forcedDiceResult);
-            return true;
-#else
-            return false;
-#endif
-        }
-
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestRollDice(
             int playerId,
@@ -147,25 +130,6 @@ namespace Runtime.Game.Network
                     this,
                     this)
                 .Forget();
-        }
-
-        [ServerRpc(RequireOwnership = false)]
-        private void CmdRequestDebugRollDice(
-            int playerId,
-            int forcedDiceResult,
-            NetworkConnection caller = null)
-        {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            _playerCommandService
-                .HandleDebugRollDiceAsync(
-                    caller,
-                    playerId,
-                    forcedDiceResult,
-                    ServerManager.Clients.Count,
-                    this,
-                    this)
-                .Forget();
-#endif
         }
 
         [ServerRpc(RequireOwnership = false)]

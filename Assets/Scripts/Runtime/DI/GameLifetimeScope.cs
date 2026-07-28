@@ -4,6 +4,9 @@ using Runtime.Game.GameFlow;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.UI.GamePlay;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using Runtime.Game.Debugging;
+#endif
 using FishNet.Object;
 using Potan.CoreUtils;
 using UnityEngine;
@@ -75,6 +78,9 @@ namespace Runtime.DI
             builder.Register<CardFlowService>(Lifetime.Singleton);
             builder.Register<ServerGameSessionService>(Lifetime.Singleton);
             builder.Register<ServerPlayerCommandService>(Lifetime.Singleton);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            builder.Register<ServerCheatCommandService>(Lifetime.Singleton);
+#endif
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Runtime.Game.GameFlow
 {
-    public sealed class DiceTurnService
+    public sealed partial class DiceTurnService
     {
         private readonly IDiceService _diceService;
         private readonly IGameFlowService _gameFlowService;
@@ -41,25 +41,7 @@ namespace Runtime.Game.GameFlow
         {
             await ResolveRollAsync(
                 playerId,
-                0,
-                requiredClientCount,
-                gameStateBroadcaster,
-                movementBroadcaster);
-        }
-
-        public async UniTask HandleForcedRollDiceAsync(
-            int playerId,
-            int forcedDiceResult,
-            int requiredClientCount,
-            INetworkGameStateBroadcaster gameStateBroadcaster,
-            INetworkMovementBroadcaster movementBroadcaster)
-        {
-            if (!_diceService.ValidateRoll(forcedDiceResult))
-                return;
-
-            await ResolveRollAsync(
-                playerId,
-                forcedDiceResult,
+                null,
                 requiredClientCount,
                 gameStateBroadcaster,
                 movementBroadcaster);
@@ -67,7 +49,7 @@ namespace Runtime.Game.GameFlow
 
         private async UniTask ResolveRollAsync(
             int playerId,
-            int forcedDiceResult,
+            int? suppliedDiceResult,
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
@@ -78,9 +60,8 @@ namespace Runtime.Game.GameFlow
             _isResolvingRoll = true;
             try
             {
-                int rawDiceResult = forcedDiceResult > 0
-                    ? forcedDiceResult
-                    : _diceService.RollDice();
+                int rawDiceResult =
+                    suppliedDiceResult ?? _diceService.RollDice();
                 var output = new GameplayResolutionOutput();
                 var dicePayload = new DiceRolledTriggerPayload(playerId, rawDiceResult);
                 await _trapTriggerResolver.ResolveAsync(dicePayload, output);

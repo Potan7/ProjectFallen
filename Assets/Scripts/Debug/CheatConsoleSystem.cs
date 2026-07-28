@@ -1,15 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text;
 using Cysharp.Text;
 using Potan.CoreUtils;
 using Runtime.Game.Network;
 using Runtime.Lobby;
+using Runtime.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Debugging
 {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     public sealed class CheatConsoleSystem : MonoBehaviour
     {
         [SerializeField] private TMP_InputField cheatInputField;
@@ -74,6 +77,11 @@ namespace Debugging
         {
             _cheatCommands["rolldice"] = RollDiceCheat;
             _cheatCommands["startlocal"] = StartLocalCheat;
+            _cheatCommands["give_card"] = GiveCardCheat;
+            _cheatCommands["switch_player"] = SwitchPlayerCheat;
+            _cheatCommands["move"] = MovePlayerCheat;
+            _cheatCommands["list"] = ListPlayersCheat;
+            _cheatCommands["help"] = HelpCheat;
         }
         
         private void SetResultText(string message, Color color)
@@ -102,8 +110,10 @@ namespace Debugging
             }
             
             cheatInputField.text = string.Empty;
+            cheatInputField.ActivateInputField();
         }
-        
+
+        #region Cheat Command Implementations
         private void RollDiceCheat(string args)
         {
             if (string.IsNullOrEmpty(args) || !int.TryParse(args, out int diceValue) || diceValue < 1 || diceValue > 6)
@@ -166,5 +176,174 @@ namespace Debugging
                 ZString.Format("Starting a local hotseat game with {0} players.", playerCount),
                 Color.green);
         }
+
+        private void GiveCardCheat(string args)
+        {
+            if (!TryParseSingleInt(args, out int cardId) || cardId < 0)
+            {
+                SetResultText("Usage: give_card <cardId>", Color.red);
+                return;
+            }
+
+            if (!TryGetGameManager(out NetworkGameManager gameManager))
+                return;
+
+            if (!gameManager.RequestDebugGiveCardToLocalPlayer(cardId))
+            {
+                SetResultText("Failed to submit the give-card request.", Color.red);
+                return;
+            }
+
+            SetResultText(
+                ZString.Format("Give-card request submitted: card {0}.", cardId),
+                Color.green);
+        }
+
+        private void SwitchPlayerCheat(string args)
+        {
+            if (!TryParseSingleInt(args, out int playerId) || playerId < 0)
+            {
+                SetResultText("Usage: switch_player <playerId>", Color.red);
+                return;
+            }
+
+            if (!TryGetGameManager(out NetworkGameManager gameManager))
+                return;
+
+            if (!gameManager.TryDebugSwitchLocalPlayer(playerId))
+            {
+                SetResultText(
+                    "Player switch is only available for a controlled local-hotseat player.",
+                    Color.red);
+                return;
+            }
+
+            SetResultText(
+                ZString.Format("Local active player switched to {0}.", playerId),
+                Color.green);
+        }
+
+        private void MovePlayerCheat(string args)
+        {
+            string[] values = args.Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries);
+            if (values.Length is < 1 or > 2 ||
+                !int.TryParse(values[0], out int destination) ||
+                destination < 0)
+            {
+                SetResultText("Usage: move <tileIndex> [playerId]", Color.red);
+                return;
+            }
+
+            int playerId = -1;
+            if (values.Length == 2 &&
+                (!int.TryParse(values[1], out playerId) || playerId < 0))
+            {
+                SetResultText("Usage: move <tileIndex> [playerId]", Color.red);
+                return;
+            }
+
+            if (!TryGetGameManager(out NetworkGameManager gameManager))
+                return;
+
+            if (!gameManager.RequestDebugMovePlayer(destination, playerId))
+            {
+                SetResultText("Failed to submit the move request.", Color.red);
+                return;
+            }
+
+            int targetPlayerId =
+                playerId >= 0 ? playerId : gameManager.DebugActivePlayerId;
+            SetResultText(
+                ZString.Format(
+                    "Move request submitted: player {0} -> tile {1}.",
+                    targetPlayerId,
+                    destination),
+                Color.green);
+        }
+
+        private void ListPlayersCheat(string args)
+        {
+            if (!string.IsNullOrWhiteSpace(args))
+            {
+                SetResultText("Usage: list", Color.red);
+                return;
+            }
+
+            if (!TryGetGameManager(out NetworkGameManager gameManager))
+                return;
+
+            PlayerInfo[] players = gameManager.GetDebugPlayerInfos();
+            if (players.Length == 0)
+            {
+                SetResultText("No players are registered.", Color.red);
+                return;
+            }
+
+            var builder = ZString.CreateStringBuilder();
+            builder.AppendLine("Player targets:");
+            for (int i = 0; i < players.Length; i++)
+            {
+                PlayerInfo player = players[i];
+                builder.Append(player.PlayerId);
+                builder.Append(": ");
+                builder.Append(player.PlayerName);
+
+                if (player.PlayerId == gameManager.DebugCurrentTurnPlayerId)
+                    builder.Append(" [turn]");
+                if (player.PlayerId == gameManager.DebugActivePlayerId)
+                    builder.Append(" [active]");
+                if (gameManager.CanDebugControlPlayer(player.PlayerId))
+                    builder.Append(" [controllable]");
+
+                if (i < players.Length - 1)
+                    builder.AppendLine();
+            }
+
+            SetResultText(builder.ToString(), Color.white);
+        }
+
+        private void HelpCheat(string args)
+        {
+            var builder = ZString.CreateStringBuilder();
+            foreach (var pair in _cheatCommands)
+            {
+                builder.Append(pair.Key);
+                builder.Append(", ");
+            }
+
+            SetResultText(builder.ToString(), Color.white);
+        }
+
+        #endregion
+
+        private bool TryGetGameManager(out NetworkGameManager gameManager)
+        {
+            gameManager = FindFirstObjectByType<NetworkGameManager>();
+            if (gameManager != null)
+                return true;
+
+            SetResultText("This command can only be used during a game.", Color.red);
+            return false;
+        }
+
+        private static bool TryParseSingleInt(string args, out int value)
+        {
+            value = default;
+            string[] values = args.Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries);
+            return values.Length == 1 && int.TryParse(values[0], out value);
+        }
     }
+#else
+    public sealed class CheatConsoleSystem : MonoBehaviour
+    {
+        private void Awake()
+        {
+            gameObject.SetActive(false);
+        }
+    }
+#endif
 }
