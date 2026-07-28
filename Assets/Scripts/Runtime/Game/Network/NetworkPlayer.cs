@@ -9,8 +9,7 @@ namespace Runtime.Game.Network
 {
     public class NetworkPlayer : NetworkBehaviour
     {
-        public int PlayerId { get; private set; } = -1;
-
+        private readonly SyncVar<int> _playerId = new(-1);
         public readonly SyncVar<int> CurrentPosition = new(0);
         public readonly SyncVar<int> HandCount = new(0);
         private readonly SyncVar<NetworkGameManager> _gameManager = new();
@@ -18,6 +17,8 @@ namespace Runtime.Game.Network
         private readonly List<HandCard> _hand = new();
         private int _nextHandCardInstanceId = 1;
         private NetworkGameStateBridge _stateBridge;
+
+        public int PlayerId => _playerId.Value;
 
         private void Awake()
         {
@@ -67,7 +68,7 @@ namespace Runtime.Game.Network
         [Server]
         public void ServerInitialize(int playerId, int startPosition)
         {
-            PlayerId = playerId;
+            _playerId.Value = playerId;
             CurrentPosition.Value = startPosition;
             HandCount.Value = _hand.Count;
         }
@@ -89,7 +90,7 @@ namespace Runtime.Game.Network
             var handCard = new HandCard(_nextHandCardInstanceId++, cardId);
             _hand.Add(handCard);
             HandCount.Value = _hand.Count;
-            TargetUpdateHand(Owner, _hand);
+            TargetUpdateHand(Owner, PlayerId, _hand);
         }
 
         [Server]
@@ -130,7 +131,7 @@ namespace Runtime.Game.Network
                 cardId = handCard.CardId;
                 _hand.RemoveAt(i);
                 HandCount.Value = _hand.Count;
-                TargetUpdateHand(Owner, _hand);
+                TargetUpdateHand(Owner, PlayerId, _hand);
                 return true;
             }
 
@@ -139,17 +140,18 @@ namespace Runtime.Game.Network
         }
 
         [TargetRpc]
-        private void TargetUpdateHand(NetworkConnection conn, List<HandCard> handCards)
+        private void TargetUpdateHand(
+            NetworkConnection conn,
+            int playerId,
+            List<HandCard> handCards)
         {
             UnityEngine.Debug.Log($"My hand updated. Count: {handCards.Count}");
 
             _hand.Clear();
             _hand.AddRange(handCards);
 
-            if (!IsOwner)
-                return;
-
-            _stateBridge?.ApplyLocalHand(handCards);
+            // TargetRpc 수신 Connection이 여러 플레이어를 소유할 수 있으므로 PlayerId를 함께 전달한다.
+            _stateBridge?.ApplyPlayerHand(playerId, handCards);
         }
 
         private void OnGameManagerChanged(
@@ -171,7 +173,7 @@ namespace Runtime.Game.Network
             SetStateBridge(gameManager.StateBridge);
 
             if (IsOwner && _hand.Count > 0)
-                _stateBridge.ApplyLocalHand(_hand);
+                _stateBridge.ApplyPlayerHand(PlayerId, _hand);
         }
     }
 }

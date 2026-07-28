@@ -25,6 +25,7 @@ namespace Runtime.Game.Network
         private readonly GameLaunchCoordinator _launchCoordinator;
         private readonly NetworkSession _networkSession;
         private readonly GamePlayerSpawnSettings _spawnSettings;
+        private readonly PlayerControlRegistry _playerControlRegistry;
         private readonly ServerGameSessionService _sessionService;
         private readonly NetworkGameManager _networkGameManager;
 
@@ -32,12 +33,14 @@ namespace Runtime.Game.Network
             GameLaunchCoordinator launchCoordinator,
             NetworkSession networkSession,
             GamePlayerSpawnSettings spawnSettings,
+            PlayerControlRegistry playerControlRegistry,
             ServerGameSessionService sessionService,
             NetworkGameManager networkGameManager)
         {
             _launchCoordinator = launchCoordinator;
             _networkSession = networkSession;
             _spawnSettings = spawnSettings;
+            _playerControlRegistry = playerControlRegistry;
             _sessionService = sessionService;
             _networkGameManager = networkGameManager;
         }
@@ -99,14 +102,17 @@ namespace Runtime.Game.Network
             {
                 PlayerInfo playerInfo = playerInfos[i];
 
-                if (!serverManager.Clients.TryGetValue(
+                if (!_playerControlRegistry.TryGetControllerClientId(
                         playerInfo.PlayerId,
+                        out int controllerClientId) ||
+                    !serverManager.Clients.TryGetValue(
+                        controllerClientId,
                         out NetworkConnection connection) ||
                     !connection.IsValid ||
                     !connection.IsActive)
                 {
                     _launchCoordinator.FailLaunch(
-                        $"[GameServerBootstrap] Player {playerInfo.PlayerId} connection is no longer valid.");
+                        $"[GameServerBootstrap] Player {playerInfo.PlayerId} controller connection is no longer valid.");
                     return;
                 }
 
@@ -122,6 +128,9 @@ namespace Runtime.Game.Network
                     connection,
                     _launchCoordinator.GameScene);
 
+                networkPlayer.ServerInitialize(
+                    playerInfo.PlayerId,
+                    startPosition: 0);
                 networkPlayer.ServerBindGameManager(_networkGameManager);
                 _networkGameManager.ServerRegisterPlayer(networkPlayer);
 

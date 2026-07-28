@@ -66,6 +66,12 @@ namespace Runtime.DI
             builder.Register<TurnFlowService>(Lifetime.Singleton);
             builder.Register<TurnStartService>(Lifetime.Singleton);
             builder.Register<NetworkGameStateBridge>(Lifetime.Singleton);
+            builder.Register<LocalPlayerContext>(Lifetime.Singleton)
+                .AsImplementedInterfaces()
+                .AsSelf();
+            builder.Register<ClientPlayerHandStore>(Lifetime.Singleton)
+                .AsImplementedInterfaces()
+                .AsSelf();
             builder.Register<CardFlowService>(Lifetime.Singleton);
             builder.Register<ServerGameSessionService>(Lifetime.Singleton);
             builder.Register<ServerPlayerCommandService>(Lifetime.Singleton);

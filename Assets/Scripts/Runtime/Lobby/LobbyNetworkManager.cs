@@ -30,13 +30,18 @@ namespace Runtime.Lobby
         
         private GameLaunchCoordinator _gameLaunchCoordinator;
         private NetworkSession _networkSession;
+        private PlayerControlRegistry _playerControlRegistry;
         private bool _isPlayerInfosSubscribed;
         
         [Inject]
-        public void Initialize(GameLaunchCoordinator gameLaunchCoordinator, NetworkSession networkSession)
+        public void Initialize(
+            GameLaunchCoordinator gameLaunchCoordinator,
+            NetworkSession networkSession,
+            PlayerControlRegistry playerControlRegistry)
         {
             _gameLaunchCoordinator = gameLaunchCoordinator;
             _networkSession = networkSession;
+            _playerControlRegistry = playerControlRegistry;
         }
 
         public override void OnStartServer()
@@ -99,6 +104,7 @@ namespace Runtime.Lobby
         private void UpdateNetworkSessionPlayerInfos()
         {
             _networkSession.SetLobbyPlayerInfos(PlayerInfos);
+            _playerControlRegistry.Configure(_networkSession.PlayerInfos);
         }
 
         private void OnClientConnectionState(ClientConnectionStateArgs args)
@@ -163,27 +169,73 @@ namespace Runtime.Lobby
         }
 
         [Server]
-        public void LoadGameScene()
+        public bool LoadGameScene()
         {
             if (!IsServerInitialized)
             {
                 Debug.LogWarning("[LobbyNetworkBridge] Only the server can initiate scene loading.");
-                return;
+                return false;
             }
 
             if (gameScene == null)
             {
                 Debug.LogError("[LobbyNetworkBridge] Game scene reference is not set.");
-                return;
+                return false;
             }
-            
-            bool success = _gameLaunchCoordinator.TryBeginLaunch(PlayerInfos, gameScene.Name);
+
+            return _gameLaunchCoordinator.TryBeginLaunch(
+                PlayerInfos,
+                gameScene.Name);
 
             // SceneLoadData loadData = new SceneLoadData(gameScene.Name)
             // {
             //     ReplaceScenes = ReplaceOption.All
             // };
             // InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
+        }
+
+        [Server]
+        public bool LoadLocalHotseatGame(int playerCount)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!IsServerInitialized)
+            {
+                Debug.LogWarning(
+                    "[LobbyNetworkManager] Only the server can start local hotseat.");
+                return false;
+            }
+
+            if (gameScene == null)
+            {
+                Debug.LogError(
+                    "[LobbyNetworkManager] Game scene reference is not set.");
+                return false;
+            }
+
+            if (playerCount is < 2 or > 4)
+            {
+                Debug.LogError(
+                    $"[LobbyNetworkManager] Local hotseat player count must be 2-4: {playerCount}.");
+                return false;
+            }
+
+            if (InstanceFinder.ServerManager.Clients.Count != 1)
+            {
+                Debug.LogError(
+                    "[LobbyNetworkManager] Local hotseat requires the host to be the only connected client.");
+                return false;
+            }
+
+            int hostClientId = InstanceFinder.ServerManager.Clients.First().Key;
+
+            // 치트도 정식 로스터 확정 및 씬 전환 순서를 우회하지 않는다.
+            return _gameLaunchCoordinator.TryBeginLocalHotseat(
+                hostClientId,
+                playerCount,
+                gameScene.Name);
+#else
+            return false;
+#endif
         }
 
         public void ExitLobby()

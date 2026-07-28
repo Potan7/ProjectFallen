@@ -28,7 +28,8 @@ namespace Runtime.Lobby
                 .Subscribe(this, (_, man) =>
                 {
                     man._uiManager.SetLoadingScreenActive(true);
-                    man._networkManager.LoadGameScene();
+                    if (!man._networkManager.LoadGameScene())
+                        man._uiManager.SetLoadingScreenActive(false);
                 })
                 .AddTo(destroyCancellationToken);
 

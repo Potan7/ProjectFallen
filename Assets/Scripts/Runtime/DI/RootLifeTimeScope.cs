@@ -13,6 +13,7 @@ namespace Runtime.DI
         protected override void Configure(IContainerBuilder builder)
         {
             builder.Register<NetworkSession>(Lifetime.Singleton);
+            builder.Register<PlayerControlRegistry>(Lifetime.Singleton);
             builder.Register<GameLaunchCoordinator>(Lifetime.Singleton);
             builder.Register<InputSystemManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }

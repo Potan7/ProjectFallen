@@ -13,10 +13,13 @@ namespace Runtime.Game.Network
 
         public void Register(NetworkPlayer player, System.Action<int, int, int, bool> onPositionChanged)
         {
-            if (player == null || !player.Owner.IsValid)
+            if (player == null ||
+                !player.Owner.IsValid ||
+                player.PlayerId < 0)
                 return;
 
-            int playerId = player.Owner.ClientId;
+            // Owner는 제어 Connection일 뿐이므로 Registry 키는 논리 PlayerId를 사용한다.
+            int playerId = player.PlayerId;
 
             if (_players.TryGetValue(playerId, out NetworkPlayer current) && current == player)
                 return;
@@ -24,9 +27,6 @@ namespace Runtime.Game.Network
             Unregister(playerId);
 
             _players[playerId] = player;
-
-            if (player.PlayerId < 0)
-                player.ServerInitialize(playerId, startPosition: 0);
 
             SyncVar<int>.OnChanged handler = (prev, next, asServer) =>
                 onPositionChanged?.Invoke(playerId, prev, next, asServer);

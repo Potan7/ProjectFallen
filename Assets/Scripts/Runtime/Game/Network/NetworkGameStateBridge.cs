@@ -7,18 +7,23 @@ namespace Runtime.Game.Network
     public sealed class NetworkGameStateBridge
     {
         private readonly GameUIState _gameUIState;
-        private readonly List<HandCard> _handBufferA = new();
-        private readonly List<HandCard> _handBufferB = new();
-        private bool _useBufferA = true;
+        private readonly LocalPlayerContext _localPlayerContext;
+        private readonly ClientPlayerHandStore _playerHandStore;
 
-        public NetworkGameStateBridge(GameUIState gameUIState)
+        public NetworkGameStateBridge(
+            GameUIState gameUIState,
+            LocalPlayerContext localPlayerContext,
+            ClientPlayerHandStore playerHandStore)
         {
             _gameUIState = gameUIState;
+            _localPlayerContext = localPlayerContext;
+            _playerHandStore = playerHandStore;
         }
 
         public void ApplyCurrentTurnPlayer(int playerId)
         {
             _gameUIState.CurrentTurnPlayerId.Value = playerId;
+            _localPlayerContext.ApplyCurrentTurn(playerId);
         }
 
         public void ApplyLastDiceResult(int diceResult)
@@ -31,14 +36,9 @@ namespace Runtime.Game.Network
             _gameUIState.PlayerPositions[playerId] = position;
         }
 
-        public void ApplyLocalHand(List<HandCard> handCards)
+        public void ApplyPlayerHand(int playerId, List<HandCard> handCards)
         {
-            List<HandCard> targetList = _useBufferA ? _handBufferA : _handBufferB;
-            targetList.Clear();
-            targetList.AddRange(handCards);
-
-            _gameUIState.LocalPlayerHand.Value = targetList;
-            _useBufferA = !_useBufferA;
+            _playerHandStore.UpdateHand(playerId, handCards);
         }
     }
 }

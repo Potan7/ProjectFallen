@@ -4,16 +4,20 @@ namespace Runtime.Shared
 {
     public class NetworkSession
     {
-        // 로드된 플레이어 ID Set
-        private readonly HashSet<int> _loadedPlayerIds = new();
+        // 한 Connection이 여러 참가자를 제어할 수 있으므로 씬 진입 완료는 ClientId로 기록한다.
+        private readonly HashSet<int> _loadedClientIds = new();
 
         // 로비에서 받은 플레이어 정보 배열
         public PlayerInfo[] PlayerInfos { get; private set; }
+        public GameSessionMode Mode { get; private set; } = GameSessionMode.Online;
 
-        internal void SetPlayerInfos(PlayerInfo[] playerInfos)
+        internal void SetPlayerInfos(
+            PlayerInfo[] playerInfos,
+            GameSessionMode mode = GameSessionMode.Online)
         {
             PlayerInfos = playerInfos;
-            _loadedPlayerIds.Clear();
+            Mode = mode;
+            _loadedClientIds.Clear();
         }
 
         internal void SetLobbyPlayerInfos(IReadOnlyList<LobbyPlayerInfo> lobbyPlayerInfos)
@@ -25,6 +29,21 @@ namespace Runtime.Shared
             }
 
             SetPlayerInfos(playerInfos);
+        }
+
+        internal void SetLocalHotseatPlayerInfos(int controllerClientId, int playerCount)
+        {
+            PlayerInfo[] playerInfos = new PlayerInfo[playerCount];
+            for (int i = 0; i < playerCount; i++)
+            {
+                playerInfos[i] = new PlayerInfo(
+                    playerId: i,
+                    controllerClientId,
+                    playerName: $"Local Player {i + 1}",
+                    playOrder: i);
+            }
+
+            SetPlayerInfos(playerInfos, GameSessionMode.LocalHotseat);
         }
 
         /// <summary>
@@ -44,23 +63,37 @@ namespace Runtime.Shared
             return false;
         }
 
-        // 플레이어가 로드되었음을 표시하고, 이미 로드된 경우 false 반환
-        internal bool MarkPlayerLoaded(int playerId)
+        public bool IsExpectedClient(int clientId)
         {
-            return _loadedPlayerIds.Add(playerId);
+            if (PlayerInfos == null)
+                return false;
+
+            for (int i = 0; i < PlayerInfos.Length; i++)
+            {
+                if (PlayerInfos[i].ControllerClientId == clientId)
+                    return true;
+            }
+
+            return false;
+        }
+
+        // 실제 접속자가 로드되었음을 표시하고, 이미 로드된 경우 false 반환
+        internal bool MarkClientLoaded(int clientId)
+        {
+            return _loadedClientIds.Add(clientId);
         }
 
         /// <summary>
         /// 모든 플레이어가 로드되었는지 확인합니다.
         /// </summary>
-        public bool AreAllPlayersLoaded()
+        public bool AreAllClientsLoaded()
         {
             if (PlayerInfos == null || PlayerInfos.Length == 0)
                 return false;
 
             for (int i = 0; i < PlayerInfos.Length; i++)
             {
-                if (!_loadedPlayerIds.Contains(PlayerInfos[i].PlayerId))
+                if (!_loadedClientIds.Contains(PlayerInfos[i].ControllerClientId))
                     return false;
             }
 
@@ -70,6 +103,21 @@ namespace Runtime.Shared
         /// <summary>
         /// 로드된 플레이어 수를 가져옵니다.
         /// </summary>
-        public int LoadedPlayerCount => _loadedPlayerIds.Count;
+        public int LoadedClientCount => _loadedClientIds.Count;
+
+        public int ExpectedClientCount
+        {
+            get
+            {
+                if (PlayerInfos == null)
+                    return 0;
+
+                var uniqueClientIds = new HashSet<int>();
+                for (int i = 0; i < PlayerInfos.Length; i++)
+                    uniqueClientIds.Add(PlayerInfos[i].ControllerClientId);
+
+                return uniqueClientIds.Count;
+            }
+        }
     }
 }

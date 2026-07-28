@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using R3;
 using ObservableCollections;
-using Runtime.Game.Card;
 using UnityEngine;
 
 namespace Runtime.Game.UI.GamePlay
@@ -22,7 +20,5 @@ namespace Runtime.Game.UI.GamePlay
         // 네트워크 매니저로부터 클라이언트 RPC를 받아 연출 뷰들에게 전달하는 반응형 서브젝트
         public readonly Subject<Game.Serialization.PlayerMovementData> OnPlayMovementPresentation = new();
         
-        // 플레이어의 핸드
-        public readonly ReactiveProperty<List<HandCard>> LocalPlayerHand = new();
     }
 }

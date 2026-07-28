@@ -8,6 +8,5 @@ namespace Runtime.Game.Network
         bool IsServer { get; }
         bool IsClient { get; }
         void RequestRollDiceFromLocalPlayer();
-        void CmdRequestRollDice(int playerId);
     }
 }

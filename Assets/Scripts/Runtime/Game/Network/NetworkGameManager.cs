@@ -8,6 +8,7 @@ using Runtime.Game.Card;
 using Runtime.Game.GameFlow;
 using Runtime.Game.Presentation;
 using Runtime.Game.Serialization;
+using Runtime.Game.UI.GamePlay;
 using UnityEngine;
 using VContainer;
 
@@ -21,6 +22,7 @@ namespace Runtime.Game.Network
         private IGameFlowService _gameFlowService;
         private MovementPresentationCoordinator _movementPresentationCoordinator;
         private NetworkGameStateBridge _stateBridge;
+        private LocalPlayerContext _localPlayerContext;
         private ServerGameSessionService _sessionService;
         private ServerPlayerCommandService _playerCommandService;
 
@@ -33,12 +35,14 @@ namespace Runtime.Game.Network
             IGameFlowService gameFlowService,
             MovementPresentationCoordinator movementPresentationCoordinator,
             NetworkGameStateBridge stateBridge,
+            LocalPlayerContext localPlayerContext,
             ServerGameSessionService sessionService,
             ServerPlayerCommandService playerCommandService)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
             _stateBridge = stateBridge;
+            _localPlayerContext = localPlayerContext;
             _sessionService = sessionService;
             _playerCommandService = playerCommandService;
 
@@ -71,6 +75,7 @@ namespace Runtime.Game.Network
         {
             base.OnStartClient();
 
+            _localPlayerContext.Initialize(ClientManager.Connection.ClientId);
             UnityEngine.Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
         }
 
@@ -84,7 +89,7 @@ namespace Runtime.Game.Network
 
         public void RequestRollDiceFromLocalPlayer()
         {
-            int localPlayerId = ClientManager.Connection.ClientId;
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
 
             UnityEngine.Debug.Log($"[NetworkGameManager] RequestRollDiceFromLocalPlayer called. Auto-detected PlayerId: {localPlayerId}, IsClientInitialized: {IsClientInitialized}, IsServerInitialized: {IsServerInitialized}");
 
@@ -94,6 +99,9 @@ namespace Runtime.Game.Network
                 return;
             }
 
+            if (localPlayerId < 0)
+                return;
+
             CmdRequestRollDice(localPlayerId);
         }
 
@@ -102,29 +110,48 @@ namespace Runtime.Game.Network
             if (!IsClientInitialized)
                 return;
 
-            CmdRequestUseCard(cardInstanceId, selection);
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            if (localPlayerId < 0)
+                return;
+
+            CmdRequestUseCard(localPlayerId, cardInstanceId, selection);
         }
 
-        public void RequestDebugDiceRollFromLocalPlayer(int forcedDiceResult)
+        public bool RequestDebugDiceRollFromLocalPlayer(int forcedDiceResult)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!IsClientInitialized || forcedDiceResult is < 1 or > 6)
-                return;
+                return false;
 
-            CmdRequestDebugRollDice(forcedDiceResult);
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            if (localPlayerId < 0)
+                return false;
+
+            CmdRequestDebugRollDice(localPlayerId, forcedDiceResult);
+            return true;
+#else
+            return false;
 #endif
         }
 
         [ServerRpc(RequireOwnership = false)]
-        public void CmdRequestRollDice(int playerId)
+        private void CmdRequestRollDice(
+            int playerId,
+            NetworkConnection caller = null)
         {
             _playerCommandService
-                .HandleRollDiceAsync(playerId, ServerManager.Clients.Count, this, this)
+                .HandleRollDiceAsync(
+                    caller,
+                    playerId,
+                    ServerManager.Clients.Count,
+                    this,
+                    this)
                 .Forget();
         }
 
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestDebugRollDice(
+            int playerId,
             int forcedDiceResult,
             NetworkConnection caller = null)
         {
@@ -132,6 +159,7 @@ namespace Runtime.Game.Network
             _playerCommandService
                 .HandleDebugRollDiceAsync(
                     caller,
+                    playerId,
                     forcedDiceResult,
                     ServerManager.Clients.Count,
                     this,
@@ -151,12 +179,14 @@ namespace Runtime.Game.Network
 
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestUseCard(
+            int playerId,
             int handCardInstanceId,
             CardUseSelection selection,
             NetworkConnection caller = null)
         {
             _playerCommandService.HandleUseCardAsync(
                     caller,
+                    playerId,
                     handCardInstanceId,
                     selection,
                     ServerManager.Clients.Count,

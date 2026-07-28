@@ -2,6 +2,7 @@ using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using Runtime.Game.Card;
 using Runtime.Game.Network;
+using Runtime.Shared;
 using UnityEngine;
 
 namespace Runtime.Game.GameFlow
@@ -10,27 +11,34 @@ namespace Runtime.Game.GameFlow
     {
         private readonly IGameFlowService _gameFlowService;
         private readonly NetworkPlayerRegistry _playerRegistry;
+        private readonly PlayerControlRegistry _playerControlRegistry;
         private readonly DiceTurnService _diceTurnService;
         private readonly CardFlowService _cardFlowService;
 
         public ServerPlayerCommandService(
             IGameFlowService gameFlowService,
             NetworkPlayerRegistry playerRegistry,
+            PlayerControlRegistry playerControlRegistry,
             DiceTurnService diceTurnService,
             CardFlowService cardFlowService)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
+            _playerControlRegistry = playerControlRegistry;
             _diceTurnService = diceTurnService;
             _cardFlowService = cardFlowService;
         }
 
         public UniTask HandleRollDiceAsync(
+            NetworkConnection caller,
             int playerId,
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
+            if (!TryGetControlledTurnPlayer(caller, playerId, out _))
+                return UniTask.CompletedTask;
+
             return _diceTurnService.HandleRollDiceAsync(
                 playerId,
                 requiredClientCount,
@@ -40,17 +48,14 @@ namespace Runtime.Game.GameFlow
 
         public UniTask HandleDebugRollDiceAsync(
             NetworkConnection caller,
+            int playerId,
             int forcedDiceResult,
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (caller == null || !caller.IsValid)
-                return UniTask.CompletedTask;
-
-            int playerId = caller.ClientId;
-            if (!_playerRegistry.TryGet(playerId, out _))
+            if (!TryGetControlledTurnPlayer(caller, playerId, out _))
                 return UniTask.CompletedTask;
 
             return _diceTurnService.HandleForcedRollDiceAsync(
@@ -66,19 +71,16 @@ namespace Runtime.Game.GameFlow
 
         public async UniTask HandleUseCardAsync(
             NetworkConnection caller,
+            int playerId,
             int handCardInstanceId,
             CardUseSelection selection,
             int requiredClientCount,
             INetworkMovementBroadcaster movementBroadcaster)
         {
-            if (caller == null || !caller.IsValid)
-                return;
-
-            int playerId = caller.ClientId;
-            if (_gameFlowService.CurrentTurnPlayerId.CurrentValue != playerId)
-                return;
-
-            if (!_playerRegistry.TryGet(playerId, out NetworkPlayer player))
+            if (!TryGetControlledTurnPlayer(
+                    caller,
+                    playerId,
+                    out NetworkPlayer player))
                 return;
 
             if (!_playerRegistry.TryGet(selection.PlayerId, out _))
@@ -95,6 +97,19 @@ namespace Runtime.Game.GameFlow
                 UnityEngine.Debug.LogWarning(
                     $"[ServerPlayerCommandService] Failed to use card. PlayerId: {player.PlayerId}, HandCardInstanceId: {handCardInstanceId}");
             }
+        }
+
+        private bool TryGetControlledTurnPlayer(
+            NetworkConnection caller,
+            int playerId,
+            out NetworkPlayer player)
+        {
+            player = null;
+
+            // 클라이언트가 보낸 PlayerId는 신뢰하지 않고 세션 제어권과 현재 턴을 함께 검증한다.
+            return _playerControlRegistry.CanControl(caller, playerId) &&
+                   _gameFlowService.CurrentTurnPlayerId.CurrentValue == playerId &&
+                   _playerRegistry.TryGet(playerId, out player);
         }
     }
 }

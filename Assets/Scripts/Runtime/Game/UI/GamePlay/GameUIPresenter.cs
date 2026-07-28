@@ -20,6 +20,8 @@ namespace Runtime.Game.UI.GamePlay
         private readonly NetworkGameManager _networkGameManager;
         private readonly ICardDatabase _cardDatabase;
         private readonly CardFlowService _cardFlowService;
+        private readonly LocalPlayerContext _localPlayerContext;
+        private readonly ClientPlayerHandStore _playerHandStore;
 
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
@@ -36,13 +38,17 @@ namespace Runtime.Game.UI.GamePlay
             GameUIState state, 
             NetworkGameManager networkGameManager, 
             ICardDatabase cardDatabase,
-            CardFlowService cardFlowService)
+            CardFlowService cardFlowService,
+            LocalPlayerContext localPlayerContext,
+            ClientPlayerHandStore playerHandStore)
         {
             _view = view;
             _state = state;
             _networkGameManager = networkGameManager;
             _cardDatabase = cardDatabase;
             _cardFlowService = cardFlowService;
+            _localPlayerContext = localPlayerContext;
+            _playerHandStore = playerHandStore;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
@@ -65,9 +71,15 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (result, p) => p._view.UpdateDiceResultText(result))
                 .AddTo(ref _disposableBag);
 
-            _state.LocalPlayerHand
-                .Where(cards => cards != null)
-                .Subscribe(this, (cards, p) => p.RefreshHandDiff(cards))
+            _localPlayerContext.ActivePlayerId
+                .Where(playerId => playerId >= 0)
+                .Subscribe(this, (playerId, presenter) =>
+                    presenter.ApplyActivePlayer(playerId))
+                .AddTo(ref _disposableBag);
+
+            _playerHandStore.HandChanged
+                .Subscribe(this, (playerId, presenter) =>
+                    presenter.OnPlayerHandChanged(playerId))
                 .AddTo(ref _disposableBag);
             
             // View의 이벤트를 감지하여 서버(Model)에 신호 전달
@@ -87,7 +99,6 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (id, presenter) => presenter.HandleCardClicked(id))
                 .AddTo(ref _disposableBag);
             
-            _view.SetPlayerId(_networkGameManager.ClientManager.Connection.ClientId);
         }
 
         public void Dispose()
@@ -100,7 +111,7 @@ namespace Runtime.Game.UI.GamePlay
 
         private void HandleCardClicked(int cardInstanceId)
         {
-            int localPlayerId = _networkGameManager.ClientManager.Connection.ClientId;
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
             if (localPlayerId != _state.CurrentTurnPlayerId.CurrentValue)
             {
                 return;
@@ -121,8 +132,35 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
-        
-        private void RefreshHandDiff(List<HandCard> hand)
+        private void ApplyActivePlayer(int playerId)
+        {
+            _view.SetPlayerId(playerId);
+            _view.UpdateCurrentPlayer(_state.CurrentTurnPlayerId.CurrentValue);
+
+            // 플레이어마다 카드 InstanceId가 겹칠 수 있으므로 전환 시 기존 표시를 먼저 비운다.
+            RefreshHandDiff(Array.Empty<HandCard>());
+            if (_playerHandStore.TryGetHand(
+                    playerId,
+                    out IReadOnlyList<HandCard> hand))
+            {
+                RefreshHandDiff(hand);
+            }
+        }
+
+        private void OnPlayerHandChanged(int playerId)
+        {
+            if (playerId != _localPlayerContext.CurrentPlayerId)
+                return;
+
+            if (_playerHandStore.TryGetHand(
+                    playerId,
+                    out IReadOnlyList<HandCard> hand))
+            {
+                RefreshHandDiff(hand);
+            }
+        }
+
+        private void RefreshHandDiff(IReadOnlyList<HandCard> hand)
         {
             BuildCardsByInstanceId(_previousHand, _previousCardsByInstanceId);
             BuildCardsByInstanceId(hand, _currentCardsByInstanceId);
@@ -146,15 +184,19 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             _previousHand.Clear();
-            _previousHand.AddRange(hand);
+            for (int i = 0; i < hand.Count; i++)
+                _previousHand.Add(hand[i]);
         }
 
-        private static void BuildCardsByInstanceId(List<HandCard> source, Dictionary<int, HandCard> target)
+        private static void BuildCardsByInstanceId(
+            IReadOnlyList<HandCard> source,
+            Dictionary<int, HandCard> target)
         {
             target.Clear();
 
-            foreach (HandCard handCard in source)
+            for (int i = 0; i < source.Count; i++)
             {
+                HandCard handCard = source[i];
                 target[handCard.InstanceId] = handCard;
             }
         }

@@ -20,6 +20,7 @@ namespace Runtime.Game.Card
         private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly GameUIState _uiState;
+        private readonly ClientPlayerHandStore _playerHandStore;
         private readonly UICardTargetSelector _uiTargetSelector;
 
         public CardFlowService(
@@ -31,6 +32,7 @@ namespace Runtime.Game.Card
             NetworkPlayerRegistry playerRegistry,
             IMovementPresentationDispatcher movementDispatcher,
             GameUIState uiState,
+            ClientPlayerHandStore playerHandStore,
             UICardTargetSelector uiTargetSelector)
         {
             _gameFlowService = gameFlowService;
@@ -41,6 +43,7 @@ namespace Runtime.Game.Card
             _playerRegistry = playerRegistry;
             _movementDispatcher = movementDispatcher;
             _uiState = uiState;
+            _playerHandStore = playerHandStore;
             _uiTargetSelector = uiTargetSelector;
         }
 
@@ -55,10 +58,12 @@ namespace Runtime.Game.Card
                 return CardUseSelection.Invalid;
             }
 
-            var hand = _uiState.LocalPlayerHand.Value;
-            if (hand == null)
+            if (!_playerHandStore.TryGetHand(
+                    localPlayerId,
+                    out var hand))
             {
-                Debug.LogWarning($"[CardFlowService] Local player {localPlayerId}'s hand is null.");
+                Debug.LogWarning(
+                    $"[CardFlowService] Local player {localPlayerId}'s hand is unavailable.");
                 return CardUseSelection.Invalid;
             }
 

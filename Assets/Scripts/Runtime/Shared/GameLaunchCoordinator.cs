@@ -24,6 +24,7 @@ namespace Runtime.Shared
     public class GameLaunchCoordinator
     {
         private NetworkSession _networkSession;
+        private PlayerControlRegistry _playerControlRegistry;
         private bool _isEventSubscribed = false;
         
         private string _targetSceneName;
@@ -32,9 +33,12 @@ namespace Runtime.Shared
         public GameLaunchState LaunchState { get; private set; } = GameLaunchState.Lobby;
         public Scene GameScene => _gameScene;
         
-        public GameLaunchCoordinator(NetworkSession networkSession)
+        public GameLaunchCoordinator(
+            NetworkSession networkSession,
+            PlayerControlRegistry playerControlRegistry)
         {
             _networkSession = networkSession;
+            _playerControlRegistry = playerControlRegistry;
         }
         
         public bool TryBeginLaunch(IReadOnlyList<LobbyPlayerInfo> lobbyPlayers, string sceneName)
@@ -59,23 +63,26 @@ namespace Runtime.Shared
                 return false;
             }
             
-            // 현재 클라이언트와 lobbyPlayers 비교
+            // 확정 로스터의 각 온라인 참가자는 실제 활성 Connection과 1:1로 대응해야 한다.
             var clients = InstanceFinder.ServerManager.Clients;
-            foreach (var client in clients)
+            if (clients.Count != lobbyPlayers.Count)
             {
-                for (int i = 0; i < lobbyPlayers.Count; i++)
+                DevLog.LogError(
+                    "[GameLaunchCoordinator] Active client count does not match the lobby roster.");
+                return false;
+            }
+
+            for (int i = 0; i < lobbyPlayers.Count; i++)
+            {
+                if (!clients.TryGetValue(
+                        lobbyPlayers[i].PlayerId,
+                        out NetworkConnection connection) ||
+                    !connection.IsValid ||
+                    !connection.IsActive)
                 {
-                    if (lobbyPlayers[i].PlayerId == client.Key)
-                    {
-                        // 플레이어가 존재함
-                        break;
-                    }
-                    
-                    if (i == lobbyPlayers.Count - 1)
-                    {
-                        DevLog.LogError($"[GameLaunchCoordinator] Cannot begin game launch: client {client.Key} not found in lobby players.");
-                        return false;
-                    }
+                    DevLog.LogError(
+                        $"[GameLaunchCoordinator] Lobby player {lobbyPlayers[i].PlayerId} has no active Connection.");
+                    return false;
                 }
             }
             
@@ -89,6 +96,58 @@ namespace Runtime.Shared
                 }
             }
 
+            PlayerInfo[] playerInfos = new PlayerInfo[lobbyPlayers.Count];
+            for (int i = 0; i < lobbyPlayers.Count; i++)
+            {
+                playerInfos[i] = new PlayerInfo(lobbyPlayers[i], i);
+            }
+            _networkSession.SetPlayerInfos(playerInfos);
+            _playerControlRegistry.Configure(playerInfos);
+
+            BeginConfiguredLaunch(sceneName);
+            return true;
+        }
+
+        public bool TryBeginLocalHotseat(
+            int controllerClientId,
+            int playerCount,
+            string sceneName)
+        {
+            if (!InstanceFinder.IsServerStarted ||
+                LaunchState != GameLaunchState.Lobby)
+            {
+                return false;
+            }
+
+            if (playerCount is < 2 or > 4)
+            {
+                DevLog.LogError(
+                    $"[GameLaunchCoordinator] Local hotseat player count must be 2-4: {playerCount}.");
+                return false;
+            }
+
+            var clients = InstanceFinder.ServerManager.Clients;
+            if (clients.Count != 1 ||
+                !clients.TryGetValue(controllerClientId, out NetworkConnection connection) ||
+                !connection.IsValid ||
+                !connection.IsActive)
+            {
+                DevLog.LogError(
+                    "[GameLaunchCoordinator] Local hotseat requires one active host Connection.");
+                return false;
+            }
+
+            _networkSession.SetLocalHotseatPlayerInfos(
+                controllerClientId,
+                playerCount);
+            _playerControlRegistry.Configure(_networkSession.PlayerInfos);
+
+            BeginConfiguredLaunch(sceneName);
+            return true;
+        }
+
+        private void BeginConfiguredLaunch(string sceneName)
+        {
             if (!_isEventSubscribed)
             {
                 InstanceFinder.SceneManager.OnLoadEnd += OnSceneLoadEnd;
@@ -96,16 +155,8 @@ namespace Runtime.Shared
                 InstanceFinder.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
                 _isEventSubscribed = true;
             }
-            
+
             _targetSceneName = sceneName;
-            
-            PlayerInfo[] playerInfos = new PlayerInfo[lobbyPlayers.Count];
-            for (int i = 0; i < lobbyPlayers.Count; i++)
-            {
-                playerInfos[i] = new PlayerInfo(lobbyPlayers[i], i);
-            }
-            _networkSession.SetPlayerInfos(playerInfos);
-            
             LaunchState = GameLaunchState.LoadingScene;
             var loadData = new SceneLoadData(_targetSceneName)
             {
@@ -113,8 +164,6 @@ namespace Runtime.Shared
             };
             
             InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
-
-            return true;
         }
 
         private void OnRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
@@ -132,18 +181,16 @@ namespace Runtime.Shared
             if (!args.Added || args.Scene != _gameScene)
                 return;
 
-            // 플레이어가 로비에서 등록된 플레이어인지 확인
-            int playerId = args.Connection.ClientId;
+            int clientId = args.Connection.ClientId;
 
-            if (!_networkSession.IsExpectedPlayer(playerId))
+            if (!_networkSession.IsExpectedClient(clientId))
                 return;
 
-            // 플레이어 체크
-            if (_networkSession.MarkPlayerLoaded(playerId))
+            if (_networkSession.MarkClientLoaded(clientId))
             {
                 DevLog.Log(
-                    $"[GameLaunchCoordinator] Player {playerId} entered GameScene. " +
-                    $"{_networkSession.LoadedPlayerCount}/{_networkSession.PlayerInfos.Length}");
+                    $"[GameLaunchCoordinator] Client {clientId} entered GameScene. " +
+                    $"{_networkSession.LoadedClientCount}/{_networkSession.ExpectedClientCount}");
             }
 
             TryAdvanceLaunch();
@@ -154,7 +201,7 @@ namespace Runtime.Shared
             // 단계가 올바르고 모든 플레이어가 게임 씬에 들어왔는지 확인
             if (LaunchState != GameLaunchState.WaitingForClients)
                 return;
-            if (!_networkSession.AreAllPlayersLoaded())
+            if (!_networkSession.AreAllClientsLoaded())
                 return;
 
             // 모든 플레이어가 게임 씬에 들어왔으므로 다음 단계로 진행

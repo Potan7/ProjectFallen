@@ -1,0 +1,170 @@
+﻿using System;
+using System.Collections.Generic;
+using Cysharp.Text;
+using Potan.CoreUtils;
+using Runtime.Game.Network;
+using Runtime.Lobby;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Debugging
+{
+    public sealed class CheatConsoleSystem : MonoBehaviour
+    {
+        [SerializeField] private TMP_InputField cheatInputField;
+        [SerializeField] private TextMeshProUGUI cheatOutputText;
+        [SerializeField] private GameObject cheatConsoleUI;
+        
+        private readonly Dictionary<string, Action<string>> _cheatCommands =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private void Awake()
+        {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            gameObject.SetActive(false);
+            return;
+#else
+            // 메인 메뉴가 다시 로드되어도 영구 콘솔은 하나만 유지한다.
+            CheatConsoleSystem[] consoles = FindObjectsByType<CheatConsoleSystem>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+            for (int i = 0; i < consoles.Length; i++)
+            {
+                if (consoles[i] == this)
+                    continue;
+
+                Destroy(gameObject);
+                return;
+            }
+
+            DontDestroyOnLoad(gameObject);
+            cheatInputField.onSubmit.AddListener(OnCheatInputSubmitted);
+            
+            RegisterCommands();
+            cheatConsoleUI.SetActive(false);
+#endif
+        }
+
+        private void OnDestroy()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (cheatInputField != null)
+                cheatInputField.onSubmit.RemoveListener(OnCheatInputSubmitted);
+#endif
+        }
+
+        private void Update()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // 디버그 기능이라 인풋 매니저를 사용하지 않고, 키보드 입력을 직접 체크합니다.
+            if (Keyboard.current != null &&
+                Keyboard.current.backquoteKey.wasPressedThisFrame)
+            {
+                cheatConsoleUI.SetActive(!cheatConsoleUI.activeSelf);
+                if (cheatConsoleUI.activeSelf)
+                {
+                    cheatInputField.ActivateInputField();
+                }
+            }
+#endif
+        }
+
+        private void RegisterCommands()
+        {
+            _cheatCommands["rolldice"] = RollDiceCheat;
+            _cheatCommands["startlocal"] = StartLocalCheat;
+        }
+        
+        private void SetResultText(string message, Color color)
+        {
+            cheatOutputText.SetText(message);
+            cheatOutputText.color = color;
+        }
+
+        private void OnCheatInputSubmitted(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return;
+
+            // 첫 번째 공백에서 딱 2개로만 분리 [0]: 명령어, [1]: 인자 전체
+            string[] parts = input.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            
+            string args = parts.Length > 1 ? parts[1] : string.Empty;
+
+            if (_cheatCommands.TryGetValue(parts[0], out Action<string> action))
+            {
+                action.Invoke(args);
+                DevLog.Log($"Cheat Command: {parts[0]} with args: {args}");
+            }
+            else
+            {
+                SetResultText(ZString.Format("Command: {0} is not recognized.", parts[0]), Color.red);
+            }
+            
+            cheatInputField.text = string.Empty;
+        }
+        
+        private void RollDiceCheat(string args)
+        {
+            if (string.IsNullOrEmpty(args) || !int.TryParse(args, out int diceValue) || diceValue < 1 || diceValue > 6)
+            {
+                SetResultText("Invalid dice value. Please enter a number between 1 and 6.", Color.red);
+                return;
+            }
+
+            NetworkGameManager networkGameManager =
+                FindFirstObjectByType<NetworkGameManager>();
+            if (networkGameManager == null)
+            {
+                SetResultText("RollDice command can only be used during a game.", Color.red);
+                return;
+            }
+
+            // 실제 결과는 기존 ServerRpc와 서버 턴/제어권 검증을 그대로 통과한다.
+            if (!networkGameManager.RequestDebugDiceRollFromLocalPlayer(diceValue))
+            {
+                SetResultText("Failed to submit the forced dice request.", Color.red);
+                return;
+            }
+
+            SetResultText(
+                ZString.Format("Forced dice request submitted: {0}.", diceValue),
+                Color.green);
+        }
+        
+        private void StartLocalCheat(string args)
+        {
+            if (string.IsNullOrEmpty(args) ||
+                !int.TryParse(args, out int playerCount) ||
+                playerCount is < 2 or > 4)
+            {
+                SetResultText("Invalid player count. Please enter a number between 2 and 4.", Color.red);
+                return;
+            }
+
+            LobbyNetworkManager lobbyNetworkManager =
+                FindFirstObjectByType<LobbyNetworkManager>();
+            if (lobbyNetworkManager == null)
+            {
+                SetResultText("StartLocal command can only be used in the lobby.", Color.red);
+                return;
+            }
+
+            if (!lobbyNetworkManager.IsServerInitialized)
+            {
+                SetResultText("Only the host can start a local hotseat game.", Color.red);
+                return;
+            }
+
+            if (!lobbyNetworkManager.LoadLocalHotseatGame(playerCount))
+            {
+                SetResultText("Failed to start local hotseat. Check the server log.", Color.red);
+                return;
+            }
+
+            SetResultText(
+                ZString.Format("Starting a local hotseat game with {0} players.", playerCount),
+                Color.green);
+        }
+    }
+}
