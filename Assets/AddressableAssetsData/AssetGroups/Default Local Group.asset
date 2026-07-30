@@ -14,7 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Default Local Group
   m_GUID: 683bb821550a5f845aae0db9f5cbf399
-  m_SerializeEntries: []
+  m_SerializeEntries:
+  - m_GUID: 1726d589149406f40a66374afff26e92
+    m_Address: Assets/Generated/CardData/CardCatalogManifest.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - CardCatalogManifest
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eace76fc6a7ee464294cd0a38f2b228c
+    m_Address: Assets/Generated/CardData/core.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - CardDataSheet
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 4ccfefa8b8d43fa42abbae6d961413da, type: 2}
   m_SchemaSet:

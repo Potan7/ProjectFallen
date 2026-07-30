@@ -11,6 +11,10 @@ namespace Runtime.Game.Card
     {
         public const string AddressableLabel = "CardDataSheet";
 
+        [Header("Data Pack")]
+        public string dataPackName;
+        public int dataPackVersion = 1;
+
         [Header("Card Collection")]
         public List<CardData> cards = new();
     }

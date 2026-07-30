@@ -7,6 +7,7 @@ using FishNet;
 using FishNet.Connection;
 using FishNet.Managing.Scened;
 using FishNet.Object;
+using Cysharp.Threading.Tasks;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using Potan.CoreUtils;
@@ -31,17 +32,20 @@ namespace Runtime.Lobby
         private GameLaunchCoordinator _gameLaunchCoordinator;
         private NetworkSession _networkSession;
         private PlayerControlRegistry _playerControlRegistry;
+        private CardCatalogService _cardCatalogService;
         private bool _isPlayerInfosSubscribed;
         
         [Inject]
         public void Initialize(
             GameLaunchCoordinator gameLaunchCoordinator,
             NetworkSession networkSession,
-            PlayerControlRegistry playerControlRegistry)
+            PlayerControlRegistry playerControlRegistry,
+            CardCatalogService cardCatalogService)
         {
             _gameLaunchCoordinator = gameLaunchCoordinator;
             _networkSession = networkSession;
             _playerControlRegistry = playerControlRegistry;
+            _cardCatalogService = cardCatalogService;
         }
 
         public override void OnStartServer()
@@ -67,6 +71,52 @@ namespace Runtime.Lobby
             PlayerInfos.OnChange += OnPlayerInfosChanged;
             _isPlayerInfosSubscribed = true;
             UpdateNetworkSessionPlayerInfos();
+            SubmitCardCatalogWhenReadyAsync(destroyCancellationToken).Forget();
+        }
+
+        private async UniTask SubmitCardCatalogWhenReadyAsync(
+            System.Threading.CancellationToken cancellationToken)
+        {
+            await UniTask.WaitUntil(
+                _cardCatalogService,
+                static service => service.IsReady,
+                cancellationToken: cancellationToken);
+
+            if (!IsClientInitialized || !_cardCatalogService.IsValid)
+                return;
+
+            CmdSubmitCardCatalogHash(_cardCatalogService.CatalogHash);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdSubmitCardCatalogHash(
+            CardCatalogHash catalogHash,
+            NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid)
+                return;
+
+            bool isValid =
+                _cardCatalogService.IsValid &&
+                _cardCatalogService.CatalogHash.Equals(catalogHash);
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                LobbyPlayerInfo playerInfo = PlayerInfos[i];
+                if (playerInfo.PlayerId != caller.ClientId)
+                    continue;
+
+                playerInfo.IsCardCatalogValid = isValid;
+                PlayerInfos[i] = playerInfo;
+                if (!isValid)
+                {
+                    Debug.LogWarning(
+                        $"[LobbyNetworkManager] Card catalog mismatch for client " +
+                        $"{caller.ClientId}. Server={_cardCatalogService.CatalogHash}, " +
+                        $"Client={catalogHash}.");
+                }
+
+                return;
+            }
         }
 
         private void OnDestroy()
@@ -202,6 +252,13 @@ namespace Runtime.Lobby
             {
                 Debug.LogWarning(
                     "[LobbyNetworkManager] Only the server can start local hotseat.");
+                return false;
+            }
+
+            if (!_cardCatalogService.IsReady || !_cardCatalogService.IsValid)
+            {
+                Debug.LogError(
+                    "[LobbyNetworkManager] Local card catalog is not valid.");
                 return false;
             }
 

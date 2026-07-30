@@ -65,20 +65,24 @@ namespace Runtime.Game.Debugging
         public bool HandleGiveCard(
             NetworkConnection caller,
             int playerId,
-            int cardId)
+            ulong networkCardId)
         {
             if (!TryGetControlledPlayer(caller, playerId, out NetworkPlayer player))
                 return false;
 
-            if (!_cardDatabase.TryGetCardData(cardId, out _))
+            if (!_cardDatabase.TryGetNamespaceId(
+                    networkCardId,
+                    out string namespaceId) ||
+                !_cardDatabase.TryGetCardData(namespaceId, out _))
             {
                 Debug.LogWarning(
-                    $"[ServerCheatCommandService] Card ID does not exist: {cardId}.");
+                    $"[ServerCheatCommandService] Network card ID does not exist: " +
+                    $"{networkCardId:X16}.");
                 return false;
             }
 
             // 실제 핸드 변경과 소유 클라이언트 동기화는 기존 서버 기능을 재사용한다.
-            player.ServerAddCard(cardId);
+            player.ServerAddCard(namespaceId);
             return true;
         }
 

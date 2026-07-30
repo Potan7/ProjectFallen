@@ -20,13 +20,13 @@ namespace Runtime.Game.UI.Common
 
         public CardData cardData;
         public int InstanceId { get; private set; }
-        public int CardId { get; private set; }
+        public string NamespaceId { get; private set; }
 
         public void Setup(HandCard handCard, CardData card, Action<int> onClicked)
         {
             cardData = card;
             InstanceId = handCard.InstanceId;
-            CardId = handCard.CardId;
+            NamespaceId = handCard.NamespaceId;
 
             cardImage.sprite = card.cardImage;
             cardName.text = card.cardName;
@@ -42,7 +42,7 @@ namespace Runtime.Game.UI.Common
             _onClicked = null;
             cardData = null;
             InstanceId = 0;
-            CardId = 0;
+            NamespaceId = null;
         }
 
         public void OnPointerEnter(PointerEventData eventData)

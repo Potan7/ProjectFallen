@@ -27,15 +27,16 @@ namespace Runtime.Game.Card
 
             for (int i = 0; i < drawCount; i++)
             {
-                int drawnCardId = context.Services.Cards.DrawCard(
-                    drawCardTypes == null || drawCardTypes.Length == 0
-                        ? new[] { CardType.Normal, CardType.Trap, CardType.Counter }
-                        : drawCardTypes);
-
-                if (drawnCardId < 0)
+                if (!context.Services.Cards.TryDrawCard(
+                        drawCardTypes == null || drawCardTypes.Length == 0
+                            ? new[] { CardType.Normal, CardType.Trap, CardType.Counter }
+                            : drawCardTypes,
+                        out string namespaceId))
+                {
                     continue;
+                }
 
-                targetPlayer.ServerAddCard(drawnCardId);
+                targetPlayer.ServerAddCard(namespaceId);
             }
 
             return UniTask.CompletedTask;

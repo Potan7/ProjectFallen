@@ -9,10 +9,14 @@ namespace ProjectFallen.Editor.Card
     [CustomEditor(typeof(CardDataSheet))]
     public sealed class CardDataSheetEditor : UnityEditor.Editor
     {
+        private SerializedProperty _dataPackName;
+        private SerializedProperty _dataPackVersion;
         private SerializedProperty _cards;
 
         private void OnEnable()
         {
+            _dataPackName = serializedObject.FindProperty("dataPackName");
+            _dataPackVersion = serializedObject.FindProperty("dataPackVersion");
             _cards = serializedObject.FindProperty("cards");
         }
 
@@ -20,6 +24,9 @@ namespace ProjectFallen.Editor.Card
         {
             serializedObject.Update();
 
+            EditorGUILayout.PropertyField(_dataPackName);
+            EditorGUILayout.PropertyField(_dataPackVersion);
+            EditorGUILayout.Space();
             DrawCards();
 
             if (serializedObject.ApplyModifiedProperties())
@@ -47,11 +54,12 @@ namespace ProjectFallen.Editor.Card
 
         private void DrawCard(SerializedProperty card, int index)
         {
-            SerializedProperty cardId = card.FindPropertyRelative("cardId");
+            SerializedProperty namespaceId =
+                card.FindPropertyRelative("namespaceId");
             SerializedProperty cardName = card.FindPropertyRelative("cardName");
             string label = string.IsNullOrWhiteSpace(cardName.stringValue)
                 ? $"Card {index + 1}"
-                : $"{cardName.stringValue} ({cardId.intValue})";
+                : $"{cardName.stringValue} ({namespaceId.stringValue})";
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.BeginHorizontal();
@@ -70,8 +78,9 @@ namespace ProjectFallen.Editor.Card
             if (card.isExpanded)
             {
                 EditorGUI.indentLevel++;
-                EditorGUILayout.PropertyField(cardId);
-                DrawCardIdConflicts(index, cardId.intValue);
+                EditorGUILayout.PropertyField(namespaceId);
+                DrawCardIdConflicts(index, namespaceId.stringValue);
+                EditorGUILayout.PropertyField(card.FindPropertyRelative("category"));
                 EditorGUILayout.PropertyField(cardName);
                 EditorGUILayout.PropertyField(card.FindPropertyRelative("cardImage"));
                 EditorGUILayout.PropertyField(card.FindPropertyRelative("cardDescription"));
@@ -93,14 +102,14 @@ namespace ProjectFallen.Editor.Card
             EditorGUILayout.EndVertical();
         }
 
-        private void DrawCardIdConflicts(int cardIndex, int cardId)
+        private void DrawCardIdConflicts(int cardIndex, string namespaceId)
         {
             var currentSheet = (CardDataSheet)target;
             IReadOnlyList<CardDataSheetIdValidator.CardLocation> conflicts =
                 CardDataSheetIdValidator.GetConflicts(
                     currentSheet,
                     cardIndex,
-                    cardId);
+                    namespaceId);
 
             if (conflicts.Count == 0)
                 return;
@@ -113,7 +122,7 @@ namespace ProjectFallen.Editor.Card
                     : conflict.CardName;
 
                 EditorGUILayout.HelpBox(
-                    $"Card ID {cardId} conflicts with:\n" +
+                    $"Namespace ID {namespaceId} conflicts with:\n" +
                     $"{conflict.AssetPath}\n" +
                     $"{cardName} [index {conflict.CardIndex}]",
                     MessageType.Error);

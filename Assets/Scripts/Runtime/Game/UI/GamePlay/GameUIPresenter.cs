@@ -170,7 +170,7 @@ namespace Runtime.Game.UI.GamePlay
                 if (_previousCardsByInstanceId.ContainsKey(id))
                     continue;
 
-                CardData card = _cardDatabase.GetCardData(handCard.CardId);
+                CardData card = _cardDatabase.GetCardData(handCard.NamespaceId);
                 if (card != null)
                     _view.AddHandCard(handCard, card);
             }

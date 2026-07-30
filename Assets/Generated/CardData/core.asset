@@ -1,0 +1,194 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4321cee0d4bb70149b2a123e8810df91, type: 3}
+  m_Name: core
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.Card.CardDataSheet
+  dataPackName: core
+  dataPackVersion: 1
+  cards:
+  - namespaceId: core:backward_tile_trap
+    category: trap
+    cardName: Backward Tile Trap
+    cardImage: {fileID: 0}
+    cardDescription: "\uB300\uC0C1\uC744 \uBC1F\uC73C\uBA74 3\uCE78 \uB4A4\uB85C
+      \uC774\uB3D9\uC2DC\uD0B5\uB2C8\uB2E4."
+    cardType: 1
+    useConditions: []
+    targetSelector:
+      rid: 5670243723328356468
+    useEffects:
+    - rid: 5670243723328356469
+    trapDefinition:
+      binding:
+        rid: 5670243723328356470
+      triggerCondition:
+        rid: 5670243723328356471
+      activationEffects:
+      - rid: 5670243723328356472
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:dice_override_trap
+    category: trap
+    cardName: Dice Override Trap
+    cardImage: {fileID: 0}
+    cardDescription: "\uB300\uC0C1\uC774 4~6\uC744 \uAD74\uB9AC\uBA74 \uACB0\uACFC\uB97C
+      1\uB85C \uBC14\uAFC9\uB2C8\uB2E4."
+    cardType: 1
+    useConditions: []
+    targetSelector:
+      rid: 5670243723328356473
+    useEffects:
+    - rid: 5670243723328356474
+    trapDefinition:
+      binding:
+        rid: 5670243723328356475
+      triggerCondition:
+        rid: 5670243723328356476
+      activationEffects:
+      - rid: 5670243723328356477
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:draw_card
+    category: normal
+    cardName: DrawCard
+    cardImage: {fileID: 0}
+    cardDescription: "\uCE74\uB4DC\uB97C 3\uC7A5 \uC0C8\uB85C \uBF51\uC2B5\uB2C8\uB2E4."
+    cardType: 0
+    useConditions: []
+    targetSelector:
+      rid: 5670243723328356478
+    useEffects:
+    - rid: 5670243723328356479
+    trapDefinition:
+      binding:
+        rid: 5670243723328356480
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:move_card
+    category: normal
+    cardName: MoveCard
+    cardImage: {fileID: 0}
+    cardDescription: "\uC55E\uC73C\uB85C 2\uCE78 \uC804\uC9C4\uD569\uB2C8\uB2E4."
+    cardType: 0
+    useConditions: []
+    targetSelector:
+      rid: 5670243723328356481
+    useEffects:
+    - rid: 5670243723328356482
+    trapDefinition:
+      binding:
+        rid: 5670243723328356483
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:target_move_card
+    category: normal
+    cardName: TargetMoveCard
+    cardImage: {fileID: 0}
+    cardDescription: "\uB300\uC0C1\uC744 2\uCE78 \uB4A4\uB85C \uBCF4\uB0C5\uB2C8\uB2E4."
+    cardType: 0
+    useConditions: []
+    targetSelector:
+      rid: 5670243723328356484
+    useEffects:
+    - rid: 5670243723328356485
+    trapDefinition:
+      binding:
+        rid: 5670243723328356486
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      activationCount: 1
+      priority: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5670243723328356468
+      type: {class: SelectedBoardTileTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356469
+      type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356470
+      type: {class: SelectedBoardTileTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356471
+      type: {class: PlayerLandedOnBoundTileCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356472
+      type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        moveCount: -3
+        movementType: 2
+    - rid: 5670243723328356473
+      type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356474
+      type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356475
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356476
+      type: {class: DiceRollRangeCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        minimum: 4
+        maximum: 6
+    - rid: 5670243723328356477
+      type: {class: OverrideDiceResultEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        value: 1
+    - rid: 5670243723328356478
+      type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356479
+      type: {class: DrawCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        drawCount: 3
+        drawCardTypes: 000000000100000002000000
+    - rid: 5670243723328356480
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356481
+      type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356482
+      type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        moveCount: 2
+        movementType: 1
+    - rid: 5670243723328356483
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356484
+      type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 5670243723328356485
+      type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        moveCount: -2
+        movementType: 0
+    - rid: 5670243723328356486
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 

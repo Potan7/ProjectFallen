@@ -1,0 +1,33 @@
+{
+  "name": "Backward Tile Trap",
+  "description": "대상을 밟으면 3칸 뒤로 이동시킵니다.",
+  "type": "Trap",
+  "imageAssetPath": "",
+  "conditions": [],
+  "target": {
+    "kind": "selectedBoardTile"
+  },
+  "effects": [
+    {
+      "kind": "armTrap"
+    }
+  ],
+  "trap": {
+    "binding": {
+      "kind": "selectedBoardTile"
+    },
+    "trigger": {
+      "kind": "playerLandedOnBoundTile"
+    },
+    "activationEffects": [
+      {
+        "kind": "move",
+        "amount": -3,
+        "movementType": "Slide"
+      }
+    ],
+    "consumePolicy": "OnActivation",
+    "activationCount": 1,
+    "priority": 0
+  }
+}

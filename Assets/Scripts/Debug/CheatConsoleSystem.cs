@@ -4,6 +4,7 @@ using System.Text;
 using Cysharp.Text;
 using Potan.CoreUtils;
 using Runtime.Game.Network;
+using Runtime.Game.Card;
 using Runtime.Lobby;
 using Runtime.Shared;
 using TMPro;
@@ -144,11 +145,11 @@ namespace Debugging
         
         private void StartLocalCheat(string args)
         {
-            if (string.IsNullOrEmpty(args) ||
-                !int.TryParse(args, out int playerCount) ||
-                playerCount is < 2 or > 4)
+            int playerCount = 2;
+            if (!string.IsNullOrWhiteSpace(args) && 
+                !int.TryParse(args, out playerCount) || playerCount < 2)
             {
-                SetResultText("Invalid player count. Please enter a number between 2 and 4.", Color.red);
+                SetResultText("Invalid player count. Please enter a number greater than or equal to 2.", Color.red);
                 return;
             }
 
@@ -179,23 +180,27 @@ namespace Debugging
 
         private void GiveCardCheat(string args)
         {
-            if (!TryParseSingleInt(args, out int cardId) || cardId < 0)
+            string namespaceId = args.Trim();
+            if (string.IsNullOrWhiteSpace(namespaceId) ||
+                namespaceId.Contains(' '))
             {
-                SetResultText("Usage: give_card <cardId>", Color.red);
+                SetResultText("Usage: give_card <namespace:id>", Color.red);
                 return;
             }
 
             if (!TryGetGameManager(out NetworkGameManager gameManager))
                 return;
 
-            if (!gameManager.RequestDebugGiveCardToLocalPlayer(cardId))
+            if (!gameManager.RequestDebugGiveCardToLocalPlayer(namespaceId))
             {
                 SetResultText("Failed to submit the give-card request.", Color.red);
                 return;
             }
 
             SetResultText(
-                ZString.Format("Give-card request submitted: card {0}.", cardId),
+                ZString.Format(
+                    "Give-card request submitted: card {0}.",
+                    namespaceId),
                 Color.green);
         }
 

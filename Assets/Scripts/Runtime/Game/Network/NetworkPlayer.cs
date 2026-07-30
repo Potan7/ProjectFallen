@@ -3,6 +3,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using Runtime.Game.Card;
+using Runtime.Game.Serialization;
 using UnityEngine;
 
 namespace Runtime.Game.Network
@@ -85,21 +86,29 @@ namespace Runtime.Game.Network
         }
 
         [Server]
-        public void ServerAddCard(int cardId)
+        public void ServerAddCard(string namespaceId)
         {
-            var handCard = new HandCard(_nextHandCardInstanceId++, cardId);
+            if (string.IsNullOrWhiteSpace(namespaceId))
+                return;
+
+            var handCard = new HandCard(_nextHandCardInstanceId++, namespaceId);
             _hand.Add(handCard);
             HandCount.Value = _hand.Count;
-            TargetUpdateHand(Owner, PlayerId, _hand);
+            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
         }
 
         [Server]
-        public bool ServerHasCard(int cardId)
+        public bool ServerHasCard(string namespaceId)
         {
             for (int i = 0; i < _hand.Count; i++)
             {
-                if (_hand[i].CardId == cardId)
+                if (string.Equals(
+                        _hand[i].NamespaceId,
+                        namespaceId,
+                        System.StringComparison.Ordinal))
+                {
                     return true;
+                }
             }
 
             return false;
@@ -120,7 +129,9 @@ namespace Runtime.Game.Network
         }
 
         [Server]
-        public bool ServerTryRemoveCardByInstanceId(int instanceId, out int cardId)
+        public bool ServerTryRemoveCardByInstanceId(
+            int instanceId,
+            out string namespaceId)
         {
             for (int i = 0; i < _hand.Count; i++)
             {
@@ -128,14 +139,14 @@ namespace Runtime.Game.Network
                 if (handCard.InstanceId != instanceId)
                     continue;
 
-                cardId = handCard.CardId;
+                namespaceId = handCard.NamespaceId;
                 _hand.RemoveAt(i);
                 HandCount.Value = _hand.Count;
-                TargetUpdateHand(Owner, PlayerId, _hand);
+                TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
                 return true;
             }
 
-            cardId = -1;
+            namespaceId = null;
             return false;
         }
 
@@ -143,15 +154,21 @@ namespace Runtime.Game.Network
         private void TargetUpdateHand(
             NetworkConnection conn,
             int playerId,
-            List<HandCard> handCards)
+            NetworkHandCard[] handCards)
         {
-            UnityEngine.Debug.Log($"My hand updated. Count: {handCards.Count}");
-
-            _hand.Clear();
-            _hand.AddRange(handCards);
+            UnityEngine.Debug.Log($"My hand updated. Count: {handCards.Length}");
 
             // TargetRpc 수신 Connection이 여러 플레이어를 소유할 수 있으므로 PlayerId를 함께 전달한다.
-            _stateBridge?.ApplyPlayerHand(playerId, handCards);
+            _stateBridge?.ApplyNetworkPlayerHand(playerId, handCards);
+        }
+
+        private NetworkHandCard[] CreateNetworkHandPayload()
+        {
+            var payload = new NetworkHandCard[_hand.Count];
+            for (int i = 0; i < _hand.Count; i++)
+                payload[i] = new NetworkHandCard(_hand[i]);
+
+            return payload;
         }
 
         private void OnGameManagerChanged(
@@ -172,8 +189,6 @@ namespace Runtime.Game.Network
 
             SetStateBridge(gameManager.StateBridge);
 
-            if (IsOwner && _hand.Count > 0)
-                _stateBridge.ApplyPlayerHand(PlayerId, _hand);
         }
     }
 }

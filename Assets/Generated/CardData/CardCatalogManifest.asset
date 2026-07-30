@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88f9ca392cf638346b6de93f9458f013, type: 3}
+  m_Name: CardCatalogManifest
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Shared.CardCatalogManifest
+  schemaVersion: 1
+  cardCount: 5
+  catalogHash:
+    Part0: 79877925799611713
+    Part1: 17308403287335993059
+    Part2: 7328996940415107569
+    Part3: 4935954065772883674
+  dataPacks:
+  - DataPackName: core
+    Version: 1
+    ContentHash: 1ca4ee48e9665f10d925e987dbfcc2a4deddb9effdb3993873c397c7ac4696ba

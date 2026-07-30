@@ -85,9 +85,13 @@ namespace Runtime.Game.Card
                 return CardUseSelection.Invalid;
             }
 
-            if (!_cardDatabase.TryGetCardData(handCard.CardId, out CardData cardData))
+            if (!_cardDatabase.TryGetCardData(
+                    handCard.NamespaceId,
+                    out CardData cardData))
             {
-                Debug.LogError($"[CardFlowService] CardData for Card ID {handCard.CardId} not found.");
+                Debug.LogError(
+                    $"[CardFlowService] CardData for Card ID " +
+                    $"{handCard.NamespaceId} not found.");
                 return CardUseSelection.Invalid;
             }
 
@@ -134,7 +138,7 @@ namespace Runtime.Game.Card
             if (!player.ServerTryGetHandCard(handCardInstanceId, out HandCard handCard))
                 return false;
 
-            if (!_cardDatabase.TryGetCardData(handCard.CardId, out CardData card))
+            if (!_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData card))
                 return false;
 
             if (!IsSelectionValid(player.PlayerId, selection, card))
@@ -143,11 +147,18 @@ namespace Runtime.Game.Card
             if (!_cardEffectResolver.CanPlayCard(player.PlayerId, selection, card))
                 return false;
 
-            if (!player.ServerTryRemoveCardByInstanceId(handCardInstanceId, out int removedCardId))
+            if (!player.ServerTryRemoveCardByInstanceId(
+                    handCardInstanceId,
+                    out string removedNamespaceId))
                 return false;
 
-            if (removedCardId != handCard.CardId)
+            if (!string.Equals(
+                    removedNamespaceId,
+                    handCard.NamespaceId,
+                    System.StringComparison.Ordinal))
+            {
                 return false;
+            }
 
             CardResolutionResult result = await _cardEffectResolver.PlayCardAsync(
                 player.PlayerId,

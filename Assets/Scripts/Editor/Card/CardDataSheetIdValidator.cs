@@ -30,7 +30,8 @@ namespace ProjectFallen.Editor.Card
             }
         }
 
-        private static readonly Dictionary<int, List<CardLocation>> LocationsById = new();
+        private static readonly Dictionary<string, List<CardLocation>> LocationsById =
+            new(StringComparer.Ordinal);
         private static bool _isDirty = true;
 
         static CardDataSheetIdValidator()
@@ -47,11 +48,14 @@ namespace ProjectFallen.Editor.Card
         public static IReadOnlyList<CardLocation> GetConflicts(
             CardDataSheet currentSheet,
             int cardIndex,
-            int cardId)
+            string namespaceId)
         {
             RebuildIfNeeded();
 
-            if (!LocationsById.TryGetValue(cardId, out List<CardLocation> locations) ||
+            if (string.IsNullOrWhiteSpace(namespaceId) ||
+                !LocationsById.TryGetValue(
+                    namespaceId,
+                    out List<CardLocation> locations) ||
                 locations.Count <= 1)
             {
                 return Array.Empty<CardLocation>();
@@ -103,15 +107,16 @@ namespace ProjectFallen.Editor.Card
                 for (int cardIndex = 0; cardIndex < sheet.cards.Count; cardIndex++)
                 {
                     CardData card = sheet.cards[cardIndex];
-                    if (card == null)
+                    if (card == null ||
+                        string.IsNullOrWhiteSpace(card.namespaceId))
                         continue;
 
                     if (!LocationsById.TryGetValue(
-                            card.cardId,
+                            card.namespaceId,
                             out List<CardLocation> locations))
                     {
                         locations = new List<CardLocation>();
-                        LocationsById.Add(card.cardId, locations);
+                        LocationsById.Add(card.namespaceId, locations);
                     }
 
                     locations.Add(new CardLocation(

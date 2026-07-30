@@ -231,7 +231,8 @@ MonoBehaviour:
   cardName: {fileID: 7784105013033743595}
   cardDescription: {fileID: 5979150380540679060}
   cardData:
-    cardId: 0
+    namespaceId: ''
+    category: ''
     cardName: 
     cardImage: {fileID: 0}
     cardDescription: 

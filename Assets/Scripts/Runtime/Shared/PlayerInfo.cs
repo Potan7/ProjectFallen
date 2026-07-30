@@ -45,6 +45,7 @@
         public int PlayerId;
         public string PlayerName;
         public bool IsReady;
+        public bool IsCardCatalogValid;
 
 
         public LobbyPlayerInfo(int playerId, string playerName)
@@ -52,6 +53,7 @@
             PlayerId = playerId;
             PlayerName = playerName;
             IsReady = true; // 아직 Ready 기능이 없으므로 기본값을 true로 설정
+            IsCardCatalogValid = false;
         }
     }
 }

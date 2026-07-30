@@ -1,0 +1,60 @@
+[
+  {
+    "id": "draw_card",
+    "name": "DrawCard",
+    "description": "카드를 3장 새로 뽑습니다.",
+    "type": "Normal",
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "kind": "drawCard",
+        "drawCount": 3,
+        "drawCardTypes": [
+          "Normal",
+          "Trap",
+          "Counter"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "move_card",
+    "name": "MoveCard",
+    "description": "앞으로 2칸 전진합니다.",
+    "type": "Normal",
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "kind": "move",
+        "amount": 2,
+        "movementType": "Teleport"
+      }
+    ]
+  },
+  {
+    "id": "target_move_card",
+    "name": "TargetMoveCard",
+    "description": "대상을 2칸 뒤로 보냅니다.",
+    "type": "Normal",
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": {
+      "kind": "selectedPlayer"
+    },
+    "effects": [
+      {
+        "kind": "move",
+        "amount": -2,
+        "movementType": "WalkAndJump"
+      }
+    ]
+  }
+]

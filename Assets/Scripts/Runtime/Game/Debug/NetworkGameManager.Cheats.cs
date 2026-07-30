@@ -3,6 +3,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using FishNet.Object;
+using Runtime.Game.Card;
 using Runtime.Game.Debugging;
 using Runtime.Shared;
 using VContainer;
@@ -38,16 +39,18 @@ namespace Runtime.Game.Network
             return true;
         }
 
-        public bool RequestDebugGiveCardToLocalPlayer(int cardId)
+        public bool RequestDebugGiveCardToLocalPlayer(string namespaceId)
         {
-            if (!IsClientInitialized || cardId < 0)
+            if (!IsClientInitialized || string.IsNullOrWhiteSpace(namespaceId))
                 return false;
 
             int localPlayerId = _localPlayerContext.CurrentPlayerId;
             if (localPlayerId < 0)
                 return false;
 
-            CmdRequestDebugGiveCard(localPlayerId, cardId);
+            ulong networkCardId =
+                CardNetworkIdUtility.Create(namespaceId).Value;
+            CmdRequestDebugGiveCard(localPlayerId, networkCardId);
             return true;
         }
 
@@ -105,13 +108,13 @@ namespace Runtime.Game.Network
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestDebugGiveCard(
             int playerId,
-            int cardId,
+            ulong networkCardId,
             NetworkConnection caller = null)
         {
             _serverCheatCommandService.HandleGiveCard(
                 caller,
                 playerId,
-                cardId);
+                networkCardId);
         }
 
         [ServerRpc(RequireOwnership = false)]

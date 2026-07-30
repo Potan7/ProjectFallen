@@ -15,6 +15,9 @@ namespace Runtime.DI
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<PlayerControlRegistry>(Lifetime.Singleton);
             builder.Register<GameLaunchCoordinator>(Lifetime.Singleton);
+            builder.Register<CardCatalogService>(Lifetime.Singleton)
+                .AsImplementedInterfaces()
+                .AsSelf();
             builder.Register<InputSystemManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
     }

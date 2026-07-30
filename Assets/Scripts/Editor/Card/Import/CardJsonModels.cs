@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+
+namespace ProjectFallen.Editor.Card.Import
+{
+    [Serializable]
+    internal sealed class CardPackJson
+    {
+        public int schemaVersion = 1;
+        public string displayName;
+        public int version = 1;
+        public List<string> legacyAssetPaths = new();
+    }
+
+    [Serializable]
+    internal sealed class CardJson
+    {
+        public string id;
+        public string name;
+        public string description;
+        public string type;
+        public string imageAssetPath;
+        public List<CardRuleJson> conditions = new();
+        public CardRuleJson target;
+        public List<CardRuleJson> effects = new();
+        public TrapJson trap;
+    }
+
+    [Serializable]
+    internal sealed class TrapJson
+    {
+        public CardRuleJson binding;
+        public CardRuleJson trigger;
+        public List<CardRuleJson> activationEffects = new();
+        public string consumePolicy = "OnActivation";
+        public int activationCount = 1;
+        public int priority;
+    }
+
+    /// <summary>
+    /// 각 kind가 사용하는 필드만 채워 JSON을 런타임 C# 타입명과 분리합니다.
+    /// </summary>
+    [Serializable]
+    internal sealed class CardRuleJson
+    {
+        public string kind;
+        public int amount;
+        public string movementType;
+        public int drawCount = 1;
+        public List<string> drawCardTypes = new();
+        public int value = 1;
+        public int minimum = 1;
+        public int maximum = 6;
+    }
+
+    internal sealed class LoadedCardJson
+    {
+        public string SourceAssetPath { get; }
+        public string Category { get; }
+        public string NamespaceId { get; }
+        public CardJson Data { get; }
+
+        public LoadedCardJson(
+            string sourceAssetPath,
+            string category,
+            string namespaceId,
+            CardJson data)
+        {
+            SourceAssetPath = sourceAssetPath;
+            Category = category;
+            NamespaceId = namespaceId;
+            Data = data;
+        }
+    }
+
+    internal sealed class LoadedCardPackJson
+    {
+        public string PackFolderAssetPath { get; }
+        public string PackName { get; }
+        public CardPackJson Metadata { get; }
+        public List<LoadedCardJson> Cards { get; } = new();
+
+        public LoadedCardPackJson(
+            string packFolderAssetPath,
+            string packName,
+            CardPackJson metadata)
+        {
+            PackFolderAssetPath = packFolderAssetPath;
+            PackName = packName;
+            Metadata = metadata;
+        }
+    }
+}

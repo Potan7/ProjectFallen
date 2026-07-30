@@ -1,0 +1,34 @@
+{
+  "name": "Dice Override Trap",
+  "description": "대상이 4~6을 굴리면 결과를 1로 바꿉니다.",
+  "type": "Trap",
+  "imageAssetPath": "",
+  "conditions": [],
+  "target": {
+    "kind": "selectedPlayer"
+  },
+  "effects": [
+    {
+      "kind": "armTrap"
+    }
+  ],
+  "trap": {
+    "binding": {
+      "kind": "selectedPlayer"
+    },
+    "trigger": {
+      "kind": "diceRollRange",
+      "minimum": 4,
+      "maximum": 6
+    },
+    "activationEffects": [
+      {
+        "kind": "overrideDiceResult",
+        "value": 1
+      }
+    ],
+    "consumePolicy": "OnActivation",
+    "activationCount": 1,
+    "priority": 0
+  }
+}

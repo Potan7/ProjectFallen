@@ -14,22 +14,24 @@ namespace Runtime.Game.Card
             _cardDatabase = cardDatabase;
         }
 
-        public int DrawCard(CardType cardType)
+        public bool TryDrawCard(CardType cardType, out string namespaceId)
         {
+            namespaceId = null;
             var list = _cardDatabase.GetCardAllCardsByType(cardType);
             if (list == null || list.Count == 0)
             {
                 Debug.LogWarning($"DrawCard: 조건에 맞는 카드가 없습니다. CardType: {cardType}");
-                return -1;
+                return false;
             }
 
             int idx = Random.Range(0, list.Count);
-
-            return list[idx].cardId;
+            namespaceId = list[idx].namespaceId;
+            return true;
         }
 
-        public int DrawCard(CardType[] targetCardTypes)
+        public bool TryDrawCard(CardType[] targetCardTypes, out string namespaceId)
         {
+            namespaceId = null;
             _cardCache.Clear();
             int allCount = 0;
 
@@ -48,7 +50,7 @@ namespace Runtime.Game.Card
             if (allCount == 0)
             {
                 Debug.LogWarning("DrawCard: 조건에 맞는 카드가 하나도 없습니다.");
-                return -1;
+                return false;
             }
 
             // 0 ~ (allCount - 1) 사이의 랜덤 인덱스 추출
@@ -61,14 +63,15 @@ namespace Runtime.Game.Card
                 // 당첨 카드가 이 리스트 안에 있다는 뜻입니다.
                 if (cardIdx < list.Count)
                 {
-                    return list[cardIdx].cardId;
+                    namespaceId = list[cardIdx].namespaceId;
+                    return true;
                 }
         
                 // 이 리스트에 없다면, 현재 리스트의 크기만큼 인덱스를 차감하고 다음 리스트로 넘어갑니다.
                 cardIdx -= list.Count;
             }
 
-            return 0; // 정상적인 로직이라면 절대 여기까지 도달하지 않습니다.
+            return false;
         }
     }
 }

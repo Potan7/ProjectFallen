@@ -1,0 +1,103 @@
+using System;
+using Runtime.Game.Card;
+using Runtime.Game.Serialization;
+using UnityEditor;
+
+namespace ProjectFallen.Editor.Card.Import
+{
+    internal static class CardJsonRuleFactory
+    {
+        public static CardCondition CreateCondition(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "always" => new AlwaysCardCondition(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
+        public static CardTargetSelector CreateTarget(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "self" => new SelfTargetSelector(),
+                "selectedplayer" => new SelectedPlayerTargetSelector(),
+                "selectedboardtile" => new SelectedBoardTileTargetSelector(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
+        public static CardEffect CreateEffect(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "move" => new MoveCardEffect(),
+                "drawcard" => new DrawCardEffect(),
+                "armtrap" => new ArmTrapEffect(),
+                "overridediceresult" => new OverrideDiceResultEffect(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
+        public static TrapBindingDefinition CreateBinding(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "selectedplayer" => new SelectedPlayerTrapBinding(),
+                "selectedboardtile" => new SelectedBoardTileTrapBinding(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
+        public static TrapTriggerCondition CreateTrigger(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "playerlandedonboundtile" => new PlayerLandedOnBoundTileCondition(),
+                "dicerollrange" => new DiceRollRangeCondition(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
+        public static void ConfigureEffect(
+            SerializedProperty effectProperty,
+            CardRuleJson json)
+        {
+            if (json.kind.Equals("move", StringComparison.OrdinalIgnoreCase))
+            {
+                effectProperty.FindPropertyRelative("moveCount").intValue = json.amount;
+                CardJsonValidator.TryParseEnum(json.movementType, out MovementType movementType);
+                effectProperty.FindPropertyRelative("movementType").enumValueIndex = (int)movementType;
+                return;
+            }
+
+            if (json.kind.Equals("drawCard", StringComparison.OrdinalIgnoreCase))
+            {
+                effectProperty.FindPropertyRelative("drawCount").intValue = json.drawCount;
+                SerializedProperty types = effectProperty.FindPropertyRelative("drawCardTypes");
+                types.arraySize = json.drawCardTypes.Count;
+                for (int i = 0; i < json.drawCardTypes.Count; i++)
+                {
+                    CardJsonValidator.TryParseEnum(json.drawCardTypes[i], out CardType cardType);
+                    types.GetArrayElementAtIndex(i).enumValueIndex = (int)cardType;
+                }
+
+                return;
+            }
+
+            if (json.kind.Equals("overrideDiceResult", StringComparison.OrdinalIgnoreCase))
+                effectProperty.FindPropertyRelative("value").intValue = json.value;
+        }
+
+        public static void ConfigureTrigger(
+            SerializedProperty triggerProperty,
+            CardRuleJson json)
+        {
+            if (!json.kind.Equals("diceRollRange", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            triggerProperty.FindPropertyRelative("minimum").intValue = json.minimum;
+            triggerProperty.FindPropertyRelative("maximum").intValue = json.maximum;
+        }
+    }
+}

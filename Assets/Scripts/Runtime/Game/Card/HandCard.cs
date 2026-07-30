@@ -3,12 +3,12 @@ namespace Runtime.Game.Card
     public readonly struct HandCard
     {
         public readonly int InstanceId;
-        public readonly int CardId;
+        public readonly string NamespaceId;
 
-        public HandCard(int instanceId, int cardId)
+        public HandCard(int instanceId, string namespaceId)
         {
             InstanceId = instanceId;
-            CardId = cardId;
+            NamespaceId = namespaceId;
         }
     }
 }

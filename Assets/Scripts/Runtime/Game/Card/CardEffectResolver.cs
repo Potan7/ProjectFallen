@@ -38,7 +38,7 @@ namespace Runtime.Game.Card
             if (!AreConditionsSatisfied(context, cardData) ||
                 !IsCardConfigurationValid(context, cardData))
             {
-                Debug.LogWarning($"[CardEffectResolver] Card condition failed. CardId: {cardData.cardId}, Owner: {ownerPlayerId}");
+                Debug.LogWarning($"[CardEffectResolver] Card condition failed. NamespaceId: {cardData.namespaceId}, Owner: {ownerPlayerId}");
                 return new CardResolutionResult(false, output);
             }
 

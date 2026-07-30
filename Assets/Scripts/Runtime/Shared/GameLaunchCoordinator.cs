@@ -94,6 +94,14 @@ namespace Runtime.Shared
                     DevLog.LogError($"[GameLaunchCoordinator] Cannot begin game launch: player {lobbyPlayers[i].PlayerId} is not ready.");
                     return false;
                 }
+
+                if (!lobbyPlayers[i].IsCardCatalogValid)
+                {
+                    DevLog.LogError(
+                        $"[GameLaunchCoordinator] Cannot begin game launch: player " +
+                        $"{lobbyPlayers[i].PlayerId} has an invalid card catalog.");
+                    return false;
+                }
             }
 
             PlayerInfo[] playerInfos = new PlayerInfo[lobbyPlayers.Count];

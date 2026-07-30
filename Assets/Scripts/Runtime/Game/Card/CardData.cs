@@ -16,7 +16,8 @@ namespace Runtime.Game.Card
     public class CardData
     {
         [Header("Card Data")]
-        public int cardId;
+        public string namespaceId;
+        public string category;
         public string cardName;
         public Sprite cardImage;
         

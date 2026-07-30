@@ -15,7 +15,7 @@ MonoBehaviour:
   m_DefaultGroup: 683bb821550a5f845aae0db9f5cbf399
   m_currentHash:
     serializedVersion: 2
-    Hash: 82349a4cb5d5143c912c8cab9db62f34
+    Hash: 00000000000000000000000000000000
   m_OptimizeCatalogSize: 0
   m_BuildRemoteCatalog: 0
   m_CatalogRequestsTimeout: 0
@@ -103,6 +103,7 @@ MonoBehaviour:
     m_LabelNames:
     - default
     - CardDataSheet
+    - CardCatalogManifest
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: 89c6cfd14a2e3424e8be9d59f20c5b40, type: 2}

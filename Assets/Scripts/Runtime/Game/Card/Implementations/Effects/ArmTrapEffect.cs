@@ -28,7 +28,7 @@ namespace Runtime.Game.Card
                     binding,
                     out _))
             {
-                Debug.LogWarning($"[ArmTrapEffect] Failed to arm card {context.SourceCard.cardId}.");
+                Debug.LogWarning($"[ArmTrapEffect] Failed to arm card {context.SourceCard.namespaceId}.");
             }
 
             return UniTask.CompletedTask;

@@ -29,9 +29,12 @@ namespace Runtime.Game.GameFlow
             if (!_players.TryGet(playerId, out NetworkPlayer player))
                 return UniTask.CompletedTask;
 
-            int cardId = _cardService.DrawCard(_turnDrawCardTypes);
-            if (cardId >= 0)
-                player.ServerAddCard(cardId);
+            if (_cardService.TryDrawCard(
+                    _turnDrawCardTypes,
+                    out string namespaceId))
+            {
+                player.ServerAddCard(namespaceId);
+            }
 
             return UniTask.CompletedTask;
         }

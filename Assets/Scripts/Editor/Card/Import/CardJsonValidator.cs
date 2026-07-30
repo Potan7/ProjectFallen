@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using Runtime.Game.Card;
+using Runtime.Game.Serialization;
+using UnityEditor;
+using UnityEngine;
+
+namespace ProjectFallen.Editor.Card.Import
+{
+    internal static class CardJsonValidator
+    {
+        public const int CurrentSchemaVersion = 1;
+
+        private static readonly HashSet<string> ConditionKinds =
+            new(StringComparer.OrdinalIgnoreCase) { "always" };
+        private static readonly HashSet<string> TargetKinds =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "self", "selectedPlayer", "selectedBoardTile",
+            };
+        private static readonly HashSet<string> EffectKinds =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "move", "drawCard", "armTrap", "overrideDiceResult",
+            };
+        private static readonly HashSet<string> BindingKinds =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "selectedPlayer", "selectedBoardTile",
+            };
+        private static readonly HashSet<string> TriggerKinds =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "playerLandedOnBoundTile", "diceRollRange",
+            };
+
+        public static void Validate(
+            IReadOnlyList<LoadedCardPackJson> packs,
+            CardJsonImportReport report)
+        {
+            var sourceByNamespace =
+                new Dictionary<string, string>(StringComparer.Ordinal);
+            var namespaceByHash = new Dictionary<ulong, string>();
+
+            for (int packIndex = 0; packIndex < packs.Count; packIndex++)
+            {
+                LoadedCardPackJson pack = packs[packIndex];
+                ValidatePack(pack, report);
+                for (int cardIndex = 0; cardIndex < pack.Cards.Count; cardIndex++)
+                {
+                    LoadedCardJson card = pack.Cards[cardIndex];
+                    ValidateCard(card, report);
+                    ValidateUniqueNamespace(
+                        card,
+                        sourceByNamespace,
+                        report);
+                    ValidateUniqueNetworkHash(
+                        card,
+                        namespaceByHash,
+                        report);
+                }
+            }
+        }
+
+        private static void ValidatePack(
+            LoadedCardPackJson pack,
+            CardJsonImportReport report)
+        {
+            if (!IsValidIdPart(pack.PackName))
+            {
+                report.AddError(
+                    $"{pack.PackFolderAssetPath}: 데이터팩 폴더명에는 소문자 영문, " +
+                    "숫자, '-', '_'만 사용할 수 있습니다.");
+            }
+
+            if (pack.Metadata.schemaVersion != CurrentSchemaVersion)
+            {
+                report.AddError(
+                    $"{pack.PackFolderAssetPath}/pack.json: 지원하지 않는 " +
+                    $"schemaVersion {pack.Metadata.schemaVersion}입니다.");
+            }
+
+            if (pack.Metadata.version < 1)
+            {
+                report.AddError(
+                    $"{pack.PackFolderAssetPath}/pack.json: version은 1 이상이어야 합니다.");
+            }
+
+            if (pack.Cards.Count == 0)
+                report.AddError($"{pack.PackFolderAssetPath}: 카드가 없습니다.");
+
+            string outputPath =
+                $"{CardJsonImporter.GeneratedFolder}/{pack.PackName}.asset";
+            UnityEngine.Object existing =
+                AssetDatabase.LoadMainAssetAtPath(outputPath);
+            if (existing != null && existing is not CardDataSheet)
+            {
+                report.AddError(
+                    $"{pack.PackFolderAssetPath}: 출력 경로에 다른 타입의 에셋이 있습니다: " +
+                    outputPath);
+            }
+        }
+
+        private static void ValidateUniqueNamespace(
+            LoadedCardJson card,
+            Dictionary<string, string> sourceByNamespace,
+            CardJsonImportReport report)
+        {
+            if (sourceByNamespace.TryGetValue(
+                    card.NamespaceId,
+                    out string previousSource))
+            {
+                report.AddError(
+                    $"{card.SourceAssetPath}: Namespace ID '{card.NamespaceId}'가 " +
+                    $"{previousSource}와 중복됩니다.");
+                return;
+            }
+
+            sourceByNamespace.Add(card.NamespaceId, card.SourceAssetPath);
+        }
+
+        private static void ValidateUniqueNetworkHash(
+            LoadedCardJson card,
+            Dictionary<ulong, string> namespaceByHash,
+            CardJsonImportReport report)
+        {
+            ulong hash = CardNetworkIdUtility.Create(card.NamespaceId).Value;
+            if (namespaceByHash.TryGetValue(
+                    hash,
+                    out string conflictingNamespace) &&
+                !string.Equals(
+                    conflictingNamespace,
+                    card.NamespaceId,
+                    StringComparison.Ordinal))
+            {
+                string warning =
+                    $"Network card hash collision {hash:X16}: " +
+                    $"{conflictingNamespace} <-> {card.NamespaceId}. " +
+                    "충돌한 카드 ID를 수정해야 합니다.";
+                Debug.LogWarning(warning);
+                report.AddError(warning);
+                return;
+            }
+
+            namespaceByHash[hash] = card.NamespaceId;
+        }
+
+        private static void ValidateCard(
+            LoadedCardJson loaded,
+            CardJsonImportReport report)
+        {
+            CardJson card = loaded.Data;
+            string location = $"{loaded.SourceAssetPath} ({loaded.NamespaceId})";
+            if (card == null)
+            {
+                report.AddError($"{location}: 카드 데이터가 null입니다.");
+                return;
+            }
+
+            int separatorIndex = loaded.NamespaceId.IndexOf(':');
+            string localId = separatorIndex >= 0
+                ? loaded.NamespaceId.Substring(separatorIndex + 1)
+                : string.Empty;
+            if (!IsValidIdPart(localId))
+                report.AddError($"{location}: 카드 ID 형식이 잘못되었습니다.");
+            if (!IsValidIdPart(loaded.Category))
+                report.AddError($"{location}: 카테고리 폴더명 형식이 잘못되었습니다.");
+            if (string.IsNullOrWhiteSpace(card.name))
+                report.AddError($"{location}: name이 필요합니다.");
+
+            if (!TryParseEnum(card.type, out CardType cardType))
+                report.AddError($"{location}: 지원하지 않는 type '{card.type}'입니다.");
+            if (!string.IsNullOrWhiteSpace(card.imageAssetPath) &&
+                AssetDatabase.LoadAssetAtPath<Sprite>(card.imageAssetPath) == null)
+            {
+                report.AddError(
+                    $"{location}: Sprite를 찾지 못했습니다: {card.imageAssetPath}");
+            }
+
+            ValidateRule(card.target, TargetKinds, "target", location, report);
+            ValidateRules(card.conditions, ConditionKinds, "conditions", location, report);
+            ValidateRules(card.effects, EffectKinds, "effects", location, report);
+            ValidateEffectValues(card.effects, location, report);
+            if (card.effects == null || card.effects.Count == 0)
+                report.AddError($"{location}: effects가 하나 이상 필요합니다.");
+
+            if (cardType == CardType.Trap)
+            {
+                if (!ContainsKind(card.effects, "armTrap"))
+                    report.AddError($"{location}: Trap 카드에는 armTrap 효과가 필요합니다.");
+                ValidateTrap(card.trap, location, report);
+            }
+            else if (card.trap != null || ContainsKind(card.effects, "armTrap"))
+            {
+                report.AddError(
+                    $"{location}: trap 데이터와 armTrap 효과는 Trap 카드에서만 사용합니다.");
+            }
+        }
+
+        private static void ValidateTrap(
+            TrapJson trap,
+            string location,
+            CardJsonImportReport report)
+        {
+            if (trap == null)
+            {
+                report.AddError($"{location}: trap 데이터가 필요합니다.");
+                return;
+            }
+
+            ValidateRule(trap.binding, BindingKinds, "trap.binding", location, report);
+            ValidateRule(trap.trigger, TriggerKinds, "trap.trigger", location, report);
+            ValidateRules(
+                trap.activationEffects,
+                EffectKinds,
+                "trap.activationEffects",
+                location,
+                report);
+            ValidateEffectValues(trap.activationEffects, $"{location} trap", report);
+            if (trap.activationEffects == null || trap.activationEffects.Count == 0)
+                report.AddError($"{location}: trap.activationEffects가 필요합니다.");
+            if (trap.activationCount < 1)
+                report.AddError($"{location}: activationCount는 1 이상이어야 합니다.");
+            if (!TryParseEnum(trap.consumePolicy, out TrapConsumePolicy _))
+                report.AddError($"{location}: consumePolicy가 잘못되었습니다.");
+        }
+
+        private static void ValidateEffectValues(
+            IReadOnlyList<CardRuleJson> effects,
+            string location,
+            CardJsonImportReport report)
+        {
+            if (effects == null)
+                return;
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                CardRuleJson effect = effects[i];
+                if (effect == null || string.IsNullOrWhiteSpace(effect.kind))
+                    continue;
+
+                if (effect.kind.Equals("move", StringComparison.OrdinalIgnoreCase) &&
+                    !TryParseEnum(effect.movementType, out MovementType _))
+                {
+                    report.AddError(
+                        $"{location} effects[{i}]: movementType이 잘못되었습니다.");
+                }
+
+                if (effect.kind.Equals("drawCard", StringComparison.OrdinalIgnoreCase))
+                    ValidateDrawEffect(effect, i, location, report);
+
+                if (effect.kind.Equals(
+                        "overrideDiceResult",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    effect.value is < 1 or > 6)
+                {
+                    report.AddError(
+                        $"{location} effects[{i}]: 주사위 값은 1~6이어야 합니다.");
+                }
+            }
+        }
+
+        private static void ValidateDrawEffect(
+            CardRuleJson effect,
+            int index,
+            string location,
+            CardJsonImportReport report)
+        {
+            if (effect.drawCount < 1)
+            {
+                report.AddError(
+                    $"{location} effects[{index}]: drawCount는 1 이상이어야 합니다.");
+            }
+
+            if (effect.drawCardTypes == null || effect.drawCardTypes.Count == 0)
+            {
+                report.AddError(
+                    $"{location} effects[{index}]: drawCardTypes가 필요합니다.");
+                return;
+            }
+
+            for (int i = 0; i < effect.drawCardTypes.Count; i++)
+            {
+                if (!TryParseEnum(effect.drawCardTypes[i], out CardType _))
+                {
+                    report.AddError(
+                        $"{location} effects[{index}]: 지원하지 않는 카드 타입 " +
+                        $"'{effect.drawCardTypes[i]}'입니다.");
+                }
+            }
+        }
+
+        private static void ValidateRules(
+            IReadOnlyList<CardRuleJson> rules,
+            HashSet<string> supportedKinds,
+            string fieldName,
+            string location,
+            CardJsonImportReport report)
+        {
+            if (rules == null)
+                return;
+            for (int i = 0; i < rules.Count; i++)
+            {
+                ValidateRule(
+                    rules[i],
+                    supportedKinds,
+                    $"{fieldName}[{i}]",
+                    location,
+                    report);
+            }
+        }
+
+        private static void ValidateRule(
+            CardRuleJson rule,
+            HashSet<string> supportedKinds,
+            string fieldName,
+            string location,
+            CardJsonImportReport report)
+        {
+            if (rule == null || string.IsNullOrWhiteSpace(rule.kind))
+            {
+                report.AddError($"{location}: {fieldName}.kind가 필요합니다.");
+                return;
+            }
+
+            if (!supportedKinds.Contains(rule.kind))
+            {
+                report.AddError(
+                    $"{location}: {fieldName} kind '{rule.kind}'는 지원하지 않습니다.");
+            }
+
+            if (rule.kind.Equals("diceRollRange", StringComparison.OrdinalIgnoreCase) &&
+                (rule.minimum is < 1 or > 6 ||
+                 rule.maximum is < 1 or > 6 ||
+                 rule.minimum > rule.maximum))
+            {
+                report.AddError(
+                    $"{location}: 주사위 범위는 1~6이며 minimum이 maximum 이하여야 합니다.");
+            }
+        }
+
+        internal static bool TryParseEnum<T>(string value, out T result)
+            where T : struct
+        {
+            return Enum.TryParse(value, true, out result) &&
+                   Enum.IsDefined(typeof(T), result);
+        }
+
+        private static bool ContainsKind(
+            IReadOnlyList<CardRuleJson> rules,
+            string expectedKind)
+        {
+            if (rules == null)
+                return false;
+            for (int i = 0; i < rules.Count; i++)
+            {
+                if (rules[i] != null &&
+                    string.Equals(
+                        rules[i].kind,
+                        expectedKind,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal static bool IsValidIdPart(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char character = value[i];
+                bool isLetter = character is >= 'a' and <= 'z';
+                bool isDigit = character is >= '0' and <= '9';
+                if (!isLetter &&
+                    !isDigit &&
+                    character != '-' &&
+                    character != '_')
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+}
