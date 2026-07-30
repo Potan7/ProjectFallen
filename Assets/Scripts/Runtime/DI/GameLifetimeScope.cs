@@ -84,6 +84,9 @@ namespace Runtime.DI
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
+            builder.Register<BoardTileInteractionController>(Lifetime.Singleton)
+                .AsImplementedInterfaces()
+                .AsSelf();
             
             // 모노 등록 (인터페이스 주입 지원 및 자기 자신 구체 타입도 함께 지원하도록 AsImplementedInterfaces & AsSelf 적용)
             builder.RegisterComponent(networkGameManager).AsImplementedInterfaces().AsSelf();

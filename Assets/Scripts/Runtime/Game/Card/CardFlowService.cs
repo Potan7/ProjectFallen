@@ -103,16 +103,17 @@ namespace Runtime.Game.Card
                 if (selectionMode == CardTargetSelector.CardTargetSelectionMode.Self)
                     return new CardUseSelection(localPlayerId);
 
-                int targetPlayerId = await _uiTargetSelector.SelectAsync(cancellationToken);
                 if (selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectBoardTile)
                 {
-                    int tileIndex = await _uiTargetSelector.SelectTileAsync(
-                        targetPlayerId,
-                        _boardService.TrackLength,
-                        cancellationToken);
-                    return new CardUseSelection(targetPlayerId, tileIndex);
+                    // 타일 자체가 대상 플레이어 라인과 인덱스를 모두 가지고 있습니다.
+                    BoardTileSelection tileSelection =
+                        await _uiTargetSelector.SelectTileAsync(cancellationToken);
+                    return new CardUseSelection(
+                        tileSelection.PlayerId,
+                        tileSelection.TileIndex);
                 }
 
+                int targetPlayerId = await _uiTargetSelector.SelectAsync(cancellationToken);
                 return new CardUseSelection(targetPlayerId);
             }
             catch (System.OperationCanceledException)

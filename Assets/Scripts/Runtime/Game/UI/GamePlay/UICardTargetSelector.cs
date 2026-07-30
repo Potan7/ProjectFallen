@@ -14,7 +14,7 @@ using VContainer;
 
 namespace Runtime.Game.UI.GamePlay
 {
-    public class UICardTargetSelector : MonoBehaviour
+    public class UICardTargetSelector : MonoBehaviour, IBoardTileSelectionHandler
     {
         [SerializeField] private Button leftButton;
         [SerializeField] private Button rightButton;
@@ -24,6 +24,7 @@ namespace Runtime.Game.UI.GamePlay
 
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
+        private BoardTileInteractionController _tileInteractionController;
 
         private readonly List<PlayerPieceView> _playerPieces = new();
         private int _currentTargetIndex = 0;
@@ -34,6 +35,7 @@ namespace Runtime.Game.UI.GamePlay
         private Transform _tileSelectionFocus;
         
         private UniTaskCompletionSource<int> _selectionTcs;
+        private UniTaskCompletionSource<BoardTileSelection> _tileSelectionTcs;
         private CancellationTokenSource _selectionCts;
 
         private enum SelectionMode
@@ -43,11 +45,19 @@ namespace Runtime.Game.UI.GamePlay
         }
         
         [Inject]
-        public void Construct(GameUIState uiState, BoardGeneratorView boardGenerator)
+        public void Construct(
+            GameUIState uiState,
+            BoardGeneratorView boardGenerator,
+            BoardTileInteractionController tileInteractionController)
         {
             _uiState = uiState;
             _boardGenerator = boardGenerator;
+            _tileInteractionController = tileInteractionController;
+            _tileInteractionController.RegisterTileSelectionHandler(this);
         }
+
+        public bool IsTileSelectionActive =>
+            _isSelectorActive && _selectionMode == SelectionMode.Tile;
 
         private void Awake()
         {
@@ -63,6 +73,11 @@ namespace Runtime.Game.UI.GamePlay
             selectorPanel.SetActive(false);
         }
 
+        private void OnDestroy()
+        {
+            _tileInteractionController?.UnregisterTileSelectionHandler(this);
+        }
+
         public async UniTask<int> SelectAsync(CancellationToken cancellationToken = default)
         {
             if (_isSelectorActive)
@@ -72,7 +87,12 @@ namespace Runtime.Game.UI.GamePlay
 
             // BoardGeneratorView에서 이미 생성해둔 PlayerPieceView들을 다이렉트로 가져와 정렬합니다.
             _playerPieces.Clear();
-            _playerPieces.AddRange(_boardGenerator.GetPlayerPieces());
+            var allPlayerBoardInfos = _boardGenerator.PlayerBoardInfos;
+            foreach (var playerBoardInfo in allPlayerBoardInfos.Values)
+            {
+                _playerPieces.Add(playerBoardInfo.PlayerPiece);
+            }
+            // _playerPieces.AddRange(_boardGenerator.GetPlayerPieces());
             _playerPieces.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));
 
             if (_playerPieces.Count <= 0)
@@ -119,36 +139,31 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
-        public async UniTask<int> SelectTileAsync(
-            int trackPlayerId,
-            int trackLength,
+        public async UniTask<BoardTileSelection> SelectTileAsync(
             CancellationToken cancellationToken = default)
         {
             if (_isSelectorActive)
                 Cancel();
 
-            if (trackLength <= 0)
-                throw new ArgumentOutOfRangeException(nameof(trackLength));
-
             _isSelectorActive = true;
             _selectionMode = SelectionMode.Tile;
-            _selectionItemCount = trackLength;
-            _selectedTrackPlayerId = trackPlayerId;
-            _currentTargetIndex = 0;
+            _selectionItemCount = 0;
+            _selectedTrackPlayerId = -1;
+            _currentTargetIndex = -1;
 
-            _selectionTcs = new UniTaskCompletionSource<int>();
+            _tileSelectionTcs = new UniTaskCompletionSource<BoardTileSelection>();
             _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
                 destroyCancellationToken);
 
             selectorPanel.SetActive(true);
-            UpdateSelection();
+            targetPlayerNameText.SetText("Select a tile");
 
             try
             {
                 await using (_selectionCts.Token.RegisterWithoutCaptureExecutionContext(Cancel))
                 {
-                    return await _selectionTcs.Task;
+                    return await _tileSelectionTcs.Task;
                 }
             }
             finally
@@ -164,7 +179,10 @@ namespace Runtime.Game.UI.GamePlay
                 return;
             }
 
-            _selectionTcs?.TrySetCanceled();
+            if (_selectionMode == SelectionMode.Tile)
+                _tileSelectionTcs?.TrySetCanceled();
+            else
+                _selectionTcs?.TrySetCanceled();
         }
 
         public void SelectByPlayerId(int playerId)
@@ -191,6 +209,26 @@ namespace Runtime.Game.UI.GamePlay
             UpdatePlayer();
         }
 
+        public void PrepareTileSelection(int playerId, int tileIndex)
+        {
+            if (!IsTileSelectionActive)
+                return;
+
+            PlayerBoardInfo boardInfo = _boardGenerator.GetPlayerBoardInfo(playerId);
+            if (boardInfo.IsEmpty ||
+                tileIndex < 0 ||
+                tileIndex >= boardInfo.TileSpan.Length)
+            {
+                return;
+            }
+
+            // 클릭한 타일을 후보로 저장하고 확인 전까지 포커스만 이동합니다.
+            _selectedTrackPlayerId = playerId;
+            _selectionItemCount = boardInfo.TileSpan.Length;
+            _currentTargetIndex = tileIndex;
+            UpdateTile();
+        }
+
         private void EndSelection()
         {
             _isSelectorActive = false;
@@ -198,11 +236,12 @@ namespace Runtime.Game.UI.GamePlay
             _selectionCts?.Dispose();
             _selectionCts = null;
             _selectionTcs = null;
+            _tileSelectionTcs = null;
 
             if (_tileSelectionFocus != null)
                 _tileSelectionFocus.gameObject.SetActive(false);
             
-            PlayerPieceView currentPlayer = _boardGenerator.GetPlayerPieceView(
+            PlayerPieceView currentPlayer = _boardGenerator.GetPlayerPiece(
                 _uiState.CurrentTurnPlayerId.CurrentValue);
             if (currentPlayer != null)
                 _uiState.CameraTargetTransform.Value = currentPlayer.transform;
@@ -277,14 +316,27 @@ namespace Runtime.Game.UI.GamePlay
         private void OnConfirmButtonClicked()
         {
             if (!_isSelectorActive)
+                return;
+
+            if (_selectionMode == SelectionMode.Tile)
             {
+                if (_selectedTrackPlayerId < 0 ||
+                    _currentTargetIndex < 0 ||
+                    _currentTargetIndex >= _selectionItemCount)
+                {
+                    return;
+                }
+
+                // 확인 버튼에서만 저장된 타일 후보를 최종 선택으로 완료합니다.
+                _tileSelectionTcs?.TrySetResult(
+                    new BoardTileSelection(
+                        _selectedTrackPlayerId,
+                        _currentTargetIndex));
                 return;
             }
 
-            int result = _selectionMode == SelectionMode.Player
-                ? _playerPieces[_currentTargetIndex].PlayerId
-                : _currentTargetIndex;
-            _selectionTcs.TrySetResult(result);
+            int playerId = _playerPieces[_currentTargetIndex].PlayerId;
+            _selectionTcs?.TrySetResult(playerId);
         }
 
     }

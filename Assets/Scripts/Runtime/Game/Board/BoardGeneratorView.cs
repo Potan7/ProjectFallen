@@ -11,8 +11,9 @@ namespace Runtime.Game.Board
 {
     public class BoardGeneratorView : MonoBehaviour
     {
+        
         [Header("Prefabs & Layouts")] 
-        [SerializeField] private GameObject tilePrefab;
+        [SerializeField] private TileObject tilePrefab;
         [SerializeField] private PlayerPieceView playerPiecePrefab;
         
         [SerializeField] private Transform boardParent;
@@ -22,19 +23,35 @@ namespace Runtime.Game.Board
         private IBoardService _boardService;
         private IObjectResolver _container;
         private NetworkSession _networkSession;
+        private IBoardTileClickHandler _tileClickHandler;
 
-        private readonly Dictionary<int, PlayerPieceView> _playerPieces = new();
-        private readonly Dictionary<int, int> _playerLineIndices = new();
+        // private readonly Dictionary<int, PlayerPieceView> _playerPieces = new();
+        // private readonly Dictionary<int, int> _playerLineIndices = new();
+
+        private TileObject[] _tileObjects;
+        
+        public readonly Dictionary<int, PlayerBoardInfo> PlayerBoardInfos = new();
+        public PlayerBoardInfo GetPlayerBoardInfo(int playerId)
+        {
+            return PlayerBoardInfos.TryGetValue(playerId, out PlayerBoardInfo info) ? info : PlayerBoardInfo.Empty;
+        }
+        public PlayerPieceView GetPlayerPiece(int playerId)
+        {
+            var playerBoardInfo = GetPlayerBoardInfo(playerId);
+            return playerBoardInfo.PlayerPiece;
+        }
 
         [Inject]
         public void Construct(
             IBoardService boardService,
             IObjectResolver container,
-            NetworkSession networkSession)
+            NetworkSession networkSession,
+            IBoardTileClickHandler tileClickHandler)
         {
             _boardService = boardService;
             _container = container;
             _networkSession = networkSession;
+            _tileClickHandler = tileClickHandler;
         }
 
         private async void Start()
@@ -58,14 +75,13 @@ namespace Runtime.Game.Board
             PlayerInfo[] orderedPlayers = (PlayerInfo[])playerInfos.Clone();
             Array.Sort(orderedPlayers, static (left, right) => left.PlayOrder.CompareTo(right.PlayOrder));
 
-            _playerLineIndices.Clear();
+            PlayerBoardInfos.Clear();
             for (int lineIndex = 0; lineIndex < orderedPlayers.Length; lineIndex++)
             {
                 int playerId = orderedPlayers[lineIndex].PlayerId;
-                if (!_playerLineIndices.TryAdd(playerId, lineIndex))
+                if (!PlayerBoardInfos.TryAdd(playerId, new PlayerBoardInfo() { PlayerId = playerId, PlayerLine = lineIndex }))
                 {
-                    throw new InvalidOperationException(
-                        $"[BoardGeneratorView] 중복된 PlayerId가 로스터에 존재합니다: {playerId}");
+                    throw new InvalidOperationException($"[BoardGeneratorView] 플레이어 ID {playerId}에 대한 보드 정보 추가에 실패했습니다.");
                 }
             }
 
@@ -91,8 +107,7 @@ namespace Runtime.Game.Board
             }
 
             var op = InstantiateAsync(tilePrefab, totalMapCount, boardParent, positions, rotations);
-            await op;
-            
+
             for (var playerIndex = 0; playerIndex < playerCount; playerIndex++)
             {
                 int playerId = orderedPlayers[playerIndex].PlayerId;
@@ -104,9 +119,34 @@ namespace Runtime.Game.Board
                 _container.InjectGameObject(newPiece.gameObject);
                 newPiece.Initialize(playerId);
                 
-                _playerPieces[playerId] = newPiece;
+                // _playerPieces[playerId] = newPiece;
+                var playerBoardInfo = PlayerBoardInfos[playerId];
+                playerBoardInfo.PlayerPiece = newPiece;
+                PlayerBoardInfos[playerId] = playerBoardInfo;
             }
-            
+
+            await op;
+            _tileObjects = op.Result;
+
+            // 생성에 사용한 플레이어-타일 순서로 각 슬롯의 식별 정보를 설정합니다.
+            for (int playerIndex = 0; playerIndex < playerCount; playerIndex++)
+            {
+                int playerId = orderedPlayers[playerIndex].PlayerId;
+                
+                Memory<TileObject> tileMemory = _tileObjects.AsMemory(playerIndex * trackLength, trackLength);
+                var playerBoardInfo = PlayerBoardInfos[playerId];
+                playerBoardInfo.PlayerTiles = tileMemory;
+                PlayerBoardInfos[playerId] = playerBoardInfo;
+                
+                for (int tileIndex = 0; tileIndex < trackLength; tileIndex++)
+                {
+                    int flatIndex = playerIndex * trackLength + tileIndex;
+                    _tileObjects[flatIndex].Initialize(
+                        playerId,
+                        tileIndex,
+                        _tileClickHandler);
+                }
+            }
         }
         
         /// <summary>
@@ -117,15 +157,15 @@ namespace Runtime.Game.Board
         /// <returns></returns>
         public Vector3 GetTileWorldPosition(int playerId, int tileIndex)
         {
-            if (!_playerLineIndices.TryGetValue(playerId, out int lineIndex))
-                throw new KeyNotFoundException($"[BoardGeneratorView] PlayerId {playerId}에 해당하는 라인이 없습니다.");
-
+            var playerBoardInfo = GetPlayerBoardInfo(playerId);
+            if (playerBoardInfo.IsEmpty)
+            {
+                throw new InvalidOperationException($"[BoardGeneratorView] 플레이어 ID {playerId}에 대한 보드 정보가 존재하지 않습니다.");
+            }
+            
             float posX = tileIndex * tileSpacingX;
-            float posY = -lineIndex * trackSpacingY; 
+            float posY = -playerBoardInfo.PlayerLine * trackSpacingY; 
             return new Vector3(posX, posY, 0f);
         }
-
-        public IReadOnlyCollection<PlayerPieceView> GetPlayerPieces() => _playerPieces.Values;
-        public PlayerPieceView GetPlayerPieceView(int playerId) => _playerPieces.GetValueOrDefault(playerId);
     }
 }

@@ -41,7 +41,7 @@ namespace Runtime.Game.Presentation
             _uiState.CurrentTurnPlayerId
                 .Subscribe(this, (id, tracker) =>
                 {
-                    Transform targetTransform = tracker._view.GetPlayerPieceView(id)?.transform;
+                    Transform targetTransform = tracker._view.GetPlayerPiece(id)?.transform;
                     tracker.SetFocusTarget(targetTransform);
                 })
                 .AddTo(destroyCancellationToken);
