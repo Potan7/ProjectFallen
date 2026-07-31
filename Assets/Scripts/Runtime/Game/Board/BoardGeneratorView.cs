@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Presentation;
+using Runtime.Game.Presentation.PlayerPiece;
 using Runtime.Shared;
 using UnityEngine;
 using VContainer;

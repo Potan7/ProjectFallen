@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 441323781634366521}
   - component: {fileID: 2322080977653014513}
   - component: {fileID: 6771439142501445076}
+  - component: {fileID: 282705424917751463}
   m_Layer: 0
   m_Name: PlayerPiece
   m_TagString: Untagged
@@ -106,3 +107,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Presentation.PlayerPieceView
   jumpDuration: 0.35
   jumpHeight: 0.6
+--- !u!65 &282705424917751463
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4911445508769377691}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 0.2}
+  m_Center: {x: 0, y: 0, z: 0}

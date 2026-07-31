@@ -17,10 +17,12 @@ namespace Runtime.Game.Board
         void HandleTileClick(TileObject tile);
     }
 
-    public interface IBoardTileSelectionHandler
+    public interface IBoardTargetSelectionHandler
     {
+        bool IsPlayerSelectionActive { get; }
         bool IsTileSelectionActive { get; }
 
+        void PreparePlayerSelection(int playerId);
         void PrepareTileSelection(int playerId, int tileIndex);
     }
 }

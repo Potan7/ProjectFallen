@@ -7,6 +7,7 @@ using R3;
 using Runtime.Game.Board;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
+using Runtime.Game.Presentation.PlayerPiece;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +15,7 @@ using VContainer;
 
 namespace Runtime.Game.UI.GamePlay
 {
-    public class UICardTargetSelector : MonoBehaviour, IBoardTileSelectionHandler
+    public class UICardTargetSelector : MonoBehaviour, IBoardTargetSelectionHandler
     {
         [SerializeField] private Button leftButton;
         [SerializeField] private Button rightButton;
@@ -24,7 +25,7 @@ namespace Runtime.Game.UI.GamePlay
 
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
-        private BoardTileInteractionController _tileInteractionController;
+        private BoardInteractionController _boardInteractionController;
 
         private readonly List<PlayerPieceView> _playerPieces = new();
         private int _currentTargetIndex = 0;
@@ -48,13 +49,16 @@ namespace Runtime.Game.UI.GamePlay
         public void Construct(
             GameUIState uiState,
             BoardGeneratorView boardGenerator,
-            BoardTileInteractionController tileInteractionController)
+            BoardInteractionController boardInteractionController)
         {
             _uiState = uiState;
             _boardGenerator = boardGenerator;
-            _tileInteractionController = tileInteractionController;
-            _tileInteractionController.RegisterTileSelectionHandler(this);
+            _boardInteractionController = boardInteractionController;
+            _boardInteractionController.RegisterSelectionHandler(this);
         }
+
+        public bool IsPlayerSelectionActive =>
+            _isSelectorActive && _selectionMode == SelectionMode.Player;
 
         public bool IsTileSelectionActive =>
             _isSelectorActive && _selectionMode == SelectionMode.Tile;
@@ -75,7 +79,7 @@ namespace Runtime.Game.UI.GamePlay
 
         private void OnDestroy()
         {
-            _tileInteractionController?.UnregisterTileSelectionHandler(this);
+            _boardInteractionController?.UnregisterSelectionHandler(this);
         }
 
         public async UniTask<int> SelectAsync(CancellationToken cancellationToken = default)
@@ -187,7 +191,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public void SelectByPlayerId(int playerId)
         {
-            if (_selectionMode != SelectionMode.Player)
+            if (!IsPlayerSelectionActive)
                 return;
 
             int index = -1;
@@ -207,6 +211,12 @@ namespace Runtime.Game.UI.GamePlay
 
             _currentTargetIndex = index;
             UpdatePlayer();
+        }
+
+        public void PreparePlayerSelection(int playerId)
+        {
+            // 말 클릭은 후보와 포커스만 바꾸고 확인 버튼에서 최종 확정합니다.
+            SelectByPlayerId(playerId);
         }
 
         public void PrepareTileSelection(int playerId, int tileIndex)

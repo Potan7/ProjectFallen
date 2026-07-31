@@ -1,31 +1,34 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using FishNet;
 using LitMotion;
 using LitMotion.Extensions;
-using ObservableCollections;
 using R3;
 using Runtime.Game.Board;
 using Runtime.Game.Network;
 using Runtime.Game.Serialization;
 using Runtime.Game.UI.GamePlay;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using VContainer;
 
-namespace Runtime.Game.Presentation
+namespace Runtime.Game.Presentation.PlayerPiece
 {
-    public class PlayerPieceView : MonoBehaviour
+    public class PlayerPieceView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
+        private const int InvalidPointerId = int.MinValue;
+        
         [SerializeField] private float jumpDuration = 0.35f; 
         [SerializeField] private float jumpHeight = 0.6f;
         
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
         private NetworkGameManager _networkGameManager;
-        
-        private int _targetPlayerId; 
-        public int PlayerId => _targetPlayerId; 
+        private IPlayerPieceClickHandler _clickHandler;
+
+        public int PlayerId { get; private set; }
+        public int CurrentTileIndex => _currentTileIndex;
+
         private int _currentTileIndex = 0; 
         private readonly Queue<PlayerMovementData> _movementQueue = new();
         private bool _isProcessingMovementQueue;
@@ -33,26 +36,38 @@ namespace Runtime.Game.Presentation
         private Vector3 _start;
         private Vector3 _end;
         
+        private int _pressedPointerId = InvalidPointerId;
+
+        #region Init
+
         [Inject]
-        public void Construct(GameUIState uiState, BoardGeneratorView boardGenerator, NetworkGameManager networkGameManager)
+        public void Construct(
+            GameUIState uiState,
+            BoardGeneratorView boardGenerator,
+            NetworkGameManager networkGameManager,
+            IPlayerPieceClickHandler clickHandler)
         {
             _uiState = uiState;
             _boardGenerator = boardGenerator;
             _networkGameManager = networkGameManager;
+            _clickHandler = clickHandler;
         }
-        
-        
+
         public void Initialize(int playerId)
         {
-            _targetPlayerId = playerId;
-            transform.position = _boardGenerator.GetTileWorldPosition(_targetPlayerId, 0);
+            PlayerId = playerId;
+            transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, 0);
 
             // 2. 서버가 보내는 이동 연출 명령(Subject) 구독 개시
             _uiState.OnPlayMovementPresentation
-                .Where(this, (data, view) => data.PlayerId == view._targetPlayerId)
+                .Where(this, (data, view) => data.PlayerId == view.PlayerId)
                 .Subscribe(this, (data, view) => view.EnqueueMovement(data))
                 .AddTo(destroyCancellationToken);
         }
+
+        #endregion
+
+        #region Movement Handling
 
         /// <summary>
         /// 서버의 연출 지시 패킷을 받아 이동 타입별로 연출을 실행하고, 종료 시 서버에 완료를 알리는 핵심 연출 핸들러입니다.
@@ -97,8 +112,8 @@ namespace Runtime.Game.Presentation
                     while (_currentTileIndex != data.ToIndex)
                     {
                         int nextIndex = _currentTileIndex + direction;
-                        Vector3 startPos = _boardGenerator.GetTileWorldPosition(_targetPlayerId, _currentTileIndex);
-                        Vector3 endPos = _boardGenerator.GetTileWorldPosition(_targetPlayerId, nextIndex);
+                        Vector3 startPos = _boardGenerator.GetTileWorldPosition(PlayerId, _currentTileIndex);
+                        Vector3 endPos = _boardGenerator.GetTileWorldPosition(PlayerId, nextIndex);
                         await JumpToNextTile(startPos, endPos);
                         _currentTileIndex = nextIndex;
                     }
@@ -106,7 +121,7 @@ namespace Runtime.Game.Presentation
 
                 case MovementType.Teleport:
                     // 마법 카드, 포탈 등으로 인한 순간이동 연출 (0.2초 대기 후 즉시 좌표 세팅)
-                    Vector3 destPos = _boardGenerator.GetTileWorldPosition(_targetPlayerId, data.ToIndex);
+                    Vector3 destPos = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
                     transform.position = destPos;
                     _currentTileIndex = data.ToIndex;
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f));
@@ -115,7 +130,7 @@ namespace Runtime.Game.Presentation
                 case MovementType.Slide:
                     // 함정 등으로 미끄러져 밀려나는 슬라이딩 연출 (0.5초 Direct Lerp 트윈)
                     Vector3 slideStart = transform.position;
-                    Vector3 slideEnd = _boardGenerator.GetTileWorldPosition(_targetPlayerId, data.ToIndex);
+                    Vector3 slideEnd = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
                     await LMotion.Create(slideStart, slideEnd, 0.5f)
                         .WithEase(Ease.OutQuad)
                         .BindToPosition(transform)
@@ -127,7 +142,7 @@ namespace Runtime.Game.Presentation
             // 2. [완료 보고 통보]: 연출이 정상적으로 종료되었음을 서버에 보고합니다.
                 // 내 로컬 커넥션 ID를 서버에 보고
         }
-        
+
         private async UniTask JumpToNextTile(Vector3 start, Vector3 end)
         {
             _start = start;
@@ -148,5 +163,44 @@ namespace Runtime.Game.Presentation
                     target.transform.position = currentPos;
                 }).ToUniTask();
         }
+
+        #endregion
+
+        #region Mouse Interaction Handling
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (eventData.button != PointerEventData.InputButton.Left)
+                return;
+
+            _pressedPointerId = eventData.pointerId;
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            bool isSamePointer =
+                eventData.button == PointerEventData.InputButton.Left &&
+                eventData.pointerId == _pressedPointerId;
+
+            _pressedPointerId = InvalidPointerId;
+            if (!isSamePointer)
+                return;
+
+            GameObject releasedObject = eventData.pointerCurrentRaycast.gameObject;
+            PlayerPieceView releasedPiece = releasedObject != null
+                ? releasedObject.GetComponentInParent<PlayerPieceView>()
+                : null;
+
+            // 누른 말과 뗀 말이 같을 때만 클릭으로 전달합니다.
+            if (releasedPiece == this)
+                _clickHandler?.HandlePlayerPieceClick(this);
+        }
+
+        private void OnDisable()
+        {
+            _pressedPointerId = InvalidPointerId;
+        }
+
+        #endregion
     }
 }

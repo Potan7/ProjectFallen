@@ -84,7 +84,7 @@ namespace Runtime.DI
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
-            builder.Register<BoardTileInteractionController>(Lifetime.Singleton)
+            builder.Register<BoardInteractionController>(Lifetime.Singleton)
                 .AsImplementedInterfaces()
                 .AsSelf();
             

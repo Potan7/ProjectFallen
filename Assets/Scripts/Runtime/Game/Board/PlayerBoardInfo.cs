@@ -1,5 +1,6 @@
 ﻿using System;
 using Runtime.Game.Presentation;
+using Runtime.Game.Presentation.PlayerPiece;
 
 namespace Runtime.Game.Board
 {
