@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace Runtime.Game.Board
@@ -10,7 +11,7 @@ namespace Runtime.Game.Board
     {
         private const int InvalidPointerId = int.MinValue;
 
-        private IBoardTileClickHandler _clickHandler;
+        private Action<TileObject> _onClicked;
         private int _pressedPointerId = InvalidPointerId;
 
         public int PlayerId { get; private set; } = -1;
@@ -19,11 +20,11 @@ namespace Runtime.Game.Board
         public void Initialize(
             int playerId,
             int tileIndex,
-            IBoardTileClickHandler clickHandler)
+            Action<TileObject> onClicked)
         {
             PlayerId = playerId;
             TileIndex = tileIndex;
-            _clickHandler = clickHandler;
+            _onClicked = onClicked;
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -51,7 +52,7 @@ namespace Runtime.Game.Board
 
             // 누른 타일과 뗀 타일이 같을 때만 클릭으로 전달합니다.
             if (releasedTile == this)
-                _clickHandler?.HandleTileClick(this);
+                _onClicked?.Invoke(this);
         }
 
         private void OnDisable()

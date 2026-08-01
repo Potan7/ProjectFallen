@@ -24,7 +24,8 @@ namespace Runtime.Game.Board
         private IBoardService _boardService;
         private IObjectResolver _container;
         private NetworkSession _networkSession;
-        private IBoardTileClickHandler _tileClickHandler;
+        private Action<TileObject> _tileClickAction;
+        private Action<PlayerPieceView> _playerPieceClickAction;
 
         // private readonly Dictionary<int, PlayerPieceView> _playerPieces = new();
         // private readonly Dictionary<int, int> _playerLineIndices = new();
@@ -47,12 +48,13 @@ namespace Runtime.Game.Board
             IBoardService boardService,
             IObjectResolver container,
             NetworkSession networkSession,
-            IBoardTileClickHandler tileClickHandler)
+            BoardInteractionController interactionController)
         {
             _boardService = boardService;
             _container = container;
             _networkSession = networkSession;
-            _tileClickHandler = tileClickHandler;
+            _tileClickAction = interactionController.TileClickAction;
+            _playerPieceClickAction = interactionController.PlayerPieceClickAction;
         }
 
         private async void Start()
@@ -118,7 +120,7 @@ namespace Runtime.Game.Board
                 newPiece.name = $"Player_{playerId}";
 #endif
                 _container.InjectGameObject(newPiece.gameObject);
-                newPiece.Initialize(playerId);
+                newPiece.Initialize(playerId, _playerPieceClickAction);
                 
                 // _playerPieces[playerId] = newPiece;
                 var playerBoardInfo = PlayerBoardInfos[playerId];
@@ -145,7 +147,7 @@ namespace Runtime.Game.Board
                     _tileObjects[flatIndex].Initialize(
                         playerId,
                         tileIndex,
-                        _tileClickHandler);
+                        _tileClickAction);
                 }
             }
         }

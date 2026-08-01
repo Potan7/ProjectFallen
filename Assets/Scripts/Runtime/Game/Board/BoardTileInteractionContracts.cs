@@ -12,11 +12,6 @@ namespace Runtime.Game.Board
         }
     }
 
-    public interface IBoardTileClickHandler
-    {
-        void HandleTileClick(TileObject tile);
-    }
-
     public interface IBoardTargetSelectionHandler
     {
         bool IsPlayerSelectionActive { get; }

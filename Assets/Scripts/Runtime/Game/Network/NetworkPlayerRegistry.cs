@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FishNet.Object.Synchronizing;
 using UnityEngine;
 
 namespace Runtime.Game.Network
@@ -7,11 +6,10 @@ namespace Runtime.Game.Network
     public sealed class NetworkPlayerRegistry
     {
         private readonly Dictionary<int, NetworkPlayer> _players = new();
-        private readonly Dictionary<int, SyncVar<int>.OnChanged> _positionHandlers = new();
 
         public int Count => _players.Count;
 
-        public void Register(NetworkPlayer player, System.Action<int, int, int, bool> onPositionChanged)
+        public void Register(NetworkPlayer player)
         {
             if (player == null ||
                 !player.Owner.IsValid ||
@@ -28,11 +26,6 @@ namespace Runtime.Game.Network
 
             _players[playerId] = player;
 
-            SyncVar<int>.OnChanged handler = (prev, next, asServer) =>
-                onPositionChanged?.Invoke(playerId, prev, next, asServer);
-            _positionHandlers[playerId] = handler;
-            player.CurrentPosition.OnChange += handler;
-
             UnityEngine.Debug.Log($"[NetworkPlayerRegistry] Player registered: {playerId}");
         }
 
@@ -48,12 +41,6 @@ namespace Runtime.Game.Network
         {
             if (!_players.TryGetValue(playerId, out NetworkPlayer player))
                 return;
-
-            if (_positionHandlers.TryGetValue(playerId, out SyncVar<int>.OnChanged handler))
-            {
-                player.CurrentPosition.OnChange -= handler;
-                _positionHandlers.Remove(playerId);
-            }
 
             _players.Remove(playerId);
             UnityEngine.Debug.Log($"[NetworkPlayerRegistry] Player unregistered: {playerId}");

@@ -4,6 +4,7 @@ using Runtime.Game.GameFlow;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.UI.GamePlay;
+using Runtime.Game.UI.Player;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using Runtime.Game.Debugging;
 #endif
@@ -33,6 +34,7 @@ namespace Runtime.DI
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
         [SerializeField] private UICardTargetSelector uiCardTargetSelector;
+        [SerializeField] private PlayerProfileContainerView playerProfileContainerView;
         
         [Header("World")]
         [SerializeField] private BoardGeneratorView boardGeneratorView;
@@ -85,13 +87,13 @@ namespace Runtime.DI
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
             builder.Register<BoardInteractionController>(Lifetime.Singleton)
-                .AsImplementedInterfaces()
                 .AsSelf();
             
             // 모노 등록 (인터페이스 주입 지원 및 자기 자신 구체 타입도 함께 지원하도록 AsImplementedInterfaces & AsSelf 적용)
             builder.RegisterComponent(networkGameManager).AsImplementedInterfaces().AsSelf();
             builder.RegisterComponent(gameUIView);
             builder.RegisterComponent(uiCardTargetSelector);
+            builder.RegisterComponent(playerProfileContainerView);
             
             builder.RegisterComponent(boardGeneratorView);
 
@@ -100,6 +102,7 @@ namespace Runtime.DI
             
             // IStartable 등록
             builder.RegisterEntryPoint<GameUIPresenter>();
+            builder.RegisterEntryPoint<PlayerProfilePresenter>();
             builder.RegisterEntryPoint<GameServerBootstrap>();
         }
     }

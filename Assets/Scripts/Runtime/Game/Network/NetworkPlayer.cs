@@ -23,11 +23,15 @@ namespace Runtime.Game.Network
 
         private void Awake()
         {
+            _playerId.OnChange += OnPlayerIdChanged;
+            CurrentPosition.OnChange += OnCurrentPositionChanged;
             _gameManager.OnChange += OnGameManagerChanged;
         }
 
         private void OnDestroy()
         {
+            _playerId.OnChange -= OnPlayerIdChanged;
+            CurrentPosition.OnChange -= OnCurrentPositionChanged;
             _gameManager.OnChange -= OnGameManagerChanged;
         }
 
@@ -36,6 +40,7 @@ namespace Runtime.Game.Network
             base.OnStartClient();
 
             BindGameManager(_gameManager.Value);
+            TryApplyClientPosition();
         }
 
         [Server]
@@ -83,6 +88,7 @@ namespace Runtime.Game.Network
         public void SetStateBridge(NetworkGameStateBridge stateBridge)
         {
             _stateBridge = stateBridge;
+            TryApplyClientPosition();
         }
 
         [Server]
@@ -179,6 +185,24 @@ namespace Runtime.Game.Network
             BindGameManager(next);
         }
 
+        private void OnPlayerIdChanged(int previous, int next, bool asServer)
+        {
+            if (asServer && !IsClientInitialized)
+                return;
+
+            TryApplyClientPosition();
+        }
+
+        private void OnCurrentPositionChanged(int previous, int next, bool asServer)
+        {
+            if (previous == next ||
+                (asServer && !IsClientInitialized))
+                return;
+
+            // 호스트는 로컬 복제 콜백이 생략될 수 있어 서버 콜백에서도 클라이언트 UI를 갱신합니다.
+            TryApplyClientPosition();
+        }
+
         private void BindGameManager(NetworkGameManager gameManager)
         {
             if (gameManager == null)
@@ -188,7 +212,15 @@ namespace Runtime.Game.Network
             }
 
             SetStateBridge(gameManager.StateBridge);
+        }
 
+        private void TryApplyClientPosition()
+        {
+            if (!IsClientInitialized || _stateBridge == null || PlayerId < 0)
+                return;
+
+            // SyncVar와 GameManager의 수신 순서가 달라도 준비된 현재 스냅샷을 UI에 반영합니다.
+            _stateBridge.ApplyPlayerPosition(PlayerId, CurrentPosition.Value);
         }
     }
 }

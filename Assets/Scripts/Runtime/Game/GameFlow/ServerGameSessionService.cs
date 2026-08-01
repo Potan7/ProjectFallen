@@ -38,13 +38,13 @@ namespace Runtime.Game.GameFlow
             _launchCoordinator = launchCoordinator;
         }
 
-        public void RegisterPlayer(NetworkPlayer player, System.Action<int, int, int, bool> onPositionChanged)
+        public void RegisterPlayer(NetworkPlayer player)
         {
             if (player == null)
                 return;
 
             player.SetStateBridge(_stateBridge);
-            _playerRegistry.Register(player, onPositionChanged);
+            _playerRegistry.Register(player);
             TryStartGame();
         }
 

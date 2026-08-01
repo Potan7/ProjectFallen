@@ -1123,6 +1123,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 778242444}
+  - component: {fileID: 778242445}
+  - component: {fileID: 778242446}
   m_Layer: 5
   m_Name: PlayerList
   m_TagString: Untagged
@@ -1146,9 +1148,49 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 347.05957, y: -204.5}
-  m_SizeDelta: {x: 618.1191, y: 329}
+  m_AnchoredPosition: {x: 369.10828, y: -160.40259}
+  m_SizeDelta: {x: 662.2165, y: 240.8052}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &778242445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778242443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 0
+  m_Spacing: 10
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 1
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 1
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!114 &778242446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778242443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9acd3b023f414b4fbba494308b70488d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.UI.Player.PlayerProfileContainerView
+  playerProfileViewPrefab: {fileID: 9193478632370449251, guid: 8858def92cb69f143826f059b23b2ddb, type: 3}
+  playerProfileContainer: {fileID: 778242444}
 --- !u!1 &779755962
 GameObject:
   m_ObjectHideFlags: 0
@@ -2668,6 +2710,7 @@ MonoBehaviour:
   minimumPlayerCount: 2
   gameUIView: {fileID: 1226932188}
   uiCardTargetSelector: {fileID: 1514497248}
+  playerProfileContainerView: {fileID: 778242446}
   boardGeneratorView: {fileID: 78959169}
   cameraNavigationController: {fileID: 527800533}
 --- !u!4 &1666335182

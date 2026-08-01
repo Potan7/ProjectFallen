@@ -167,7 +167,7 @@ namespace Runtime.Game.Network
         [Server]
         public void ServerRegisterPlayer(NetworkPlayer player)
         {
-            _sessionService.RegisterPlayer(player, OnPlayerPositionChanged);
+            _sessionService.RegisterPlayer(player);
         }
 
         [Server]
@@ -202,12 +202,5 @@ namespace Runtime.Game.Network
             _stateBridge.ApplyLastDiceResult(next);
         }
 
-        private void OnPlayerPositionChanged(int playerId, int prev, int next, bool asServer)
-        {
-            if (asServer || prev == next)
-                return;
-
-            _stateBridge.ApplyPlayerPosition(playerId, next);
-        }
     }
 }

@@ -24,7 +24,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
         private NetworkGameManager _networkGameManager;
-        private IPlayerPieceClickHandler _clickHandler;
+        private Action<PlayerPieceView> _onClicked;
 
         public int PlayerId { get; private set; }
         public int CurrentTileIndex => _currentTileIndex;
@@ -44,18 +44,19 @@ namespace Runtime.Game.Presentation.PlayerPiece
         public void Construct(
             GameUIState uiState,
             BoardGeneratorView boardGenerator,
-            NetworkGameManager networkGameManager,
-            IPlayerPieceClickHandler clickHandler)
+            NetworkGameManager networkGameManager)
         {
             _uiState = uiState;
             _boardGenerator = boardGenerator;
             _networkGameManager = networkGameManager;
-            _clickHandler = clickHandler;
         }
 
-        public void Initialize(int playerId)
+        public void Initialize(
+            int playerId,
+            Action<PlayerPieceView> onClicked)
         {
             PlayerId = playerId;
+            _onClicked = onClicked;
             transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, 0);
 
             // 2. 서버가 보내는 이동 연출 명령(Subject) 구독 개시
@@ -193,7 +194,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
             // 누른 말과 뗀 말이 같을 때만 클릭으로 전달합니다.
             if (releasedPiece == this)
-                _clickHandler?.HandlePlayerPieceClick(this);
+                _onClicked?.Invoke(this);
         }
 
         private void OnDisable()

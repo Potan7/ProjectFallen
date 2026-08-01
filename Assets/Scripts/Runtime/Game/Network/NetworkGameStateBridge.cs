@@ -38,6 +38,15 @@ namespace Runtime.Game.Network
 
         public void ApplyPlayerPosition(int playerId, int position)
         {
+            if (_gameUIState.PlayerPositions.TryGetValue(
+                    playerId,
+                    out int currentPosition) &&
+                currentPosition == position)
+            {
+                return;
+            }
+
+            // 호스트에서 서버/클라이언트 콜백이 모두 들어와도 한 번만 UI 변경을 발행합니다.
             _gameUIState.PlayerPositions[playerId] = position;
         }
 

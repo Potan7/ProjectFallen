@@ -5,13 +5,14 @@ using Runtime.Game.UI.GamePlay;
 
 namespace Runtime.Game.Presentation
 {
-    public sealed class BoardInteractionController :
-        IBoardTileClickHandler,
-        IPlayerPieceClickHandler
+    public sealed class BoardInteractionController
     {
         private readonly GameUIState _uiState;
         private readonly CameraNavigationController _cameraNavigationController;
         private IBoardTargetSelectionHandler _selectionHandler;
+
+        public Action<TileObject> TileClickAction { get; }
+        public Action<PlayerPieceView> PlayerPieceClickAction { get; }
 
         public BoardInteractionController(
             GameUIState uiState,
@@ -19,6 +20,10 @@ namespace Runtime.Game.Presentation
         {
             _uiState = uiState;
             _cameraNavigationController = cameraNavigationController;
+
+            // 모든 동적 View가 같은 델리게이트 인스턴스를 공유하도록 한 번만 생성합니다.
+            TileClickAction = HandleTileClick;
+            PlayerPieceClickAction = HandlePlayerPieceClick;
         }
 
         public void RegisterSelectionHandler(IBoardTargetSelectionHandler handler)

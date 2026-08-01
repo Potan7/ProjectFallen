@@ -1,7 +1,135 @@
-﻿namespace Runtime.Game.UI.Player
+﻿using System;
+using ObservableCollections;
+using R3;
+using Runtime.Game.Board;
+using Runtime.Game.Presentation;
+using Runtime.Game.Presentation.PlayerPiece;
+using Runtime.Game.UI.GamePlay;
+using Runtime.Shared;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace Runtime.Game.UI.Player
 {
-    public class PlayerProfilePresenter
+    public sealed class PlayerProfilePresenter : IStartable, IDisposable
     {
-        
+        private readonly PlayerProfileContainerView _containerView;
+        private readonly NetworkSession _networkSession;
+        private readonly GameUIState _gameUIState;
+        private readonly BoardGeneratorView _boardGeneratorView;
+        private readonly Action<PlayerPieceView> _playerPieceClickAction;
+        private readonly Action<int> _profileClickAction;
+
+        private DisposableBag _disposableBag = new();
+        private PlayerInfo[] _orderedPlayers = Array.Empty<PlayerInfo>();
+
+        public PlayerProfilePresenter(
+            PlayerProfileContainerView containerView,
+            NetworkSession networkSession,
+            GameUIState gameUIState,
+            BoardGeneratorView boardGeneratorView,
+            BoardInteractionController interactionController)
+        {
+            _containerView = containerView;
+            _networkSession = networkSession;
+            _gameUIState = gameUIState;
+            _boardGeneratorView = boardGeneratorView;
+            _playerPieceClickAction = interactionController.PlayerPieceClickAction;
+
+            // 모든 프로필이 같은 콜백을 공유해 플레이어별 델리게이트 생성을 피합니다.
+            _profileClickAction = HandleProfileClicked;
+        }
+
+        public void Start()
+        {
+            PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
+            if (playerInfos == null || playerInfos.Length == 0)
+            {
+                Debug.LogError("[PlayerProfilePresenter] 확정된 플레이어 로스터가 없습니다.");
+                return;
+            }
+
+            _orderedPlayers = (PlayerInfo[])playerInfos.Clone();
+            Array.Sort(
+                _orderedPlayers,
+                static (left, right) => left.PlayOrder.CompareTo(right.PlayOrder));
+
+            for (int i = 0; i < _orderedPlayers.Length; i++)
+            {
+                PlayerInfo player = _orderedPlayers[i];
+                if (!_containerView.TryAddPlayerProfile(
+                        player.PlayerId,
+                        player.PlayerName,
+                        null,
+                        _profileClickAction))
+                {
+                    continue;
+                }
+
+                // 위치 이벤트 구독 전에 수신된 상태도 프로필 생성 직후 반영합니다.
+                if (_gameUIState.PlayerPositions.TryGetValue(
+                        player.PlayerId,
+                        out int position))
+                {
+                    UpdatePlayerPosition(player.PlayerId, position);
+                }
+            }
+
+            _gameUIState.CurrentTurnPlayerId
+                .Subscribe(this, static (playerId, presenter) =>
+                    presenter.UpdateTurnHighlight(playerId))
+                .AddTo(ref _disposableBag);
+
+            _gameUIState.PlayerPositions
+                .ObserveDictionaryAdd()
+                .Subscribe(this, static (change, presenter) =>
+                    presenter.UpdatePlayerPosition(change.Key, change.Value))
+                .AddTo(ref _disposableBag);
+
+            _gameUIState.PlayerPositions
+                .ObserveDictionaryReplace()
+                .Subscribe(this, static (change, presenter) =>
+                    presenter.UpdatePlayerPosition(change.Key, change.NewValue))
+                .AddTo(ref _disposableBag);
+        }
+
+        public void Dispose()
+        {
+            _disposableBag.Dispose();
+        }
+
+        private void HandleProfileClicked(int playerId)
+        {
+            PlayerPieceView playerPiece = _boardGeneratorView.GetPlayerPiece(playerId);
+            if (playerPiece == null)
+                return;
+
+            // 프로필도 말 클릭과 같은 선택 정책을 사용하도록 기존 진입점으로 전달합니다.
+            _playerPieceClickAction(playerPiece);
+        }
+
+        private void UpdateTurnHighlight(int currentTurnPlayerId)
+        {
+            for (int i = 0; i < _orderedPlayers.Length; i++)
+            {
+                int playerId = _orderedPlayers[i].PlayerId;
+                if (_containerView.TryGetPlayerProfile(
+                        playerId,
+                        out PlayerProfileView profileView))
+                {
+                    profileView.SetHighlightActive(playerId == currentTurnPlayerId);
+                }
+            }
+        }
+
+        private void UpdatePlayerPosition(int playerId, int position)
+        {
+            if (_containerView.TryGetPlayerProfile(
+                    playerId,
+                    out PlayerProfileView profileView))
+            {
+                profileView.SetPlayerLineText(position);
+            }
+        }
     }
 }
