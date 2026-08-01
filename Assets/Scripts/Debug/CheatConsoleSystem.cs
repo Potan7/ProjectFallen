@@ -63,11 +63,13 @@ namespace Debugging
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // 디버그 기능이라 인풋 매니저를 사용하지 않고, 키보드 입력을 직접 체크합니다.
             if (Keyboard.current != null &&
-                Keyboard.current.backquoteKey.wasPressedThisFrame)
+                Keyboard.current.backquoteKey.wasReleasedThisFrame)
             {
                 cheatConsoleUI.SetActive(!cheatConsoleUI.activeSelf);
                 if (cheatConsoleUI.activeSelf)
                 {
+                    cheatInputField.text = string.Empty;
+                    cheatInputField.Select();
                     cheatInputField.ActivateInputField();
                 }
             }
@@ -111,6 +113,7 @@ namespace Debugging
             }
             
             cheatInputField.text = string.Empty;
+            cheatInputField.Select();
             cheatInputField.ActivateInputField();
         }
 

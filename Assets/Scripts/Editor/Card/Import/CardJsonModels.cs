@@ -33,6 +33,7 @@ namespace ProjectFallen.Editor.Card.Import
         public CardRuleJson trigger;
         public List<CardRuleJson> activationEffects = new();
         public string consumePolicy = "OnActivation";
+        public string visibility = "OwnerOnly";
         public int activationCount = 1;
         public int priority;
     }

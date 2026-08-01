@@ -128,6 +128,7 @@ namespace Runtime.Game.Card
             int handCardInstanceId,
             CardUseSelection selection,
             int requiredClientCount,
+            INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
             if (player == null)
@@ -171,6 +172,9 @@ namespace Runtime.Game.Card
 
             await _trapTriggerResolver.ResolveMovementCheckpointsAsync(result.Output);
 
+            for (int i = 0; i < result.Output.ArmedTraps.Count; i++)
+                gameStateBroadcaster.BroadcastTrapPlacement(result.Output.ArmedTraps[i]);
+
             for (int i = 0; i < result.Output.Movements.Count; i++)
             {
                 await _movementDispatcher.DispatchAsync(
@@ -178,6 +182,10 @@ namespace Runtime.Game.Card
                     requiredClientCount,
                     movementBroadcaster);
             }
+
+            // 말이 함정 칸에 도착한 연출이 끝난 뒤 인디케이터를 제거합니다.
+            for (int i = 0; i < result.Output.ConsumedTraps.Count; i++)
+                gameStateBroadcaster.BroadcastTrapRemoval(result.Output.ConsumedTraps[i]);
 
             return true;
         }

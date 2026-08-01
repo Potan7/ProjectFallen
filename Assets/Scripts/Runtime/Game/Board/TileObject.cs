@@ -9,10 +9,15 @@ namespace Runtime.Game.Board
     /// </summary>
     public class TileObject : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
+        [SerializeField] private GameObject trapIndicator;
+        [SerializeField] private GameObject secretTrapIndicator;
+
         private const int InvalidPointerId = int.MinValue;
 
         private Action<TileObject> _onClicked;
         private int _pressedPointerId = InvalidPointerId;
+        private int _trapIndicatorCount;
+        private int _secretTrapIndicatorCount;
 
         public int PlayerId { get; private set; } = -1;
         public int TileIndex { get; private set; } = -1;
@@ -25,6 +30,13 @@ namespace Runtime.Game.Board
             PlayerId = playerId;
             TileIndex = tileIndex;
             _onClicked = onClicked;
+
+            _trapIndicatorCount = 0;
+            _secretTrapIndicatorCount = 0;
+            if (trapIndicator != null)
+                trapIndicator.SetActive(false);
+            if (secretTrapIndicator != null)
+                secretTrapIndicator.SetActive(false);
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -53,6 +65,26 @@ namespace Runtime.Game.Board
             // 누른 타일과 뗀 타일이 같을 때만 클릭으로 전달합니다.
             if (releasedTile == this)
                 _onClicked?.Invoke(this);
+        }
+
+        public void SetTrapIndicatorVisible(bool visible, bool isSecret)
+        {
+            if (isSecret)
+            {
+                _secretTrapIndicatorCount = Mathf.Max(
+                    0,
+                    _secretTrapIndicatorCount + (visible ? 1 : -1));
+                if (secretTrapIndicator != null)
+                    secretTrapIndicator.SetActive(_secretTrapIndicatorCount > 0);
+                return;
+            }
+
+            // 같은 타일에 함정이 겹치면 마지막 함정이 사라질 때까지 표시를 유지합니다.
+            _trapIndicatorCount = Mathf.Max(
+                0,
+                _trapIndicatorCount + (visible ? 1 : -1));
+            if (trapIndicator != null)
+                trapIndicator.SetActive(_trapIndicatorCount > 0);
         }
 
         private void OnDisable()

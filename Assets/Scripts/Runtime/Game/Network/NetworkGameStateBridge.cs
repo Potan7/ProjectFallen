@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Runtime.Game.Board;
 using Runtime.Game.Card;
 using Runtime.Game.Serialization;
 using Runtime.Game.UI.GamePlay;
@@ -11,18 +12,21 @@ namespace Runtime.Game.Network
         private readonly LocalPlayerContext _localPlayerContext;
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly ICardDatabase _cardDatabase;
+        private readonly BoardGeneratorView _boardGeneratorView;
         private readonly List<HandCard> _decodedHand = new();
 
         public NetworkGameStateBridge(
             GameUIState gameUIState,
             LocalPlayerContext localPlayerContext,
             ClientPlayerHandStore playerHandStore,
-            ICardDatabase cardDatabase)
+            ICardDatabase cardDatabase,
+            BoardGeneratorView boardGeneratorView)
         {
             _gameUIState = gameUIState;
             _localPlayerContext = localPlayerContext;
             _playerHandStore = playerHandStore;
             _cardDatabase = cardDatabase;
+            _boardGeneratorView = boardGeneratorView;
         }
 
         public void ApplyCurrentTurnPlayer(int playerId)
@@ -73,6 +77,24 @@ namespace Runtime.Game.Network
 
             // 네트워크 해시는 수신 경계에서 바로 Namespace ID로 복원한다.
             _playerHandStore.UpdateHand(playerId, _decodedHand);
+        }
+
+        public void ApplyTrapIndicator(
+            int linePlayerId,
+            int tileIndex,
+            bool visible,
+            bool isSecret)
+        {
+            PlayerBoardInfo boardInfo = _boardGeneratorView.GetPlayerBoardInfo(linePlayerId);
+            if (boardInfo.IsEmpty || tileIndex < 0 || tileIndex >= boardInfo.TileSpan.Length)
+            {
+                UnityEngine.Debug.LogWarning(
+                    $"[NetworkGameStateBridge] Trap tile not found. PlayerId: {linePlayerId}, TileIndex: {tileIndex}.");
+                return;
+            }
+
+            // RPC 수신 범위에 맞는 공개 또는 비공개 함정 개수만 갱신합니다.
+            boardInfo.TileSpan[tileIndex].SetTrapIndicatorVisible(visible, isSecret);
         }
     }
 }

@@ -223,6 +223,8 @@ namespace ProjectFallen.Editor.Card.Import
                 report.AddError($"{location}: activationCount는 1 이상이어야 합니다.");
             if (!TryParseEnum(trap.consumePolicy, out TrapConsumePolicy _))
                 report.AddError($"{location}: consumePolicy가 잘못되었습니다.");
+            if (!TryParseEnum(trap.visibility, out TrapVisibility _))
+                report.AddError($"{location}: visibility가 잘못되었습니다.");
         }
 
         private static void ValidateEffectValues(

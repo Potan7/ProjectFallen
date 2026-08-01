@@ -52,6 +52,7 @@ namespace Runtime.Game.GameFlow
             int handCardInstanceId,
             CardUseSelection selection,
             int requiredClientCount,
+            INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
             if (!TryGetControlledTurnPlayer(
@@ -68,6 +69,7 @@ namespace Runtime.Game.GameFlow
                 handCardInstanceId,
                 selection,
                 requiredClientCount,
+                gameStateBroadcaster,
                 movementBroadcaster);
             if (!used)
             {

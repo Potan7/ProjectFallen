@@ -82,6 +82,9 @@ namespace Runtime.Game.GameFlow
 
                 await _trapTriggerResolver.ResolveMovementCheckpointsAsync(output);
 
+                for (int i = 0; i < output.ArmedTraps.Count; i++)
+                    gameStateBroadcaster.BroadcastTrapPlacement(output.ArmedTraps[i]);
+
                 for (int i = 0; i < output.Movements.Count; i++)
                 {
                     await _movementDispatcher.DispatchAsync(
@@ -89,6 +92,10 @@ namespace Runtime.Game.GameFlow
                         requiredClientCount,
                         movementBroadcaster);
                 }
+
+                // 모든 클라이언트의 이동 완료 응답 후 함정 표시를 갱신합니다.
+                for (int i = 0; i < output.ConsumedTraps.Count; i++)
+                    gameStateBroadcaster.BroadcastTrapRemoval(output.ConsumedTraps[i]);
 
                 await _turnFlowService.AdvanceToNextTurnAsync();
             }

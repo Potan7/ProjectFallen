@@ -10,6 +10,12 @@ namespace Runtime.Game.Card
         OnActivation,
     }
 
+    public enum TrapVisibility
+    {
+        OwnerOnly,
+        Public,
+    }
+
     [Serializable]
     public sealed class TrapDefinition
     {
@@ -23,6 +29,9 @@ namespace Runtime.Game.Card
         public List<CardEffect> activationEffects = new();
 
         public TrapConsumePolicy consumePolicy = TrapConsumePolicy.OnActivation;
+
+        // 비공개 함정이 기존 데이터나 누락된 설정 때문에 노출되지 않도록 안전한 값을 기본으로 둡니다.
+        public TrapVisibility visibility = TrapVisibility.OwnerOnly;
 
         [Min(1)]
         public int activationCount = 1;

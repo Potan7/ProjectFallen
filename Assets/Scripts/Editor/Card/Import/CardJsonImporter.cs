@@ -359,6 +359,10 @@ namespace ProjectFallen.Editor.Card.Import
                 trap.consumePolicy,
                 out TrapConsumePolicy consumePolicy);
             card.trapDefinition.consumePolicy = consumePolicy;
+            CardJsonValidator.TryParseEnum(
+                trap.visibility,
+                out TrapVisibility visibility);
+            card.trapDefinition.visibility = visibility;
             card.trapDefinition.activationCount = trap.activationCount;
             card.trapDefinition.priority = trap.priority;
             return card;

@@ -25,6 +25,7 @@ namespace Runtime.Game.Network
         private LocalPlayerContext _localPlayerContext;
         private ServerGameSessionService _sessionService;
         private ServerPlayerCommandService _playerCommandService;
+        private NetworkPlayerRegistry _playerRegistry;
 
         private IDisposable _currentPlayerIdDisposable;
 
@@ -37,7 +38,8 @@ namespace Runtime.Game.Network
             NetworkGameStateBridge stateBridge,
             LocalPlayerContext localPlayerContext,
             ServerGameSessionService sessionService,
-            ServerPlayerCommandService playerCommandService)
+            ServerPlayerCommandService playerCommandService,
+            NetworkPlayerRegistry playerRegistry)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
@@ -45,6 +47,7 @@ namespace Runtime.Game.Network
             _localPlayerContext = localPlayerContext;
             _sessionService = sessionService;
             _playerCommandService = playerCommandService;
+            _playerRegistry = playerRegistry;
 
             UnityEngine.Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -154,6 +157,7 @@ namespace Runtime.Game.Network
                     handCardInstanceId,
                     selection,
                     ServerManager.Clients.Count,
+                    this,
                     this)
                 .Forget();
         }
@@ -181,6 +185,45 @@ namespace Runtime.Game.Network
             _syncLastDiceRolled.Value = diceResult;
         }
 
+        [Server]
+        public void BroadcastTrapPlacement(ArmedTrapInstance trap)
+        {
+            if (trap == null || trap.Binding.Kind != TrapBindingKind.BoardTile)
+                return;
+
+            int linePlayerId = trap.Binding.PlayerId;
+            int tileIndex = trap.Binding.TileIndex;
+
+            // 서버가 가시성을 판정해 비공개 함정의 위치가 다른 클라이언트로 나가지 않게 한다.
+            if (trap.Definition.visibility == TrapVisibility.Public)
+            {
+                RpcSetVisibleTrapIndicator(linePlayerId, tileIndex, visible: true);
+                return;
+            }
+
+            if (TryGetTrapOwnerConnection(trap, out NetworkConnection owner))
+                TargetRpcSetSecretTrapIndicator(owner, linePlayerId, tileIndex, visible: true);
+        }
+
+        [Server]
+        public void BroadcastTrapRemoval(ArmedTrapInstance trap)
+        {
+            if (trap == null || trap.Binding.Kind != TrapBindingKind.BoardTile)
+                return;
+
+            int linePlayerId = trap.Binding.PlayerId;
+            int tileIndex = trap.Binding.TileIndex;
+
+            if (trap.Definition.visibility == TrapVisibility.Public)
+            {
+                RpcSetVisibleTrapIndicator(linePlayerId, tileIndex, visible: false);
+                return;
+            }
+
+            if (TryGetTrapOwnerConnection(trap, out NetworkConnection owner))
+                TargetRpcSetSecretTrapIndicator(owner, linePlayerId, tileIndex, visible: false);
+        }
+
         public void BroadcastMovementPresentation(PlayerMovementData data)
         {
             RpcPlayMovementPresentation(data);
@@ -200,6 +243,37 @@ namespace Runtime.Game.Network
                 return;
 
             _stateBridge.ApplyLastDiceResult(next);
+        }
+
+        [ObserversRpc]
+        public void RpcSetVisibleTrapIndicator(int linePlayerId, int tileIndex, bool visible)
+        {
+            _stateBridge.ApplyTrapIndicator(linePlayerId, tileIndex, visible, isSecret: false);
+        }
+
+        [TargetRpc]
+        public void TargetRpcSetSecretTrapIndicator(
+            NetworkConnection target,
+            int linePlayerId,
+            int tileIndex,
+            bool visible)
+        {
+            _stateBridge.ApplyTrapIndicator(linePlayerId, tileIndex, visible, isSecret: true);
+        }
+
+        private bool TryGetTrapOwnerConnection(
+            ArmedTrapInstance trap,
+            out NetworkConnection owner)
+        {
+            owner = null;
+            if (!_playerRegistry.TryGet(trap.OwnerPlayerId, out NetworkPlayer player) ||
+                !player.Owner.IsValid)
+            {
+                return false;
+            }
+
+            owner = player.Owner;
+            return true;
         }
 
     }

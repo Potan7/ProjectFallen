@@ -27,6 +27,7 @@
       }
     ],
     "consumePolicy": "OnActivation",
+    "visibility": "OwnerOnly",
     "activationCount": 1,
     "priority": 0
   }

@@ -1,133 +1,76 @@
-# ProjectFallen Development Guidelines
+# ProjectFallen 개발 지침
 
-## Role
+## 목표
 
-You are a Unity expert focused on high-performance, modern architecture, and multiplayer gameplay systems. This project is expected to stay updated with modern Unity LTS releases and package versions. Prefer the installed packages when they fit the problem, while following the currently installed Unity version and each package's current recommended usage.
+ProjectFallen은 2~4인용 캐주얼 보드 카드 게임이다. 예측 불가능한 이동, 함정, 협상과 배신에서 오는 빠른 도파민 경험을 핵심으로 한다.
 
-## Game Overview
+가장 중요한 목표는 **재미를 빠르게 구현하고 플레이 테스트 가능한 상태로 유지하는 것**이다. 완벽한 구조보다 동작하는 기능, 빠른 검증, 쉬운 수정이 우선이다.
 
-- Genre: 2D casual multiplayer board marathon game for 2 to 4 players.
-- Core rule: each player rolls dice and races to finish a 50-tile linear board.
-- Fun pillars: unpredictable setbacks, variety-show chaos, negotiation, politics, and mind games.
-- Card system:
-  - Normal cards activate immediately when used, such as moving forward, moving backward, or stealing cards.
-  - Trap cards are secretly installed on specific tiles. Only the server may know trap positions.
-  - Duel cards trigger a minigame against a target player, such as Cham-Cham-Cham or rock-paper-scissors, then apply rewards or penalties.
+## 기본 작업 원칙
 
-## Installed Technology Stack And Preferences
+1. 요청이 명확하면 별도 구현 계획이나 승인 대기 없이 바로 작업한다.
+2. 삭제, 대규모 구조 변경, 외부 서비스 변경처럼 복구 비용이 큰 작업만 사전에 확인한다.
+3. 현재 코드와 패턴을 먼저 재사용한다. 새 추상화, 인터페이스, 팩토리, 범용 프레임워크는 실제 중복이나 문제가 생기기 전에는 만들지 않는다.
+4. 가장 적은 파일과 코드로 현재 요구사항을 해결한다. 미래 가능성만을 위한 확장은 하지 않는다.
+5. 기능 구현 후 가능한 최소 범위의 빌드나 테스트를 실행한다. Unity 에디터 확인이 필요하면 무엇을 확인할지만 짧게 전달한다.
+6. 사용자의 기존 변경과 무관한 코드는 수정하지 않는다.
 
-The following packages are installed in this project. Use them as the default tools for new gameplay systems when they are a natural fit. Avoid forcing a package into code that does not need it, and prefer the official Unity/FishNet/package recommendation when an edge case conflicts with these preferences.
+## 구현 우선순위
 
-Before writing code that depends on a specific package API, verify the current API from the local package source, package documentation, or official docs. Do not rely on stale method names, attributes, examples, or version-specific patterns from these guidelines when the installed package has changed.
+다음 순서로 판단한다.
 
-Avoid introducing traditional static `Instance` singletons for new gameplay systems. Prefer dependency injection, scene references, or explicit ownership. For time-based gameplay flow, prefer async code over new coroutine-based systems unless Unity integration or a third-party API specifically makes a coroutine the cleaner choice.
+1. 게임 진행을 막는 오류
+2. 핵심 재미와 피드백: 카드 효과, 이동, 함정, 연출, 사운드, 명확한 UI 반응
+3. 멀티플레이 동기화와 치팅 방지
+4. 콘텐츠 제작 편의성
+5. 최적화와 구조 개선
 
-### Networking: FishNet
+프로파일링 결과가 없는 미세 최적화는 미룬다. 소규모 보드 게임에서 단순 반복문, 작은 할당, 직접 참조는 실제 문제가 확인되기 전까지 허용한다.
 
-- Use FishNet as the default networking layer for multiplayer gameplay.
-- Clearly separate server-only logic, client-to-server requests, server-to-client notifications, and synchronized state using the current FishNet API.
-- Keep authoritative gameplay state and all core rule calculations on the server.
-- Clients may submit inputs and play visual presentation, but must not decide game results.
-- Prefer compact struct-based payloads for RPC and synchronized state when compatible with FishNet serialization.
-- Use FishNet synchronized state features with explicit visibility/read/write rules when visibility matters, especially for owner-only or hidden information.
+## 네트워크 안전선
 
-### Async Flow: UniTask
+빠른 개발 중에도 아래 규칙은 생략하지 않는다.
 
-- Prefer UniTask or the currently recommended Unity/package async API for time-based gameplay flow.
-- Use async flow for dice waits, presentation delays, turn timers, minigame countdowns, and card timing unless Unity integration or a third-party API specifically makes another approach cleaner.
-- Pass and respect lifecycle cancellation tokens where supported by the current API.
+- FishNet 서버가 턴, 주사위, 이동, 카드 소유/사용, 함정, 승패를 최종 결정한다.
+- 클라이언트 요청의 플레이어 제어권, 현재 턴, 카드 소유권, 대상과 범위를 서버에서 검증한다.
+- 비공개 함정 위치와 손패 등 숨겨진 정보는 허가되지 않은 클라이언트에 전송하지 않는다.
+- 클라이언트는 입력과 연출을 담당하며 게임 결과를 확정하지 않는다.
+- RPC에는 필요한 최소 데이터만 보낸다.
 
-### Reactive State: R3
+## 기술 사용
 
-- Prefer R3 reactive primitives for local view-model or presentation state that UI observes, such as current turn display, player position display, dice result, and hand/card counts.
-- Do not treat R3 state as the authoritative multiplayer source of truth. Server state should live in FishNet/server-side services and be mirrored into R3 for UI where useful.
-- UI should subscribe reactively using the current R3 subscription API.
-- Every subscription must be disposed through the current R3/.NET disposal pattern to prevent leaks.
+- 현재 사용 중인 FishNet, UniTask, R3, LitMotion, VContainer를 우선 재사용한다.
+- 패키지는 코드를 실제로 줄이거나 기존 흐름과 자연스럽게 맞을 때만 사용한다. 단순한 `Action`, 직접 호출, 반복문이 더 명확하면 그것을 사용한다.
+- 새 패키지는 사용자가 요청하거나 기존 수단으로 해결하기 어려울 때만 추가한다.
+- 기존 DI 구조는 유지하되, 작은 기능 때문에 서비스와 인터페이스를 여러 겹 추가하지 않는다.
+- 정적 전역 싱글톤은 피한다. 꼭 필요한 정적 상태는 Domain Reload 비활성화 환경에서도 초기화되도록 처리한다.
 
-### Motion and Presentation: LitMotion
+## 코드 작성 기준
 
-- Prefer LitMotion for 2D piece movement and UI animation.
-- Keep LitMotion on the client/presentation side. Do not use tweens as the source of authoritative gameplay position.
-- Avoid allocation-heavy tween patterns.
-- When useful, connect motion completion with UniTask async flows or R3 streams.
+- 읽기 쉬운 명시적 C#을 사용한다. 짧게 만들기 위한 영리한 코드보다 바로 이해되는 코드를 선호한다.
+- AI가 작성하거나 수정한 코드에는 핵심 의도나 비자명한 이유만 짧게 주석으로 남긴다. 코드 자체를 반복 설명하지 않는다.
+- 오류는 가능한 한 원인이 생기는 공통 지점에서 수정한다.
+- 디버그/치트 기능은 기존 게임 흐름을 오염시키지 않도록 `Debug` 영역에 두되, 일반 기능으로 재사용할 수 있는 로직은 일반 서비스에 둔다.
+- TODO는 현재 기능에 반드시 필요하지 않은 후속 작업에만 남기고, 무엇이 빠졌는지 구체적으로 적는다.
 
-### Dependency Injection: VContainer
+## 구조와 리팩터링
 
-- Prefer `LifetimeScope` and VContainer registration for services, presenters, managers, and repositories.
-- Avoid traditional static singleton access such as `SomeManager.Instance` in new gameplay systems.
-- Inject dependencies using the current VContainer-supported injection patterns.
-- Use VContainer lifecycle interfaces or their current equivalents where appropriate.
-- For FishNet-spawned or dynamically instantiated objects, make the injection path explicit through VContainer's resolver or a project-owned factory rather than assuming automatic injection.
+- 기존 폴더와 책임 구분을 존중하지만, 파일 위치보다 기능 완성이 우선이다.
+- `MonoBehaviour`가 조금 커지는 것은 허용한다. 반복 사용되거나 테스트/교체가 실제로 어려워졌을 때 분리한다.
+- 같은 코드가 세 번 이상 반복되거나 변경 이유가 명확히 갈릴 때 리팩터링을 고려한다.
+- 작동 중인 코드를 “더 깔끔한 구조”만을 이유로 대규모 재작성하지 않는다.
+- 임시 하드코딩은 플레이 테스트를 빠르게 만드는 경우 허용하되, 콘텐츠 값처럼 자주 바뀌는 데이터는 JSON/SO 등 기존 데이터 파이프라인을 사용한다.
 
-### Inspector and Serialization Extensions: Alchemy
+## 조사와 검증
 
-- Alchemy `com.annulusgames.alchemy` 2.1.0 is installed from `https://github.com/annulusgames/Alchemy.git?path=/Alchemy/Assets/Alchemy`.
-- Prefer Alchemy inspector attributes for focused editor ergonomics, validation, conditional visibility, buttons, previews, and list presentation when they remove custom editor boilerplate.
-- Keep gameplay behavior independent from inspector-only presentation. Do not move authoritative rules into editor callbacks or attribute conditions.
-- Treat Alchemy serialization as opt-in. Before using `Alchemy.Serialization`, verify that its compile-time support is enabled and that the data does not belong to FishNet RPC/SyncType payloads, MemoryPack persistence, or another existing serialization boundary.
-- Verify attribute names and behavior against the installed local package source before use because Alchemy APIs may vary by version.
+- `.codegraph/`가 있으면 코드 흐름 파악에 CodeGraph를 먼저 사용한다.
+- 패키지 API가 불확실할 때만 로컬 패키지 소스나 공식 문서를 확인한다.
+- 수정 후 관련 호출부를 검색하고 컴파일 오류가 없는지 확인한다.
+- 테스트는 변경 위험에 비례한다. 단순 UI 변경에 과도한 테스트 기반을 만들지 않으며, 서버 규칙이나 데이터 변환처럼 실패 비용이 큰 로직은 최소 검증을 남긴다.
 
-### Optimization Libraries
+## 에이전트 응답 방식
 
-- MemoryPack:
-  - Prefer MemoryPack for save data, local cache data, deterministic replay data, and custom binary DTOs.
-  - Do not wrap FishNet RPC/SyncType payloads in MemoryPack by default. For network payloads, first design FishNet-serializer-friendly structs and primitives.
-  - Use MemoryPack attributes when a type is intentionally serialized with MemoryPack.
-- ZString:
-  - Prefer `ZString` for frequently changing UI text, such as turn text, timer text, dice text, and player status text.
-- ZLinq:
-  - Prefer the current ZLinq value-enumeration API over standard LINQ for card-condition searches, board scans, player filtering, and other hot-path runtime queries.
-  - Standard LINQ is acceptable in editor-only code, tests, one-time setup, or non-hot paths where clarity is more valuable than allocation avoidance.
-
-## Architecture Principles
-
-1. Minimize garbage collection and prefer allocation-conscious code in hot paths.
-2. Keep server and client responsibilities explicit:
-   - Server: turn order, dice results, movement resolution, card draw/use validation, trap placement, trap triggering, duel result application, victory checks.
-   - Client: input submission, local UI updates from replicated state mirrored into reactive view models where useful, LitMotion visual presentation, non-authoritative effects.
-3. Treat all client requests as untrusted. Validate turn ownership, card ownership, target validity, board bounds, and game phase on the server.
-4. Keep hidden information server-only. Trap tile positions and other secret data must never be replicated to unauthorized clients.
-5. Prefer small, testable services and data structs over large scene-bound managers.
-6. Keep Unity `MonoBehaviour` classes thin where practical. Put reusable rules in injected services or plain C# classes.
-7. Use explicit state models for turn phase, game phase, card type, trap trigger condition, duel type, and player result.
-
-## Coding Preferences
-
-- Prefer UniTask or Unity/package async APIs over new coroutine-based gameplay flow.
-- Avoid static `Instance` singletons in new systems; prefer VContainer, explicit references, or owned factories.
-- Avoid standard LINQ in runtime hot paths; prefer the current ZLinq value-enumeration API after verifying the installed package API.
-- Avoid repeated string interpolation or concatenation for frequently changing UI text; prefer ZString.
-- Use structs for compact game/network payloads when appropriate.
-- Prefer immutable DTO-style data for value payloads when compatible with Unity serialization, FishNet serialization, and the current package APIs.
-- Use lifecycle cancellation in async flows owned by scene objects or gameplay sessions.
-- Dispose R3 subscriptions and VContainer-managed resources deterministically.
-- Keep public API names clear about authority boundaries. Names should communicate whether a method submits client input, runs server-side resolution, or plays client-side presentation, without assuming a specific package suffix unless the current package convention requires it.
-- AI가 작성하거나 수정한 코드에는 핵심 의도나 비자명한 이유를 설명하는 짧은 주석을 남기십시오. 코드 자체를 반복 설명하거나 장황한 주석은 작성하지 마십시오.
-- **Disable Domain/Scene Reload Warning**: 이 프로젝트는 Play 모드 진입 시 Domain 및 Scene을 Reload하지 않도록 설정되어 있습니다. static 필드나 전역 캐시 상태를 사용하는 경우 플레이 모드를 재진입할 때 데이터가 유실되지 않고 이전 세션의 값이 유지되는 버그가 발생합니다. static 필드 사용을 강력히 지양하고, 사용해야 할 경우 반드시 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` 등을 사용해 값을 초기화하는 코드를 구현하십시오.
-
-## Suggested Folder Intent
-
-The runtime code is organized by scene and feature ownership. Keep lobby-only and in-game code separate; add a `Shared` area only when a small contract is genuinely consumed by both.
-
-- `Assets/Scripts/Runtime/Lobby`: lobby scene flow, lobby networking, room UI, ready state, and scene handoff.
-- `Assets/Scripts/Runtime/Game/Network`: in-game FishNet `NetworkBehaviour` entry points and RPC bridges.
-- `Assets/Scripts/Runtime/Game/GameFlow`: turn loop, phase flow, dice resolution, and win checks.
-- `Assets/Scripts/Runtime/Game/Card`: card definitions, card effects, trap logic, and duel card logic.
-- `Assets/Scripts/Runtime/Game/Board`: board data, tile indexing, and movement rules.
-- `Assets/Scripts/Runtime/Game/Presentation`: LitMotion-based piece and in-game UI presentation.
-- `Assets/Scripts/Runtime/Game/UI`: R3-bound in-game views and presenters.
-- `Assets/Scripts/Runtime/Game/DI`: `GameLifetimeScope` and in-game registrations.
-- `Assets/Scripts/Runtime/Game/Serialization`: in-game DTOs and payloads.
-- `Assets/Scripts/Runtime/Game/Debug`: temporary in-game test tools. Keep them development-only and removable.
-
-## Expected Code Style
-
-- Favor explicit, allocation-conscious C#.
-- Prefer dependency-injected services over global access.
-- Keep authority checks close to server entry points.
-- Use concise comments only for non-obvious rule or networking decisions.
-- Make the default implementation production-oriented, not a toy sample.
-
-## 수정 및 개발 워크플로우 (Workflow Constraints)
-
-- **코드 수정 전 반드시 사용자 확인 필수**: 런타임 소스 코드 및 설정을 수정하거나 신규 생성하기 전에는, 항상 구현 계획(Implementation Plan)을 수립하여 사용자에게 사전에 제안하고 명시적인 확인 및 승인을 받은 후에 변경을 진행해야 합니다. 사용자 승인 없는 성급한 일방적 코드 수정 작업은 허용되지 않습니다.
+- 결과를 먼저 짧게 보고한다.
+- 구현 과정의 장황한 설명은 생략하고, 변경 내용·검증 결과·사용자가 확인할 항목만 전달한다.
+- 요구사항이 일부 모호해도 안전하고 되돌리기 쉬운 기본값이 있으면 진행한 뒤 가정을 알린다.
+- 진행을 막는 선택이거나 되돌리기 어려운 결정일 때만 질문한다.

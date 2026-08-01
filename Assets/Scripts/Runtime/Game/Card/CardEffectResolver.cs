@@ -98,7 +98,6 @@ namespace Runtime.Game.Card
                 definition.triggerCondition == null ||
                 definition.activationEffects == null ||
                 definition.activationEffects.Count == 0 ||
-                definition.activationCount <= 0 ||
                 !ContainsArmTrapEffect(cardData))
             {
                 return false;

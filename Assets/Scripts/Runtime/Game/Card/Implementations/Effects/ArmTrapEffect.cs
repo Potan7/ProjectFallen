@@ -26,11 +26,14 @@ namespace Runtime.Game.Card
                     targetPlayerId,
                     context.SourceCard,
                     binding,
-                    out _))
+                    out ArmedTrapInstance trap))
             {
                 Debug.LogWarning($"[ArmTrapEffect] Failed to arm card {context.SourceCard.namespaceId}.");
+                return UniTask.CompletedTask;
             }
 
+            // 네트워크 알림은 규칙 실행이 끝난 뒤 서버 진입점에서 처리한다.
+            context.Output.AddArmedTrap(trap);
             return UniTask.CompletedTask;
         }
     }

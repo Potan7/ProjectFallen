@@ -48,6 +48,8 @@ namespace Runtime.Game.Card
                 }
 
                 _registry.ConsumeForActivation(trap);
+                if (trap.RemainingActivations <= 0)
+                    output.AddConsumedTrap(trap);
 
                 var selection = new CardUseSelection(payload.SubjectPlayerId);
                 var request = new CardRuleRequest(trap.OwnerPlayerId, selection, trap.SourceCard);
