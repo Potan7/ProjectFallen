@@ -15,6 +15,7 @@ namespace Runtime.Game.GameFlow
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly TurnFlowService _turnFlowService;
         private readonly TrapTriggerResolver _trapTriggerResolver;
+        private readonly VictoryService _victoryService;
         private bool _isResolvingRoll;
 
         public DiceTurnService(
@@ -23,7 +24,8 @@ namespace Runtime.Game.GameFlow
             IPlayerMovementService movementService,
             IMovementPresentationDispatcher movementDispatcher,
             TurnFlowService turnFlowService,
-            TrapTriggerResolver trapTriggerResolver)
+            TrapTriggerResolver trapTriggerResolver,
+            VictoryService victoryService)
         {
             _diceService = diceService;
             _gameFlowService = gameFlowService;
@@ -31,6 +33,7 @@ namespace Runtime.Game.GameFlow
             _movementDispatcher = movementDispatcher;
             _turnFlowService = turnFlowService;
             _trapTriggerResolver = trapTriggerResolver;
+            _victoryService = victoryService;
         }
 
         public async UniTask HandleRollDiceAsync(
@@ -82,6 +85,11 @@ namespace Runtime.Game.GameFlow
 
                 await _trapTriggerResolver.ResolveMovementCheckpointsAsync(output);
 
+                // 서버 승리 상태는 연출 전에 잠가 추가 명령을 차단합니다.
+                bool gameEnded = _victoryService.TryResolve(
+                    output,
+                    out int winnerPlayerId);
+
                 for (int i = 0; i < output.ArmedTraps.Count; i++)
                     gameStateBroadcaster.BroadcastTrapPlacement(output.ArmedTraps[i]);
 
@@ -96,6 +104,12 @@ namespace Runtime.Game.GameFlow
                 // 모든 클라이언트의 이동 완료 응답 후 함정 표시를 갱신합니다.
                 for (int i = 0; i < output.ConsumedTraps.Count; i++)
                     gameStateBroadcaster.BroadcastTrapRemoval(output.ConsumedTraps[i]);
+
+                if (gameEnded)
+                {
+                    gameStateBroadcaster.BroadcastVictory(winnerPlayerId);
+                    return;
+                }
 
                 await _turnFlowService.AdvanceToNextTurnAsync();
             }

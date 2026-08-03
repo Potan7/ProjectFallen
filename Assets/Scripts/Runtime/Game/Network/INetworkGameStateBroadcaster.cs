@@ -7,5 +7,6 @@ namespace Runtime.Game.Network
         void SetLastDiceResult(int diceResult);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);
+        void BroadcastVictory(int winnerPlayerId);
     }
 }

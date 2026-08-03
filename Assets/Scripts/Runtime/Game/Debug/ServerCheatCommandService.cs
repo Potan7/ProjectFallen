@@ -22,6 +22,7 @@ namespace Runtime.Game.Debugging
         private readonly IBoardService _boardService;
         private readonly IPlayerMovementService _playerMovementService;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
+        private readonly VictoryService _victoryService;
 
         public ServerCheatCommandService(
             IGameFlowService gameFlowService,
@@ -31,7 +32,8 @@ namespace Runtime.Game.Debugging
             ICardDatabase cardDatabase,
             IBoardService boardService,
             IPlayerMovementService playerMovementService,
-            IMovementPresentationDispatcher movementDispatcher)
+            IMovementPresentationDispatcher movementDispatcher,
+            VictoryService victoryService)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
@@ -41,6 +43,7 @@ namespace Runtime.Game.Debugging
             _boardService = boardService;
             _playerMovementService = playerMovementService;
             _movementDispatcher = movementDispatcher;
+            _victoryService = victoryService;
         }
 
         public UniTask HandleForcedRollAsync(
@@ -91,6 +94,7 @@ namespace Runtime.Game.Debugging
             int playerId,
             int destination,
             int requiredClientCount,
+            INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
             if (!TryGetControlledPlayer(caller, playerId, out _))
@@ -112,10 +116,20 @@ namespace Runtime.Game.Debugging
                 return false;
             }
 
+            var resolution = new GameplayResolutionOutput();
+            resolution.AddMovement(movement);
+
+            // 치트 이동도 일반 이동과 같은 서버 승리 판정을 거친다.
+            bool gameEnded = _victoryService.TryResolve(resolution, out int winnerPlayerId);
+
             await _movementDispatcher.DispatchAsync(
                 movement,
                 requiredClientCount,
                 movementBroadcaster);
+
+            if (gameEnded)
+                gameStateBroadcaster.BroadcastVictory(winnerPlayerId);
+
             return true;
         }
 

@@ -40,6 +40,11 @@ namespace Runtime.Game.Network
             _gameUIState.LastDiceResult.Value = diceResult;
         }
 
+        public void ApplyWinner(int winnerPlayerId)
+        {
+            _gameUIState.WinnerPlayerId.Value = winnerPlayerId;
+        }
+
         public void ApplyPlayerPosition(int playerId, int position)
         {
             if (_gameUIState.PlayerPositions.TryGetValue(

@@ -52,6 +52,13 @@ namespace Runtime.Game.UI.GamePlay
             diceResultText.SetText(ZString.Format("Dice: {0}", result));
         }
 
+        public void ShowWinner(int winnerPlayerId)
+        {
+            // 전용 결과 패널이 추가되기 전까지 기존 상태 영역을 최소 승리 UI로 사용합니다.
+            currentPlayerIdText.SetText(ZString.Format("Winner: {0}", winnerPlayerId));
+            rollDiceButton.interactable = false;
+        }
+
         public void SetPlayerId(int playerId)
         {
             _playerId = playerId;

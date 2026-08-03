@@ -19,6 +19,7 @@ namespace Runtime.Game.Card
         private readonly TrapTriggerResolver _trapTriggerResolver;
         private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
+        private readonly VictoryService _victoryService;
         private readonly GameUIState _uiState;
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly UICardTargetSelector _uiTargetSelector;
@@ -31,6 +32,7 @@ namespace Runtime.Game.Card
             TrapTriggerResolver trapTriggerResolver,
             NetworkPlayerRegistry playerRegistry,
             IMovementPresentationDispatcher movementDispatcher,
+            VictoryService victoryService,
             GameUIState uiState,
             ClientPlayerHandStore playerHandStore,
             UICardTargetSelector uiTargetSelector)
@@ -42,6 +44,7 @@ namespace Runtime.Game.Card
             _trapTriggerResolver = trapTriggerResolver;
             _playerRegistry = playerRegistry;
             _movementDispatcher = movementDispatcher;
+            _victoryService = victoryService;
             _uiState = uiState;
             _playerHandStore = playerHandStore;
             _uiTargetSelector = uiTargetSelector;
@@ -172,6 +175,11 @@ namespace Runtime.Game.Card
 
             await _trapTriggerResolver.ResolveMovementCheckpointsAsync(result.Output);
 
+            // 카드와 연쇄 함정까지 반영된 최종 서버 위치로 승리를 판정합니다.
+            bool gameEnded = _victoryService.TryResolve(
+                result.Output,
+                out int winnerPlayerId);
+
             for (int i = 0; i < result.Output.ArmedTraps.Count; i++)
                 gameStateBroadcaster.BroadcastTrapPlacement(result.Output.ArmedTraps[i]);
 
@@ -186,6 +194,9 @@ namespace Runtime.Game.Card
             // 말이 함정 칸에 도착한 연출이 끝난 뒤 인디케이터를 제거합니다.
             for (int i = 0; i < result.Output.ConsumedTraps.Count; i++)
                 gameStateBroadcaster.BroadcastTrapRemoval(result.Output.ConsumedTraps[i]);
+
+            if (gameEnded)
+                gameStateBroadcaster.BroadcastVictory(winnerPlayerId);
 
             return true;
         }

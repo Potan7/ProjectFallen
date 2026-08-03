@@ -68,6 +68,7 @@ namespace Runtime.DI
             builder.Register<NetworkPlayerRegistry>(Lifetime.Singleton);
             builder.Register<MovementPresentationCoordinator>(Lifetime.Singleton);
             builder.Register<DiceTurnService>(Lifetime.Singleton);
+            builder.Register<VictoryService>(Lifetime.Singleton);
             builder.Register<TurnFlowService>(Lifetime.Singleton);
             builder.Register<TurnStartService>(Lifetime.Singleton);
             builder.Register<NetworkGameStateBridge>(Lifetime.Singleton);

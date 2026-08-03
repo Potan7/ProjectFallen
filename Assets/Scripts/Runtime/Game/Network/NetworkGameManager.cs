@@ -186,6 +186,12 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public void BroadcastVictory(int winnerPlayerId)
+        {
+            RpcShowVictory(winnerPlayerId);
+        }
+
+        [Server]
         public void BroadcastTrapPlacement(ArmedTrapInstance trap)
         {
             if (trap == null || trap.Binding.Kind != TrapBindingKind.BoardTile)
@@ -243,6 +249,12 @@ namespace Runtime.Game.Network
                 return;
 
             _stateBridge.ApplyLastDiceResult(next);
+        }
+
+        [ObserversRpc]
+        public void RpcShowVictory(int winnerPlayerId)
+        {
+            _stateBridge.ApplyWinner(winnerPlayerId);
         }
 
         [ObserversRpc]

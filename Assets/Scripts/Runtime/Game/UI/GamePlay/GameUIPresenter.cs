@@ -71,6 +71,16 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (result, p) => p._view.UpdateDiceResultText(result))
                 .AddTo(ref _disposableBag);
 
+            _state.WinnerPlayerId
+                .Where(winnerPlayerId => winnerPlayerId >= 0)
+                .Subscribe(this, (winnerPlayerId, presenter) =>
+                {
+                    presenter._diceRolled = true;
+                    presenter._presenterCts?.Cancel();
+                    presenter._view.ShowWinner(winnerPlayerId);
+                })
+                .AddTo(ref _disposableBag);
+
             _localPlayerContext.ActivePlayerId
                 .Where(playerId => playerId >= 0)
                 .Subscribe(this, (playerId, presenter) =>
@@ -85,7 +95,9 @@ namespace Runtime.Game.UI.GamePlay
             // View의 이벤트를 감지하여 서버(Model)에 신호 전달
             _view.OnRollDiceClicked
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
-                .Where(this, (_, presenter) => !presenter._diceRolled)
+                .Where(this, (_, presenter) =>
+                    !presenter._diceRolled &&
+                    presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (_, p) =>
                 {
                     p._networkGameManager.RequestRollDiceFromLocalPlayer();
@@ -95,7 +107,9 @@ namespace Runtime.Game.UI.GamePlay
 
             _view.OnCardClicked
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
-                .Where(this, (_, presenter) => !presenter._diceRolled)
+                .Where(this, (_, presenter) =>
+                    !presenter._diceRolled &&
+                    presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (id, presenter) => presenter.HandleCardClicked(id))
                 .AddTo(ref _disposableBag);
             
