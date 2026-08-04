@@ -16,6 +16,7 @@ namespace Runtime.Game.UI.GamePlay
     public class GameUIPresenter : IAsyncStartable, IDisposable
     {
         private readonly GameUIView _view;
+        private readonly GameResultView _resultView;
         private readonly GameUIState _state;
         private readonly NetworkGameManager _networkGameManager;
         private readonly ICardDatabase _cardDatabase;
@@ -34,7 +35,8 @@ namespace Runtime.Game.UI.GamePlay
         private CancellationTokenSource _presenterCts;
 
         public GameUIPresenter(
-            GameUIView view, 
+            GameUIView view,
+            GameResultView resultView,
             GameUIState state, 
             NetworkGameManager networkGameManager, 
             ICardDatabase cardDatabase,
@@ -43,6 +45,7 @@ namespace Runtime.Game.UI.GamePlay
             ClientPlayerHandStore playerHandStore)
         {
             _view = view;
+            _resultView = resultView;
             _state = state;
             _networkGameManager = networkGameManager;
             _cardDatabase = cardDatabase;
@@ -71,13 +74,36 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (result, p) => p._view.UpdateDiceResultText(result))
                 .AddTo(ref _disposableBag);
 
+            _state.OnCardUseAnnounced
+                .Subscribe(this, (announcement, presenter) =>
+                {
+                    if (presenter._cardDatabase.TryGetCardData(
+                            announcement.NamespaceId,
+                            out CardData card))
+                    {
+                        presenter._view.ShowCardUseAnnouncement(
+                            announcement.CardPlayId,
+                            announcement.PlayerId,
+                            card.cardName);
+                    }
+                })
+                .AddTo(ref _disposableBag);
+
+            _state.OnCardUseResolved
+                .Subscribe(this, (cardPlayId, presenter) =>
+                    presenter._view.HideCardUseAnnouncement(cardPlayId))
+                .AddTo(ref _disposableBag);
+
             _state.WinnerPlayerId
                 .Where(winnerPlayerId => winnerPlayerId >= 0)
                 .Subscribe(this, (winnerPlayerId, presenter) =>
                 {
                     presenter._diceRolled = true;
                     presenter._presenterCts?.Cancel();
-                    presenter._view.ShowWinner(winnerPlayerId);
+                    presenter._view.DisableGameInput();
+                    presenter._resultView.Show(
+                        winnerPlayerId == presenter._localPlayerContext.CurrentPlayerId,
+                        presenter._networkGameManager.IsLocalHost);
                 })
                 .AddTo(ref _disposableBag);
 
@@ -111,6 +137,18 @@ namespace Runtime.Game.UI.GamePlay
                     !presenter._diceRolled &&
                     presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (id, presenter) => presenter.HandleCardClicked(id))
+                .AddTo(ref _disposableBag);
+
+            _resultView.OnReturnToLobbyClicked
+                .ThrottleFirst(TimeSpan.FromSeconds(1))
+                .Subscribe(this, (_, presenter) =>
+                    presenter._networkGameManager.RequestReturnToLobby())
+                .AddTo(ref _disposableBag);
+
+            _resultView.OnLeaveRoomClicked
+                .ThrottleFirst(TimeSpan.FromSeconds(1))
+                .Subscribe(this, (_, presenter) =>
+                    presenter._networkGameManager.LeaveRoom())
                 .AddTo(ref _disposableBag);
             
         }

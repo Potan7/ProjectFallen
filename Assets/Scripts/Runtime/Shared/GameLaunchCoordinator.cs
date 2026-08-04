@@ -28,6 +28,7 @@ namespace Runtime.Shared
         private bool _isEventSubscribed = false;
         
         private string _targetSceneName;
+        private string _lobbySceneName;
         private Scene _gameScene;
         
         public GameLaunchState LaunchState { get; private set; } = GameLaunchState.Lobby;
@@ -164,6 +165,8 @@ namespace Runtime.Shared
                 _isEventSubscribed = true;
             }
 
+            // 연결을 유지한 채 게임 종료 후 돌아올 현재 로비 씬을 기억합니다.
+            _lobbySceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             _targetSceneName = sceneName;
             LaunchState = GameLaunchState.LoadingScene;
             var loadData = new SceneLoadData(_targetSceneName)
@@ -172,6 +175,28 @@ namespace Runtime.Shared
             };
             
             InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
+        }
+
+        public bool TryReturnToLobby()
+        {
+            if (!InstanceFinder.IsServerStarted ||
+                LaunchState != GameLaunchState.Running ||
+                string.IsNullOrWhiteSpace(_lobbySceneName))
+            {
+                return false;
+            }
+
+            // 먼저 상태를 바꿔 중복 버튼 요청이 씬 로드를 다시 시작하지 못하게 합니다.
+            LaunchState = GameLaunchState.Lobby;
+            _targetSceneName = null;
+            _gameScene = default;
+
+            var loadData = new SceneLoadData(_lobbySceneName)
+            {
+                ReplaceScenes = ReplaceOption.All
+            };
+            InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
+            return true;
         }
 
         private void OnRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)

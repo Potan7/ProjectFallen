@@ -3,6 +3,7 @@ using Runtime.Game.Board;
 using Runtime.Game.Card;
 using Runtime.Game.Serialization;
 using Runtime.Game.UI.GamePlay;
+using Runtime.Shared;
 
 namespace Runtime.Game.Network
 {
@@ -13,6 +14,7 @@ namespace Runtime.Game.Network
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly ICardDatabase _cardDatabase;
         private readonly BoardGeneratorView _boardGeneratorView;
+        private readonly NetworkSession _networkSession;
         private readonly List<HandCard> _decodedHand = new();
 
         public NetworkGameStateBridge(
@@ -20,13 +22,15 @@ namespace Runtime.Game.Network
             LocalPlayerContext localPlayerContext,
             ClientPlayerHandStore playerHandStore,
             ICardDatabase cardDatabase,
-            BoardGeneratorView boardGeneratorView)
+            BoardGeneratorView boardGeneratorView,
+            NetworkSession networkSession)
         {
             _gameUIState = gameUIState;
             _localPlayerContext = localPlayerContext;
             _playerHandStore = playerHandStore;
             _cardDatabase = cardDatabase;
             _boardGeneratorView = boardGeneratorView;
+            _networkSession = networkSession;
         }
 
         public void ApplyCurrentTurnPlayer(int playerId)
@@ -43,6 +47,69 @@ namespace Runtime.Game.Network
         public void ApplyWinner(int winnerPlayerId)
         {
             _gameUIState.WinnerPlayerId.Value = winnerPlayerId;
+        }
+
+        public bool ApplyCardUseStarted(
+            int cardPlayId,
+            int sourcePlayerId,
+            ulong networkCardId,
+            bool waitsForCounter,
+            int localClientId)
+        {
+            if (!_cardDatabase.TryGetNamespaceId(networkCardId, out string namespaceId))
+            {
+                UnityEngine.Debug.LogError(
+                    $"[NetworkGameStateBridge] Unknown announced card ID: {networkCardId:X16}.");
+                return false;
+            }
+
+            _gameUIState.OnCardUseAnnounced.OnNext(
+                new CardUseAnnouncement(
+                    cardPlayId,
+                    sourcePlayerId,
+                    namespaceId,
+                    waitsForCounter));
+
+            return waitsForCounter &&
+                   HasCounterCard(localClientId, sourcePlayerId);
+        }
+
+        public void ApplyCardUseResolved(int cardPlayId)
+        {
+            _gameUIState.OnCardUseResolved.OnNext(cardPlayId);
+        }
+
+        private bool HasCounterCard(int localClientId, int sourcePlayerId)
+        {
+            PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
+            if (playerInfos == null)
+                return false;
+
+            for (int playerIndex = 0; playerIndex < playerInfos.Length; playerIndex++)
+            {
+                PlayerInfo playerInfo = playerInfos[playerIndex];
+                if (playerInfo.ControllerClientId != localClientId ||
+                    playerInfo.PlayerId == sourcePlayerId ||
+                    !_playerHandStore.TryGetHand(
+                        playerInfo.PlayerId,
+                        out IReadOnlyList<HandCard> hand))
+                {
+                    continue;
+                }
+
+                for (int cardIndex = 0; cardIndex < hand.Count; cardIndex++)
+                {
+                    if (_cardDatabase.TryGetCardData(
+                            hand[cardIndex].NamespaceId,
+                            out CardData card) &&
+                        card.cardType == CardType.Counter)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         public void ApplyPlayerPosition(int playerId, int position)

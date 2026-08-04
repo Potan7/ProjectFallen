@@ -36,6 +36,9 @@ namespace Runtime.Game.GameFlow
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
+            if (_cardFlowService.IsCardUsePending)
+                return UniTask.CompletedTask;
+
             if (!TryGetControlledTurnPlayer(caller, playerId, out _))
                 return UniTask.CompletedTask;
 
@@ -76,6 +79,18 @@ namespace Runtime.Game.GameFlow
                 UnityEngine.Debug.LogWarning(
                     $"[ServerPlayerCommandService] Failed to use card. PlayerId: {player.PlayerId}, HandCardInstanceId: {handCardInstanceId}");
             }
+        }
+
+        public void HandleNoCardResponse(
+            NetworkConnection caller,
+            int cardPlayId)
+        {
+            if (caller == null || !caller.IsValid)
+                return;
+
+            _cardFlowService.ServerRegisterNoResponse(
+                cardPlayId,
+                caller.ClientId);
         }
 
         private bool TryGetControlledTurnPlayer(

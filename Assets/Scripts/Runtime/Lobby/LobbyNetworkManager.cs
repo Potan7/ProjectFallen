@@ -55,12 +55,9 @@ namespace Runtime.Lobby
             _lobbyScene = gameObject.scene;
             InstanceFinder.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             
-            // 서버가 시작하자마자 플레이어가 있다 -> 호스트인 자신임
-            if (InstanceFinder.ServerManager.Clients.Count > 0)
-            {
-                NetworkConnection localConn = InstanceFinder.ServerManager.Clients.First().Value;
-                ServerAddPlayer(localConn);
-            }
+            // 게임에서 돌아온 경우에도 이미 연결된 전원을 새 로비 명단에 복원합니다.
+            foreach (NetworkConnection connection in InstanceFinder.ServerManager.Clients.Values)
+                ServerAddPlayer(connection);
         }
 
         public override void OnStartClient()

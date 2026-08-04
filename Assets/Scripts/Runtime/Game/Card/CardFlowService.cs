@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Board;
@@ -12,6 +14,8 @@ namespace Runtime.Game.Card
 {
     public class CardFlowService
     {
+        private static readonly TimeSpan MinimumResponseTime = TimeSpan.FromSeconds(1);
+
         private readonly IGameFlowService _gameFlowService;
         private readonly ICardDatabase _cardDatabase;
         private readonly ICardEffectResolver _cardEffectResolver;
@@ -23,6 +27,15 @@ namespace Runtime.Game.Card
         private readonly GameUIState _uiState;
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly UICardTargetSelector _uiTargetSelector;
+
+        private readonly HashSet<int> _noResponseClientIds = new();
+        private UniTaskCompletionSource<bool> _allResponsesTcs;
+        private int _nextCardPlayId = 1;
+        private int _pendingCardPlayId;
+        private int _expectedResponseCount;
+        private bool _pendingWaitsForCounter;
+
+        public bool IsCardUsePending => _pendingCardPlayId > 0;
 
         public CardFlowService(
             IGameFlowService gameFlowService,
@@ -134,7 +147,7 @@ namespace Runtime.Game.Card
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
-            if (player == null)
+            if (player == null || IsCardUsePending)
                 return false;
 
             if (_gameFlowService.CurrentTurnPlayerId.CurrentValue != player.PlayerId)
@@ -152,53 +165,186 @@ namespace Runtime.Game.Card
             if (!_cardEffectResolver.CanPlayCard(player.PlayerId, selection, card))
                 return false;
 
-            if (!player.ServerTryRemoveCardByInstanceId(
-                    handCardInstanceId,
-                    out string removedNamespaceId))
-                return false;
-
-            if (!string.Equals(
-                    removedNamespaceId,
+            if (!_cardDatabase.TryGetNetworkCardId(
                     handCard.NamespaceId,
-                    System.StringComparison.Ordinal))
+                    out ulong networkCardId))
             {
                 return false;
             }
 
-            CardResolutionResult result = await _cardEffectResolver.PlayCardAsync(
-                player.PlayerId,
-                selection,
-                card);
+            int cardPlayId = _nextCardPlayId++;
+            if (_nextCardPlayId <= 0)
+                _nextCardPlayId = 1;
 
-            if (!result.Succeeded)
-                return false;
+            bool waitsForCounter = !card.skipCounterResponse;
+            BeginPendingCardUse(
+                cardPlayId,
+                waitsForCounter ? requiredClientCount : 0,
+                waitsForCounter);
+            if (waitsForCounter)
+                RegisterServerKnownNoResponses(player.PlayerId);
 
-            await _trapTriggerResolver.ResolveMovementCheckpointsAsync(result.Output);
-
-            // 카드와 연쇄 함정까지 반영된 최종 서버 위치로 승리를 판정합니다.
-            bool gameEnded = _victoryService.TryResolve(
-                result.Output,
-                out int winnerPlayerId);
-
-            for (int i = 0; i < result.Output.ArmedTraps.Count; i++)
-                gameStateBroadcaster.BroadcastTrapPlacement(result.Output.ArmedTraps[i]);
-
-            for (int i = 0; i < result.Output.Movements.Count; i++)
+            bool announcementClosed = false;
+            try
             {
-                await _movementDispatcher.DispatchAsync(
-                    result.Output.Movements[i],
-                    requiredClientCount,
-                    movementBroadcaster);
+                gameStateBroadcaster.BroadcastCardUseStarted(
+                    cardPlayId,
+                    player.PlayerId,
+                    networkCardId,
+                    waitsForCounter);
+
+                await WaitForCardResponsesAsync();
+
+                // 모든 대응이 끝난 뒤 기존 카드 효과 실행 흐름을 그대로 시작합니다.
+                gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
+                announcementClosed = true;
+
+                if (!player.ServerTryRemoveCardByInstanceId(
+                        handCardInstanceId,
+                        out string removedNamespaceId))
+                {
+                    return false;
+                }
+
+                if (!string.Equals(
+                        removedNamespaceId,
+                        handCard.NamespaceId,
+                        StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                CardResolutionResult result = await _cardEffectResolver.PlayCardAsync(
+                    player.PlayerId,
+                    selection,
+                    card);
+
+                if (!result.Succeeded)
+                    return false;
+
+                await _trapTriggerResolver.ResolveMovementCheckpointsAsync(result.Output);
+
+                // 카드와 연쇄 함정까지 반영된 최종 서버 위치로 승리를 판정합니다.
+                bool gameEnded = _victoryService.TryResolve(
+                    result.Output,
+                    out int winnerPlayerId);
+
+                for (int i = 0; i < result.Output.ArmedTraps.Count; i++)
+                    gameStateBroadcaster.BroadcastTrapPlacement(result.Output.ArmedTraps[i]);
+
+                for (int i = 0; i < result.Output.Movements.Count; i++)
+                {
+                    await _movementDispatcher.DispatchAsync(
+                        result.Output.Movements[i],
+                        requiredClientCount,
+                        movementBroadcaster);
+                }
+
+                // 말이 함정 칸에 도착한 연출이 끝난 뒤 인디케이터를 제거합니다.
+                for (int i = 0; i < result.Output.ConsumedTraps.Count; i++)
+                    gameStateBroadcaster.BroadcastTrapRemoval(result.Output.ConsumedTraps[i]);
+
+                if (gameEnded)
+                    gameStateBroadcaster.BroadcastVictory(winnerPlayerId);
+
+                return true;
+            }
+            finally
+            {
+                if (!announcementClosed)
+                    gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
+
+                EndPendingCardUse();
+            }
+        }
+
+        public void ServerRegisterNoResponse(int cardPlayId, int clientId)
+        {
+            if (!_pendingWaitsForCounter ||
+                cardPlayId != _pendingCardPlayId ||
+                !_noResponseClientIds.Add(clientId))
+            {
+                return;
             }
 
-            // 말이 함정 칸에 도착한 연출이 끝난 뒤 인디케이터를 제거합니다.
-            for (int i = 0; i < result.Output.ConsumedTraps.Count; i++)
-                gameStateBroadcaster.BroadcastTrapRemoval(result.Output.ConsumedTraps[i]);
+            if (_noResponseClientIds.Count >= _expectedResponseCount)
+                _allResponsesTcs?.TrySetResult(true);
+        }
 
-            if (gameEnded)
-                gameStateBroadcaster.BroadcastVictory(winnerPlayerId);
+        private void BeginPendingCardUse(
+            int cardPlayId,
+            int expectedResponseCount,
+            bool waitsForCounter)
+        {
+            _pendingCardPlayId = cardPlayId;
+            _expectedResponseCount = Math.Max(0, expectedResponseCount);
+            _pendingWaitsForCounter = waitsForCounter;
+            _noResponseClientIds.Clear();
+            _allResponsesTcs = waitsForCounter
+                ? new UniTaskCompletionSource<bool>()
+                : null;
 
-            return true;
+            if (waitsForCounter && _expectedResponseCount == 0)
+                _allResponsesTcs.TrySetResult(true);
+        }
+
+        private async UniTask WaitForCardResponsesAsync()
+        {
+            // 대응이 즉시 끝나도 모든 클라이언트가 카드를 볼 최소 시간을 보장합니다.
+            UniTask minimumDelay = UniTask.Delay(MinimumResponseTime);
+            if (_pendingWaitsForCounter)
+                await _allResponsesTcs.Task;
+
+            await minimumDelay;
+        }
+
+        private void RegisterServerKnownNoResponses(int sourcePlayerId)
+        {
+            var allClientIds = new HashSet<int>();
+            var clientsWithCounter = new HashSet<int>();
+            IReadOnlyList<CardData> counterCards =
+                _cardDatabase.GetCardAllCardsByType(CardType.Counter);
+
+            List<int> playerIds = _playerRegistry.GetSortedPlayerIds();
+            for (int playerIndex = 0; playerIndex < playerIds.Count; playerIndex++)
+            {
+                int playerId = playerIds[playerIndex];
+                if (!_playerRegistry.TryGet(playerId, out NetworkPlayer player) ||
+                    !player.Owner.IsValid)
+                {
+                    continue;
+                }
+
+                int clientId = player.Owner.ClientId;
+                allClientIds.Add(clientId);
+                if (playerId == sourcePlayerId || counterCards == null)
+                    continue;
+
+                for (int cardIndex = 0; cardIndex < counterCards.Count; cardIndex++)
+                {
+                    if (player.ServerHasCard(counterCards[cardIndex].namespaceId))
+                    {
+                        clientsWithCounter.Add(clientId);
+                        break;
+                    }
+                }
+            }
+
+            // 손패 판정은 서버에서도 수행해 클라이언트 누락이나 변조가 진행을 막지 않게 합니다.
+            foreach (int clientId in allClientIds)
+            {
+                if (!clientsWithCounter.Contains(clientId))
+                    ServerRegisterNoResponse(_pendingCardPlayId, clientId);
+            }
+        }
+
+        private void EndPendingCardUse()
+        {
+            _pendingCardPlayId = 0;
+            _expectedResponseCount = 0;
+            _pendingWaitsForCounter = false;
+            _noResponseClientIds.Clear();
+            _allResponsesTcs = null;
         }
 
         private bool IsSelectionValid(int ownerPlayerId, in CardUseSelection selection, CardData card)

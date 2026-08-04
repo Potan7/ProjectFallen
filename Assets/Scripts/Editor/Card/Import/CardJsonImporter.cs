@@ -319,6 +319,7 @@ namespace ProjectFallen.Editor.Card.Import
                 cardName = source.name,
                 cardDescription = source.description,
                 cardType = cardType,
+                skipCounterResponse = source.skipCounterResponse,
                 cardImage = string.IsNullOrWhiteSpace(source.imageAssetPath)
                     ? null
                     : AssetDatabase.LoadAssetAtPath<Sprite>(source.imageAssetPath),

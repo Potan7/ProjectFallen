@@ -1,14 +1,18 @@
 using System;
 using Cysharp.Threading.Tasks;
+using Eflatun.SceneReference;
+using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using FishNet.Transporting;
 using R3;
 using Runtime.Game.Card;
 using Runtime.Game.GameFlow;
 using Runtime.Game.Presentation;
 using Runtime.Game.Serialization;
 using Runtime.Game.UI.GamePlay;
+using Runtime.Shared;
 using UnityEngine;
 using VContainer;
 
@@ -19,6 +23,8 @@ namespace Runtime.Game.Network
         private readonly SyncVar<int> _syncCurrentPlayerId = new(-1);
         private readonly SyncVar<int> _syncLastDiceRolled = new(0);
 
+        [SerializeField] private SceneReference mainMenuScene;
+
         private IGameFlowService _gameFlowService;
         private MovementPresentationCoordinator _movementPresentationCoordinator;
         private NetworkGameStateBridge _stateBridge;
@@ -26,10 +32,12 @@ namespace Runtime.Game.Network
         private ServerGameSessionService _sessionService;
         private ServerPlayerCommandService _playerCommandService;
         private NetworkPlayerRegistry _playerRegistry;
+        private GameLaunchCoordinator _gameLaunchCoordinator;
 
         private IDisposable _currentPlayerIdDisposable;
 
         public NetworkGameStateBridge StateBridge => _stateBridge;
+        public bool IsLocalHost => IsServerInitialized && IsClientInitialized;
 
         [Inject]
         public void Construct(
@@ -39,7 +47,8 @@ namespace Runtime.Game.Network
             LocalPlayerContext localPlayerContext,
             ServerGameSessionService sessionService,
             ServerPlayerCommandService playerCommandService,
-            NetworkPlayerRegistry playerRegistry)
+            NetworkPlayerRegistry playerRegistry,
+            GameLaunchCoordinator gameLaunchCoordinator)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
@@ -48,6 +57,7 @@ namespace Runtime.Game.Network
             _sessionService = sessionService;
             _playerCommandService = playerCommandService;
             _playerRegistry = playerRegistry;
+            _gameLaunchCoordinator = gameLaunchCoordinator;
 
             UnityEngine.Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -56,6 +66,13 @@ namespace Runtime.Game.Network
         {
             _syncCurrentPlayerId.OnChange += OnCurrentPlayerChanged;
             _syncLastDiceRolled.OnChange += OnLastDiceRolledChanged;
+            InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
+        }
+
+        private void OnDestroy()
+        {
+            if (InstanceFinder.ClientManager != null)
+                InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
         }
 
         public override void OnStartServer()
@@ -108,6 +125,27 @@ namespace Runtime.Game.Network
             CmdRequestRollDice(localPlayerId);
         }
 
+        public void RequestReturnToLobby()
+        {
+            if (IsLocalHost)
+                CmdRequestReturnToLobby();
+        }
+
+        public void LeaveRoom()
+        {
+            if (IsServerInitialized)
+            {
+                // FishNet이 종료 메시지를 전원에게 전송한 뒤 서버를 닫습니다.
+                ServerManager.StopConnection(true);
+            }
+            else if (IsClientInitialized)
+            {
+                ClientManager.StopConnection();
+            }
+
+            LoadMainMenuScene();
+        }
+
         public void RequestUseCardFromLocalPlayer(int cardInstanceId, CardUseSelection selection)
         {
             if (!IsClientInitialized)
@@ -133,6 +171,30 @@ namespace Runtime.Game.Network
                     this,
                     this)
                 .Forget();
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestReturnToLobby(NetworkConnection caller = null)
+        {
+            // 로컬 호스트만 연결을 유지한 전체 로비 복귀를 결정할 수 있습니다.
+            if (_gameFlowService.IsGameOver && caller is { IsLocalClient: true })
+                _gameLaunchCoordinator.TryReturnToLobby();
+        }
+
+        private void OnClientConnectionState(ClientConnectionStateArgs args)
+        {
+            // 방장이 방을 닫은 경우 남은 클라이언트도 게임 씬에 머물지 않습니다.
+            if (args.ConnectionState == LocalConnectionState.Stopped)
+                LoadMainMenuScene();
+        }
+
+        private void LoadMainMenuScene()
+        {
+            if (mainMenuScene != null &&
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != mainMenuScene.Name)
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(mainMenuScene.Name);
+            }
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -162,6 +224,14 @@ namespace Runtime.Game.Network
                 .Forget();
         }
 
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdNoCardResponse(
+            int cardPlayId,
+            NetworkConnection caller = null)
+        {
+            _playerCommandService.HandleNoCardResponse(caller, cardPlayId);
+        }
+
         [ObserversRpc]
         public void RpcPlayMovementPresentation(PlayerMovementData data)
         {
@@ -183,6 +253,26 @@ namespace Runtime.Game.Network
         public void SetLastDiceResult(int diceResult)
         {
             _syncLastDiceRolled.Value = diceResult;
+        }
+
+        [Server]
+        public void BroadcastCardUseStarted(
+            int cardPlayId,
+            int playerId,
+            ulong networkCardId,
+            bool waitsForCounter)
+        {
+            RpcCardUseStarted(
+                cardPlayId,
+                playerId,
+                networkCardId,
+                waitsForCounter);
+        }
+
+        [Server]
+        public void BroadcastCardUseResolved(int cardPlayId)
+        {
+            RpcCardUseResolved(cardPlayId);
         }
 
         [Server]
@@ -255,6 +345,31 @@ namespace Runtime.Game.Network
         public void RpcShowVictory(int winnerPlayerId)
         {
             _stateBridge.ApplyWinner(winnerPlayerId);
+        }
+
+        [ObserversRpc]
+        private void RpcCardUseStarted(
+            int cardPlayId,
+            int playerId,
+            ulong networkCardId,
+            bool waitsForCounter)
+        {
+            bool hasCounterCard = _stateBridge.ApplyCardUseStarted(
+                cardPlayId,
+                playerId,
+                networkCardId,
+                waitsForCounter,
+                ClientManager.Connection.ClientId);
+
+            // 대응 가능한 카드가 없는 클라이언트는 별도 입력 없이 즉시 패스합니다.
+            if (waitsForCounter && !hasCounterCard)
+                CmdNoCardResponse(cardPlayId);
+        }
+
+        [ObserversRpc]
+        private void RpcCardUseResolved(int cardPlayId)
+        {
+            _stateBridge.ApplyCardUseResolved(cardPlayId);
         }
 
         [ObserversRpc]

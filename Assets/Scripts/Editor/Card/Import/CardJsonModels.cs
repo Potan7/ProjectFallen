@@ -20,6 +20,7 @@ namespace ProjectFallen.Editor.Card.Import
         public string description;
         public string type;
         public string imageAssetPath;
+        public bool skipCounterResponse;
         public List<CardRuleJson> conditions = new();
         public CardRuleJson target;
         public List<CardRuleJson> effects = new();

@@ -26,6 +26,7 @@ namespace Runtime.Game.Card
         
         [Header("Card Settings")]
         public CardType cardType;
+        public bool skipCounterResponse;
         
         [Header("Use Rule")]
         [SerializeReference]

@@ -33,6 +33,7 @@ namespace Runtime.DI
         
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
+        [SerializeField] private GameResultView gameResultView;
         [SerializeField] private UICardTargetSelector uiCardTargetSelector;
         [SerializeField] private PlayerProfileContainerView playerProfileContainerView;
         
@@ -93,6 +94,7 @@ namespace Runtime.DI
             // 모노 등록 (인터페이스 주입 지원 및 자기 자신 구체 타입도 함께 지원하도록 AsImplementedInterfaces & AsSelf 적용)
             builder.RegisterComponent(networkGameManager).AsImplementedInterfaces().AsSelf();
             builder.RegisterComponent(gameUIView);
+            builder.RegisterComponent(gameResultView);
             builder.RegisterComponent(uiCardTargetSelector);
             builder.RegisterComponent(playerProfileContainerView);
             
