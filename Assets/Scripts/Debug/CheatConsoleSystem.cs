@@ -78,10 +78,10 @@ namespace Debugging
 
         private void RegisterCommands()
         {
-            _cheatCommands["rolldice"] = RollDiceCheat;
-            _cheatCommands["startlocal"] = StartLocalCheat;
-            _cheatCommands["give_card"] = GiveCardCheat;
-            _cheatCommands["switch_player"] = SwitchPlayerCheat;
+            _cheatCommands["roll"] = RollDiceCheat;
+            _cheatCommands["local"] = StartLocalCheat;
+            _cheatCommands["give"] = GiveCardCheat;
+            _cheatCommands["player"] = SwitchPlayerCheat;
             _cheatCommands["move"] = MovePlayerCheat;
             _cheatCommands["list"] = ListPlayersCheat;
             _cheatCommands["help"] = HelpCheat;

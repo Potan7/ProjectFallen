@@ -9,7 +9,12 @@ namespace Runtime.Game.Network
             int cardPlayId,
             int playerId,
             ulong networkCardId,
-            bool waitsForCounter);
+            bool waitsForCounter,
+            CardUseSelection selection);
+        void BroadcastCounterCardUsed(
+            int cardPlayId,
+            int playerId,
+            ulong networkCardId);
         void BroadcastCardUseResolved(int cardPlayId);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);

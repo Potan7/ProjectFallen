@@ -158,6 +158,22 @@ namespace Runtime.Game.Network
             CmdRequestUseCard(localPlayerId, cardInstanceId, selection);
         }
 
+        public void RequestUseCounterFromLocalPlayer(int cardInstanceId, int cardPlayId)
+        {
+            if (!IsClientInitialized)
+                return;
+
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            if (localPlayerId >= 0)
+                CmdRequestUseCounter(localPlayerId, cardInstanceId, cardPlayId);
+        }
+
+        public void RequestNoCardResponseFromLocalPlayer(int cardPlayId)
+        {
+            if (IsClientInitialized && cardPlayId > 0)
+                CmdNoCardResponse(cardPlayId);
+        }
+
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestRollDice(
             int playerId,
@@ -232,6 +248,21 @@ namespace Runtime.Game.Network
             _playerCommandService.HandleNoCardResponse(caller, cardPlayId);
         }
 
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestUseCounter(
+            int playerId,
+            int handCardInstanceId,
+            int cardPlayId,
+            NetworkConnection caller = null)
+        {
+            _playerCommandService.HandleUseCounterCard(
+                caller,
+                playerId,
+                handCardInstanceId,
+                cardPlayId,
+                this);
+        }
+
         [ObserversRpc]
         public void RpcPlayMovementPresentation(PlayerMovementData data)
         {
@@ -260,13 +291,24 @@ namespace Runtime.Game.Network
             int cardPlayId,
             int playerId,
             ulong networkCardId,
-            bool waitsForCounter)
+            bool waitsForCounter,
+            CardUseSelection selection)
         {
             RpcCardUseStarted(
                 cardPlayId,
                 playerId,
                 networkCardId,
-                waitsForCounter);
+                waitsForCounter,
+                selection);
+        }
+
+        [Server]
+        public void BroadcastCounterCardUsed(
+            int cardPlayId,
+            int playerId,
+            ulong networkCardId)
+        {
+            RpcCounterCardUsed(cardPlayId, playerId, networkCardId);
         }
 
         [Server]
@@ -352,13 +394,15 @@ namespace Runtime.Game.Network
             int cardPlayId,
             int playerId,
             ulong networkCardId,
-            bool waitsForCounter)
+            bool waitsForCounter,
+            CardUseSelection selection)
         {
             bool hasCounterCard = _stateBridge.ApplyCardUseStarted(
                 cardPlayId,
                 playerId,
                 networkCardId,
                 waitsForCounter,
+                selection,
                 ClientManager.Connection.ClientId);
 
             // 대응 가능한 카드가 없는 클라이언트는 별도 입력 없이 즉시 패스합니다.
@@ -370,6 +414,15 @@ namespace Runtime.Game.Network
         private void RpcCardUseResolved(int cardPlayId)
         {
             _stateBridge.ApplyCardUseResolved(cardPlayId);
+        }
+
+        [ObserversRpc]
+        private void RpcCounterCardUsed(
+            int cardPlayId,
+            int playerId,
+            ulong networkCardId)
+        {
+            _stateBridge.ApplyCounterCardUsed(cardPlayId, playerId, networkCardId);
         }
 
         [ObserversRpc]

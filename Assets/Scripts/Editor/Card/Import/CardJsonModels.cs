@@ -24,6 +24,8 @@ namespace ProjectFallen.Editor.Card.Import
         public List<CardRuleJson> conditions = new();
         public CardRuleJson target;
         public List<CardRuleJson> effects = new();
+        public List<CardRuleJson> responseConditions = new();
+        public List<CardRuleJson> responseEffects = new();
         public TrapJson trap;
     }
 

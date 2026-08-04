@@ -17,8 +17,8 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private TextMeshProUGUI playerIdText;
         [SerializeField] private TextMeshProUGUI currentPlayerIdText;
         [SerializeField] private TextMeshProUGUI diceResultText;
-        [SerializeField] private TextMeshProUGUI cardUseAnnouncementText;
         [SerializeField] private Button rollDiceButton;
+        [SerializeField] private CardUseWindowView cardUseWindow;
 
         [Header("Card")]
         [SerializeField] private UICardView cardViewPrefab;
@@ -34,13 +34,11 @@ namespace Runtime.Game.UI.GamePlay
         public Observable<int> OnCardClicked => _onCardClickedSubject.AsObservable();
         
         private int _playerId;
-        private int _shownCardPlayId;
+        public CardUseWindowView CardUseWindow => cardUseWindow;
         
         private void Awake()
         {
             _cachedCardClickHandler = OnClickCard;
-            if (cardUseAnnouncementText != null)
-                cardUseAnnouncementText.gameObject.SetActive(false);
         }
 
         public void UpdateCurrentPlayer(int playerId)
@@ -59,32 +57,6 @@ namespace Runtime.Game.UI.GamePlay
         public void DisableGameInput()
         {
             rollDiceButton.interactable = false;
-        }
-
-        public void ShowCardUseAnnouncement(
-            int cardPlayId,
-            int playerId,
-            string cardName)
-        {
-            _shownCardPlayId = cardPlayId;
-            if (cardUseAnnouncementText != null)
-            {
-                cardUseAnnouncementText.SetText(
-                    ZString.Format("Player {0}: {1}", playerId, cardName));
-                cardUseAnnouncementText.gameObject.SetActive(true);
-            }
-
-            Debug.Log($"[CardUse] Player {playerId} used {cardName}.");
-        }
-
-        public void HideCardUseAnnouncement(int cardPlayId)
-        {
-            if (cardPlayId != _shownCardPlayId)
-                return;
-
-            if (cardUseAnnouncementText != null)
-                cardUseAnnouncementText.gameObject.SetActive(false);
-            _shownCardPlayId = 0;
         }
 
         public void SetPlayerId(int playerId)

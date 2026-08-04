@@ -325,6 +325,8 @@ namespace ProjectFallen.Editor.Card.Import
                     : AssetDatabase.LoadAssetAtPath<Sprite>(source.imageAssetPath),
                 useConditions = new List<CardCondition>(),
                 useEffects = new List<CardEffect>(),
+                responseConditions = new List<CardResponseCondition>(),
+                responseEffects = new List<CardResponseEffect>(),
                 trapDefinition = new TrapDefinition(),
             };
 
@@ -340,6 +342,19 @@ namespace ProjectFallen.Editor.Card.Import
             card.targetSelector = CardJsonRuleFactory.CreateTarget(source.target);
             for (int i = 0; i < source.effects.Count; i++)
                 card.useEffects.Add(CardJsonRuleFactory.CreateEffect(source.effects[i]));
+
+            for (int i = 0; i < source.responseConditions.Count; i++)
+            {
+                card.responseConditions.Add(
+                    CardJsonRuleFactory.CreateResponseCondition(
+                        source.responseConditions[i]));
+            }
+
+            for (int i = 0; i < source.responseEffects.Count; i++)
+            {
+                card.responseEffects.Add(
+                    CardJsonRuleFactory.CreateResponseEffect(source.responseEffects[i]));
+            }
 
             if (cardType != CardType.Trap)
                 return card;

@@ -92,6 +92,20 @@ namespace ProjectFallen.Editor.Card
                 DrawManagedReference(card.FindPropertyRelative("targetSelector"), typeof(CardTargetSelector), "Target Selector");
                 DrawManagedReferenceList(card.FindPropertyRelative("useEffects"), typeof(CardEffect), "Effects");
 
+                if ((CardType)card.FindPropertyRelative("cardType").enumValueIndex == CardType.Counter)
+                {
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Response Rule", EditorStyles.boldLabel);
+                    DrawManagedReferenceList(
+                        card.FindPropertyRelative("responseConditions"),
+                        typeof(CardResponseCondition),
+                        "Response Conditions");
+                    DrawManagedReferenceList(
+                        card.FindPropertyRelative("responseEffects"),
+                        typeof(CardResponseEffect),
+                        "Response Effects");
+                }
+
                 if ((CardType)card.FindPropertyRelative("cardType").enumValueIndex == CardType.Trap)
                 {
                     DrawTrapRule(card.FindPropertyRelative("trapDefinition"));

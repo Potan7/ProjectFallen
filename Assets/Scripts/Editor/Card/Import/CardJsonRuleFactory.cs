@@ -39,6 +39,24 @@ namespace ProjectFallen.Editor.Card.Import
             };
         }
 
+        public static CardResponseCondition CreateResponseCondition(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "anycard" => new AnyCardResponseCondition(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
+        public static CardResponseEffect CreateResponseEffect(CardRuleJson json)
+        {
+            return json.kind.ToLowerInvariant() switch
+            {
+                "cancelcard" => new CancelCardResponseEffect(),
+                _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
+            };
+        }
+
         public static TrapBindingDefinition CreateBinding(CardRuleJson json)
         {
             return json.kind.ToLowerInvariant() switch

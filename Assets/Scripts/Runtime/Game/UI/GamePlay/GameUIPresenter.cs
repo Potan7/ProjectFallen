@@ -29,6 +29,7 @@ namespace Runtime.Game.UI.GamePlay
         private readonly Dictionary<int, HandCard> _currentCardsByInstanceId = new();
 
         private bool _diceRolled;
+        private bool _localResponseSubmitted;
         
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
@@ -77,21 +78,33 @@ namespace Runtime.Game.UI.GamePlay
             _state.OnCardUseAnnounced
                 .Subscribe(this, (announcement, presenter) =>
                 {
+                    if (announcement.WaitsForCounter)
+                        presenter._localResponseSubmitted = false;
+
                     if (presenter._cardDatabase.TryGetCardData(
                             announcement.NamespaceId,
                             out CardData card))
                     {
-                        presenter._view.ShowCardUseAnnouncement(
+                        presenter._view.CardUseWindow.Show(
                             announcement.CardPlayId,
                             announcement.PlayerId,
-                            card.cardName);
+                            card.cardName,
+                            announcement.CanLocalRespond);
                     }
                 })
                 .AddTo(ref _disposableBag);
 
             _state.OnCardUseResolved
                 .Subscribe(this, (cardPlayId, presenter) =>
-                    presenter._view.HideCardUseAnnouncement(cardPlayId))
+                {
+                    presenter._localResponseSubmitted = false;
+                    presenter._view.CardUseWindow.Hide(cardPlayId);
+                })
+                .AddTo(ref _disposableBag);
+
+            _view.CardUseWindow.OnNoResponseClicked
+                .ThrottleFirst(TimeSpan.FromMilliseconds(300))
+                .Subscribe(this, (_, presenter) => presenter.HandleNoCardResponse())
                 .AddTo(ref _disposableBag);
 
             _state.WinnerPlayerId
@@ -164,12 +177,46 @@ namespace Runtime.Game.UI.GamePlay
         private void HandleCardClicked(int cardInstanceId)
         {
             int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            if (_state.PendingCardUse is { } pending)
+            {
+                if (!_localResponseSubmitted &&
+                    _cardFlowService.ClientCanUseCounter(
+                        cardInstanceId,
+                        localPlayerId,
+                        pending))
+                {
+                    _localResponseSubmitted = true;
+                    _networkGameManager.RequestUseCounterFromLocalPlayer(
+                        cardInstanceId,
+                        pending.CardPlayId);
+                }
+
+                // 대응 창이 열려 있는 동안 일반 카드는 사용할 수 없습니다.
+                return;
+            }
+
             if (localPlayerId != _state.CurrentTurnPlayerId.CurrentValue)
             {
                 return;
             }
 
             HandleCardClickedAsync(cardInstanceId, localPlayerId, _presenterCts.Token).Forget();
+        }
+
+        private void HandleNoCardResponse()
+        {
+            if (_state.PendingCardUse is not { } pending ||
+                !pending.CanLocalRespond ||
+                _localResponseSubmitted)
+            {
+                return;
+            }
+
+            // 같은 클라이언트에서 중복 패스 요청을 보내지 않도록 즉시 버튼을 잠급니다.
+            _localResponseSubmitted = true;
+            _view.CardUseWindow.MarkNoResponse();
+            _networkGameManager.RequestNoCardResponseFromLocalPlayer(
+                pending.CardPlayId);
         }
 
         private async UniTaskVoid HandleCardClickedAsync(int cardInstanceId, int localPlayerId, CancellationToken cancellationToken)

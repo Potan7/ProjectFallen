@@ -34,6 +34,11 @@ namespace Runtime.Game.Card
         private int _pendingCardPlayId;
         private int _expectedResponseCount;
         private bool _pendingWaitsForCounter;
+        private int _pendingSourcePlayerId = -1;
+        private CardData _pendingSourceCard;
+        private CardUseSelection _pendingSourceSelection;
+        private CardResponseResolution _pendingResponseResolution;
+        private bool _pendingCounterAccepted;
 
         public bool IsCardUsePending => _pendingCardPlayId > 0;
 
@@ -180,7 +185,10 @@ namespace Runtime.Game.Card
             BeginPendingCardUse(
                 cardPlayId,
                 waitsForCounter ? requiredClientCount : 0,
-                waitsForCounter);
+                waitsForCounter,
+                player.PlayerId,
+                card,
+                selection);
             if (waitsForCounter)
                 RegisterServerKnownNoResponses(player.PlayerId);
 
@@ -191,7 +199,8 @@ namespace Runtime.Game.Card
                     cardPlayId,
                     player.PlayerId,
                     networkCardId,
-                    waitsForCounter);
+                    waitsForCounter,
+                    selection);
 
                 await WaitForCardResponsesAsync();
 
@@ -213,6 +222,9 @@ namespace Runtime.Game.Card
                 {
                     return false;
                 }
+
+                if (_pendingResponseResolution.IsCancelled)
+                    return true;
 
                 CardResolutionResult result = await _cardEffectResolver.PlayCardAsync(
                     player.PlayerId,
@@ -258,6 +270,36 @@ namespace Runtime.Game.Card
             }
         }
 
+        public bool ClientCanUseCounter(
+            int handCardInstanceId,
+            int responderPlayerId,
+            in CardUseAnnouncement announcement)
+        {
+            if (!_playerHandStore.TryGetHand(responderPlayerId, out var hand))
+                return false;
+
+            for (int i = 0; i < hand.Count; i++)
+            {
+                HandCard handCard = hand[i];
+                if (handCard.InstanceId != handCardInstanceId ||
+                    !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard) ||
+                    !_cardDatabase.TryGetCardData(announcement.NamespaceId, out CardData sourceCard))
+                {
+                    continue;
+                }
+
+                return CardResponseRules.CanRespond(
+                    counterCard,
+                    new CardResponseContext(
+                        responderPlayerId,
+                        announcement.PlayerId,
+                        sourceCard,
+                        announcement.Selection));
+            }
+
+            return false;
+        }
+
         public void ServerRegisterNoResponse(int cardPlayId, int clientId)
         {
             if (!_pendingWaitsForCounter ||
@@ -271,14 +313,77 @@ namespace Runtime.Game.Card
                 _allResponsesTcs?.TrySetResult(true);
         }
 
+        public bool ServerTryUseCounterCard(
+            NetworkPlayer responder,
+            int handCardInstanceId,
+            int cardPlayId,
+            INetworkGameStateBroadcaster gameStateBroadcaster)
+        {
+            if (responder == null ||
+                !_pendingWaitsForCounter ||
+                _pendingCounterAccepted ||
+                cardPlayId != _pendingCardPlayId ||
+                responder.PlayerId == _pendingSourcePlayerId ||
+                !responder.Owner.IsValid ||
+                _noResponseClientIds.Contains(responder.Owner.ClientId) ||
+                !responder.ServerTryGetHandCard(handCardInstanceId, out HandCard handCard) ||
+                !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard))
+            {
+                return false;
+            }
+
+            var context = new CardResponseContext(
+                responder.PlayerId,
+                _pendingSourcePlayerId,
+                _pendingSourceCard,
+                _pendingSourceSelection);
+            if (!CardResponseRules.CanRespond(counterCard, context) ||
+                !_cardDatabase.TryGetNetworkCardId(
+                    handCard.NamespaceId,
+                    out ulong networkCardId))
+            {
+                return false;
+            }
+
+            // 동시에 여러 요청이 와도 첫 유효 대응만 원본 카드에 적용합니다.
+            _pendingCounterAccepted = true;
+            if (!responder.ServerTryRemoveCardByInstanceId(
+                    handCardInstanceId,
+                    out string removedNamespaceId) ||
+                !string.Equals(
+                    removedNamespaceId,
+                    handCard.NamespaceId,
+                    StringComparison.Ordinal))
+            {
+                _pendingCounterAccepted = false;
+                return false;
+            }
+
+            CardResponseRules.Apply(counterCard, context, _pendingResponseResolution);
+            gameStateBroadcaster.BroadcastCounterCardUsed(
+                cardPlayId,
+                responder.PlayerId,
+                networkCardId);
+            _allResponsesTcs?.TrySetResult(true);
+            return true;
+        }
+
         private void BeginPendingCardUse(
             int cardPlayId,
             int expectedResponseCount,
-            bool waitsForCounter)
+            bool waitsForCounter,
+            int sourcePlayerId,
+            CardData sourceCard,
+            CardUseSelection sourceSelection)
         {
             _pendingCardPlayId = cardPlayId;
             _expectedResponseCount = Math.Max(0, expectedResponseCount);
             _pendingWaitsForCounter = waitsForCounter;
+            _pendingSourcePlayerId = sourcePlayerId;
+            _pendingSourceCard = sourceCard;
+            _pendingSourceSelection = sourceSelection;
+            _pendingResponseResolution = new CardResponseResolution();
+            _pendingCounterAccepted = false;
             _noResponseClientIds.Clear();
             _allResponsesTcs = waitsForCounter
                 ? new UniTaskCompletionSource<bool>()
@@ -322,7 +427,15 @@ namespace Runtime.Game.Card
 
                 for (int cardIndex = 0; cardIndex < counterCards.Count; cardIndex++)
                 {
-                    if (player.ServerHasCard(counterCards[cardIndex].namespaceId))
+                    CardData counterCard = counterCards[cardIndex];
+                    if (player.ServerHasCard(counterCard.namespaceId) &&
+                        CardResponseRules.CanRespond(
+                            counterCard,
+                            new CardResponseContext(
+                                playerId,
+                                _pendingSourcePlayerId,
+                                _pendingSourceCard,
+                                _pendingSourceSelection)))
                     {
                         clientsWithCounter.Add(clientId);
                         break;
@@ -343,6 +456,11 @@ namespace Runtime.Game.Card
             _pendingCardPlayId = 0;
             _expectedResponseCount = 0;
             _pendingWaitsForCounter = false;
+            _pendingSourcePlayerId = -1;
+            _pendingSourceCard = null;
+            _pendingSourceSelection = default;
+            _pendingResponseResolution = null;
+            _pendingCounterAccepted = false;
             _noResponseClientIds.Clear();
             _allResponsesTcs = null;
         }

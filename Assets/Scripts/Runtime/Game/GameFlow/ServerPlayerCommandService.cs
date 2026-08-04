@@ -93,6 +93,29 @@ namespace Runtime.Game.GameFlow
                 caller.ClientId);
         }
 
+        public void HandleUseCounterCard(
+            NetworkConnection caller,
+            int playerId,
+            int handCardInstanceId,
+            int cardPlayId,
+            INetworkGameStateBroadcaster gameStateBroadcaster)
+        {
+            // 대응 카드는 현재 턴이 아니라 실제 Connection의 제어권만 검사합니다.
+            if (!TryGetControlledPlayer(caller, playerId, out NetworkPlayer player))
+                return;
+
+            if (!_cardFlowService.ServerTryUseCounterCard(
+                    player,
+                    handCardInstanceId,
+                    cardPlayId,
+                    gameStateBroadcaster))
+            {
+                UnityEngine.Debug.LogWarning(
+                    $"[ServerPlayerCommandService] Counter card rejected. " +
+                    $"PlayerId: {playerId}, CardPlayId: {cardPlayId}");
+            }
+        }
+
         private bool TryGetControlledTurnPlayer(
             NetworkConnection caller,
             int playerId,

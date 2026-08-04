@@ -54,6 +54,7 @@ namespace Runtime.Game.Network
             int sourcePlayerId,
             ulong networkCardId,
             bool waitsForCounter,
+            CardUseSelection selection,
             int localClientId)
         {
             if (!_cardDatabase.TryGetNamespaceId(networkCardId, out string namespaceId))
@@ -63,23 +64,65 @@ namespace Runtime.Game.Network
                 return false;
             }
 
-            _gameUIState.OnCardUseAnnounced.OnNext(
-                new CardUseAnnouncement(
-                    cardPlayId,
-                    sourcePlayerId,
-                    namespaceId,
-                    waitsForCounter));
+            if (!_cardDatabase.TryGetCardData(namespaceId, out CardData sourceCard))
+                return false;
 
-            return waitsForCounter &&
-                   HasCounterCard(localClientId, sourcePlayerId);
+            bool canLocalRespond = waitsForCounter &&
+                                   TrySelectCounterPlayer(
+                                       localClientId,
+                                       sourcePlayerId,
+                                       sourceCard,
+                                       selection);
+            var announcement = new CardUseAnnouncement(
+                cardPlayId,
+                sourcePlayerId,
+                namespaceId,
+                waitsForCounter,
+                selection,
+                canLocalRespond);
+            _gameUIState.PendingCardUse = waitsForCounter ? announcement : null;
+            _gameUIState.OnCardUseAnnounced.OnNext(announcement);
+
+            return canLocalRespond;
         }
 
         public void ApplyCardUseResolved(int cardPlayId)
         {
+            if (_gameUIState.PendingCardUse is { } pending &&
+                pending.CardPlayId == cardPlayId)
+            {
+                _gameUIState.PendingCardUse = null;
+                // 핫시트에서 잠시 대응 플레이어로 바뀐 화면을 현재 턴 플레이어로 복구합니다.
+                _localPlayerContext.ApplyCurrentTurn(
+                    _gameUIState.CurrentTurnPlayerId.CurrentValue);
+            }
+
             _gameUIState.OnCardUseResolved.OnNext(cardPlayId);
         }
 
-        private bool HasCounterCard(int localClientId, int sourcePlayerId)
+        public void ApplyCounterCardUsed(
+            int cardPlayId,
+            int playerId,
+            ulong networkCardId)
+        {
+            if (!_cardDatabase.TryGetNamespaceId(networkCardId, out string namespaceId))
+                return;
+
+            _gameUIState.OnCardUseAnnounced.OnNext(
+                new CardUseAnnouncement(
+                    cardPlayId,
+                    playerId,
+                    namespaceId,
+                    waitsForCounter: false,
+                    default,
+                    canLocalRespond: false));
+        }
+
+        private bool TrySelectCounterPlayer(
+            int localClientId,
+            int sourcePlayerId,
+            CardData sourceCard,
+            CardUseSelection selection)
         {
             PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
             if (playerInfos == null)
@@ -102,8 +145,15 @@ namespace Runtime.Game.Network
                     if (_cardDatabase.TryGetCardData(
                             hand[cardIndex].NamespaceId,
                             out CardData card) &&
-                        card.cardType == CardType.Counter)
+                        CardResponseRules.CanRespond(
+                            card,
+                            new CardResponseContext(
+                                playerInfo.PlayerId,
+                                sourcePlayerId,
+                                sourceCard,
+                                selection)))
                     {
+                        _localPlayerContext.TrySelectControlledPlayer(playerInfo.PlayerId);
                         return true;
                     }
                 }

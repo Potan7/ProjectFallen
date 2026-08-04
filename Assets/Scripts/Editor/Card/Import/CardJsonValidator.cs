@@ -23,6 +23,10 @@ namespace ProjectFallen.Editor.Card.Import
             {
                 "move", "drawCard", "armTrap", "overrideDiceResult",
             };
+        private static readonly HashSet<string> ResponseConditionKinds =
+            new(StringComparer.OrdinalIgnoreCase) { "anyCard" };
+        private static readonly HashSet<string> ResponseEffectKinds =
+            new(StringComparer.OrdinalIgnoreCase) { "cancelCard" };
         private static readonly HashSet<string> BindingKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -180,9 +184,35 @@ namespace ProjectFallen.Editor.Card.Import
             ValidateRule(card.target, TargetKinds, "target", location, report);
             ValidateRules(card.conditions, ConditionKinds, "conditions", location, report);
             ValidateRules(card.effects, EffectKinds, "effects", location, report);
+            ValidateRules(
+                card.responseConditions,
+                ResponseConditionKinds,
+                "responseConditions",
+                location,
+                report);
+            ValidateRules(
+                card.responseEffects,
+                ResponseEffectKinds,
+                "responseEffects",
+                location,
+                report);
             ValidateEffectValues(card.effects, location, report);
-            if (card.effects == null || card.effects.Count == 0)
+            if (cardType != CardType.Counter &&
+                (card.effects == null || card.effects.Count == 0))
                 report.AddError($"{location}: effects가 하나 이상 필요합니다.");
+
+            if (cardType == CardType.Counter)
+            {
+                if (card.responseConditions == null || card.responseConditions.Count == 0)
+                    report.AddError($"{location}: Counter 카드에는 responseConditions가 필요합니다.");
+                if (card.responseEffects == null || card.responseEffects.Count == 0)
+                    report.AddError($"{location}: Counter 카드에는 responseEffects가 필요합니다.");
+            }
+            else if ((card.responseConditions?.Count ?? 0) > 0 ||
+                     (card.responseEffects?.Count ?? 0) > 0)
+            {
+                report.AddError($"{location}: 대응 규칙은 Counter 카드에서만 사용합니다.");
+            }
 
             if (cardType == CardType.Trap)
             {
