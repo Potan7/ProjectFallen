@@ -8,26 +8,44 @@ namespace Runtime.Game.UI.GamePlay
     public readonly struct CardUseAnnouncement
     {
         public readonly int CardPlayId;
+        public readonly int EntryId;
         public readonly int PlayerId;
         public readonly string NamespaceId;
         public readonly bool WaitsForCounter;
         public readonly CardUseSelection Selection;
         public readonly bool CanLocalRespond;
+        public readonly int RootEntryId;
+        public readonly int RootPlayerId;
+        public readonly string RootNamespaceId;
+        public readonly CardUseSelection RootSelection;
+        public readonly float ResponseTimeoutSeconds;
 
         public CardUseAnnouncement(
             int cardPlayId,
+            int entryId,
             int playerId,
             string namespaceId,
             bool waitsForCounter,
             CardUseSelection selection,
-            bool canLocalRespond)
+            bool canLocalRespond,
+            int rootEntryId,
+            int rootPlayerId,
+            string rootNamespaceId,
+            CardUseSelection rootSelection,
+            float responseTimeoutSeconds)
         {
             CardPlayId = cardPlayId;
+            EntryId = entryId;
             PlayerId = playerId;
             NamespaceId = namespaceId;
             WaitsForCounter = waitsForCounter;
             Selection = selection;
             CanLocalRespond = canLocalRespond;
+            RootEntryId = rootEntryId;
+            RootPlayerId = rootPlayerId;
+            RootNamespaceId = rootNamespaceId;
+            RootSelection = rootSelection;
+            ResponseTimeoutSeconds = responseTimeoutSeconds;
         }
     }
 

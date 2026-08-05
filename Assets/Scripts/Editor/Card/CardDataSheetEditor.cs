@@ -96,6 +96,8 @@ namespace ProjectFallen.Editor.Card
                 {
                     EditorGUILayout.Space();
                     EditorGUILayout.LabelField("Response Rule", EditorStyles.boldLabel);
+                    EditorGUILayout.PropertyField(
+                        card.FindPropertyRelative("responseTarget"));
                     DrawManagedReferenceList(
                         card.FindPropertyRelative("responseConditions"),
                         typeof(CardResponseCondition),

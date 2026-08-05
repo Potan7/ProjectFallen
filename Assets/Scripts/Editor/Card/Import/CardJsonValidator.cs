@@ -24,9 +24,12 @@ namespace ProjectFallen.Editor.Card.Import
                 "move", "drawCard", "armTrap", "overrideDiceResult",
             };
         private static readonly HashSet<string> ResponseConditionKinds =
-            new(StringComparer.OrdinalIgnoreCase) { "anyCard" };
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "anyCard", "rootCardTargetsResponder",
+            };
         private static readonly HashSet<string> ResponseEffectKinds =
-            new(StringComparer.OrdinalIgnoreCase) { "cancelCard" };
+            new(StringComparer.OrdinalIgnoreCase) { "cancelCard", "redirectCard" };
         private static readonly HashSet<string> BindingKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -203,6 +206,8 @@ namespace ProjectFallen.Editor.Card.Import
 
             if (cardType == CardType.Counter)
             {
+                if (!TryParseEnum(card.responseTarget, out CardResponseTarget _))
+                    report.AddError($"{location}: responseTarget이 잘못되었습니다.");
                 if (card.responseConditions == null || card.responseConditions.Count == 0)
                     report.AddError($"{location}: Counter 카드에는 responseConditions가 필요합니다.");
                 if (card.responseEffects == null || card.responseEffects.Count == 0)

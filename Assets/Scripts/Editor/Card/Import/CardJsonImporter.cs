@@ -325,6 +325,7 @@ namespace ProjectFallen.Editor.Card.Import
                     : AssetDatabase.LoadAssetAtPath<Sprite>(source.imageAssetPath),
                 useConditions = new List<CardCondition>(),
                 useEffects = new List<CardEffect>(),
+                responseTarget = ParseResponseTarget(source.responseTarget),
                 responseConditions = new List<CardResponseCondition>(),
                 responseEffects = new List<CardResponseEffect>(),
                 trapDefinition = new TrapDefinition(),
@@ -382,6 +383,12 @@ namespace ProjectFallen.Editor.Card.Import
             card.trapDefinition.activationCount = trap.activationCount;
             card.trapDefinition.priority = trap.priority;
             return card;
+        }
+
+        private static CardResponseTarget ParseResponseTarget(string value)
+        {
+            CardJsonValidator.TryParseEnum(value, out CardResponseTarget target);
+            return target;
         }
 
         private static void ConfigureSerializedRules(

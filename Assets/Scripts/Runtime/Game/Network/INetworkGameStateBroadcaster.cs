@@ -7,14 +7,16 @@ namespace Runtime.Game.Network
         void SetLastDiceResult(int diceResult);
         void BroadcastCardUseStarted(
             int cardPlayId,
+            int entryId,
             int playerId,
             ulong networkCardId,
             bool waitsForCounter,
-            CardUseSelection selection);
-        void BroadcastCounterCardUsed(
-            int cardPlayId,
-            int playerId,
-            ulong networkCardId);
+            CardUseSelection selection,
+            int rootEntryId,
+            int rootPlayerId,
+            ulong rootNetworkCardId,
+            CardUseSelection rootSelection,
+            float responseTimeoutSeconds);
         void BroadcastCardUseResolved(int cardPlayId);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);

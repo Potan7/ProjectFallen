@@ -30,6 +30,9 @@ namespace Runtime.DI
 
         [Header("Game Settings")]
         [SerializeField] private int minimumPlayerCount = 2;
+        [Min(1f)]
+        [SerializeField] private float cardResponseTimeoutSeconds =
+            GameSessionSettings.DefaultCardResponseTimeoutSeconds;
         
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
@@ -47,7 +50,10 @@ namespace Runtime.DI
         protected override void Configure(IContainerBuilder builder)
         {
             DevLog.Log("[GameLifetimeScope] Configure is called! Registering services...");
-            builder.RegisterInstance(new GameSessionSettings(minimumPlayerCount));
+            builder.RegisterInstance(
+                new GameSessionSettings(
+                    minimumPlayerCount,
+                    cardResponseTimeoutSeconds));
             builder.RegisterInstance(new GamePlayerSpawnSettings(networkPlayerPrefab));
             
             // C# 클래스 등록

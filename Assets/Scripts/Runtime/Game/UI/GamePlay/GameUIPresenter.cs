@@ -34,6 +34,7 @@ namespace Runtime.Game.UI.GamePlay
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
         private CancellationTokenSource _presenterCts;
+        private CancellationTokenSource _responseCountdownCts;
 
         public GameUIPresenter(
             GameUIView view,
@@ -79,7 +80,15 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (announcement, presenter) =>
                 {
                     if (announcement.WaitsForCounter)
+                    {
                         presenter._localResponseSubmitted = false;
+                        presenter.StartResponseCountdown(
+                            announcement.ResponseTimeoutSeconds);
+                    }
+                    else
+                    {
+                        presenter.StopResponseCountdown(notifyReset: true);
+                    }
 
                     if (presenter._cardDatabase.TryGetCardData(
                             announcement.NamespaceId,
@@ -98,6 +107,7 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (cardPlayId, presenter) =>
                 {
                     presenter._localResponseSubmitted = false;
+                    presenter.StopResponseCountdown(notifyReset: true);
                     presenter._view.CardUseWindow.Hide(cardPlayId);
                 })
                 .AddTo(ref _disposableBag);
@@ -169,9 +179,58 @@ namespace Runtime.Game.UI.GamePlay
         public void Dispose()
         {
             _disposableBag.Dispose();
+            StopResponseCountdown(notifyReset: false);
             _presenterCts?.Cancel();
             _presenterCts?.Dispose();
             _presenterCts = null;
+        }
+
+        private void StartResponseCountdown(float timeoutSeconds)
+        {
+            StopResponseCountdown(notifyReset: false);
+            _responseCountdownCts = CancellationTokenSource.CreateLinkedTokenSource(
+                _presenterCts.Token);
+            RunResponseCountdownAsync(
+                    timeoutSeconds,
+                    _responseCountdownCts.Token)
+                .Forget();
+        }
+
+        private void StopResponseCountdown(bool notifyReset)
+        {
+            _responseCountdownCts?.Cancel();
+            _responseCountdownCts?.Dispose();
+            _responseCountdownCts = null;
+
+            if (notifyReset)
+                _view.CardUseWindow.UpdateNoResponseButtonText(0);
+        }
+
+        private async UniTaskVoid RunResponseCountdownAsync(
+            float timeoutSeconds,
+            CancellationToken cancellationToken)
+        {
+            int remainingSeconds = (int)Math.Ceiling(timeoutSeconds);
+
+            try
+            {
+                while (remainingSeconds >= 0)
+                {
+                    _view.CardUseWindow.UpdateNoResponseButtonText(remainingSeconds);
+                    if (remainingSeconds-- == 0)
+                        return;
+
+                    // UI 표시는 서버 타임아웃과 동일하게 게임 배속의 영향을 받지 않습니다.
+                    await UniTask.Delay(
+                        TimeSpan.FromSeconds(1),
+                        ignoreTimeScale: true,
+                        cancellationToken: cancellationToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // 새 카운터 창이나 카드 해결 신호가 기존 카운트다운을 교체합니다.
+            }
         }
 
         private void HandleCardClicked(int cardInstanceId)
@@ -186,9 +245,12 @@ namespace Runtime.Game.UI.GamePlay
                         pending))
                 {
                     _localResponseSubmitted = true;
-                    _networkGameManager.RequestUseCounterFromLocalPlayer(
-                        cardInstanceId,
-                        pending.CardPlayId);
+                    HandleCounterClickedAsync(
+                            cardInstanceId,
+                            localPlayerId,
+                            pending,
+                            _presenterCts.Token)
+                        .Forget();
                 }
 
                 // 대응 창이 열려 있는 동안 일반 카드는 사용할 수 없습니다.
@@ -216,7 +278,32 @@ namespace Runtime.Game.UI.GamePlay
             _localResponseSubmitted = true;
             _view.CardUseWindow.MarkNoResponse();
             _networkGameManager.RequestNoCardResponseFromLocalPlayer(
-                pending.CardPlayId);
+                pending.CardPlayId,
+                pending.EntryId);
+        }
+
+        private async UniTaskVoid HandleCounterClickedAsync(
+            int cardInstanceId,
+            int localPlayerId,
+            CardUseAnnouncement pending,
+            CancellationToken cancellationToken)
+        {
+            CardUseSelection selection =
+                await _cardFlowService.ClientPrepareCounterTargetAsync(
+                    cardInstanceId,
+                    localPlayerId,
+                    cancellationToken);
+            if (!selection.IsValid)
+            {
+                _localResponseSubmitted = false;
+                return;
+            }
+
+            _networkGameManager.RequestUseCounterFromLocalPlayer(
+                cardInstanceId,
+                pending.CardPlayId,
+                pending.EntryId,
+                selection);
         }
 
         private async UniTaskVoid HandleCardClickedAsync(int cardInstanceId, int localPlayerId, CancellationToken cancellationToken)

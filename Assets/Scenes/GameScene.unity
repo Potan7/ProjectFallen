@@ -2463,6 +2463,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.UI.GamePlay.CardUseWindowView
   announcementText: {fileID: 2005786302}
   noResponseButton: {fileID: 289307035}
+  noResponseButtonText: {fileID: 140421422}
 --- !u!1 &1108911725
 GameObject:
   m_ObjectHideFlags: 0
@@ -3880,6 +3881,7 @@ MonoBehaviour:
   networkGameManager: {fileID: 1786026798}
   networkPlayerPrefab: {fileID: 1588589680875830516, guid: 05506b6e448a4e648a985840eea367b5, type: 3}
   minimumPlayerCount: 2
+  cardResponseTimeoutSeconds: 30
   gameUIView: {fileID: 1226932188}
   gameResultView: {fileID: 1966997552}
   uiCardTargetSelector: {fileID: 1514497248}

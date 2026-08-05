@@ -11,6 +11,7 @@ namespace Runtime.Game.UI.GamePlay
     {
         [SerializeField] private TextMeshProUGUI announcementText;
         [SerializeField] private Button noResponseButton;
+        [SerializeField] private TextMeshProUGUI noResponseButtonText;
 
         private int _shownCardPlayId;
 
@@ -42,6 +43,11 @@ namespace Runtime.Game.UI.GamePlay
             announcementText.gameObject.SetActive(false);
             noResponseButton.gameObject.SetActive(false);
             _shownCardPlayId = 0;
+        }
+        
+        public void UpdateNoResponseButtonText(int remainingSeconds)
+        {
+            noResponseButtonText.SetText("Skip ({0})", remainingSeconds);
         }
 
         public void MarkNoResponse()

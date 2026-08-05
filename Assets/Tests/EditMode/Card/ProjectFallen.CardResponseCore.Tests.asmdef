@@ -1,0 +1,21 @@
+{
+    "name": "ProjectFallen.CardResponseCore.Tests",
+    "rootNamespace": "ProjectFallen.Tests.Card",
+    "references": [
+        "ProjectFallen.CardResponseCore"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

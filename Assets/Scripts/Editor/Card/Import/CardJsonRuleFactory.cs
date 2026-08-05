@@ -44,6 +44,7 @@ namespace ProjectFallen.Editor.Card.Import
             return json.kind.ToLowerInvariant() switch
             {
                 "anycard" => new AnyCardResponseCondition(),
+                "rootcardtargetsresponder" => new RootCardTargetsResponderCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -53,6 +54,7 @@ namespace ProjectFallen.Editor.Card.Import
             return json.kind.ToLowerInvariant() switch
             {
                 "cancelcard" => new CancelCardResponseEffect(),
+                "redirectcard" => new RedirectCardResponseEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }

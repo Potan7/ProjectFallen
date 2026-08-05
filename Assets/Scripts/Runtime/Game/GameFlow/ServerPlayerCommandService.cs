@@ -83,13 +83,15 @@ namespace Runtime.Game.GameFlow
 
         public void HandleNoCardResponse(
             NetworkConnection caller,
-            int cardPlayId)
+            int cardPlayId,
+            int entryId)
         {
             if (caller == null || !caller.IsValid)
                 return;
 
             _cardFlowService.ServerRegisterNoResponse(
                 cardPlayId,
+                entryId,
                 caller.ClientId);
         }
 
@@ -98,6 +100,8 @@ namespace Runtime.Game.GameFlow
             int playerId,
             int handCardInstanceId,
             int cardPlayId,
+            int entryId,
+            CardUseSelection selection,
             INetworkGameStateBroadcaster gameStateBroadcaster)
         {
             // 대응 카드는 현재 턴이 아니라 실제 Connection의 제어권만 검사합니다.
@@ -108,6 +112,8 @@ namespace Runtime.Game.GameFlow
                     player,
                     handCardInstanceId,
                     cardPlayId,
+                    entryId,
+                    selection,
                     gameStateBroadcaster))
             {
                 UnityEngine.Debug.LogWarning(

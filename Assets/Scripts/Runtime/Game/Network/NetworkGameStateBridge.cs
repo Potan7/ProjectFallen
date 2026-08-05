@@ -51,10 +51,16 @@ namespace Runtime.Game.Network
 
         public bool ApplyCardUseStarted(
             int cardPlayId,
+            int entryId,
             int sourcePlayerId,
             ulong networkCardId,
             bool waitsForCounter,
             CardUseSelection selection,
+            int rootEntryId,
+            int rootPlayerId,
+            ulong rootNetworkCardId,
+            CardUseSelection rootSelection,
+            float responseTimeoutSeconds,
             int localClientId)
         {
             if (!_cardDatabase.TryGetNamespaceId(networkCardId, out string namespaceId))
@@ -66,20 +72,38 @@ namespace Runtime.Game.Network
 
             if (!_cardDatabase.TryGetCardData(namespaceId, out CardData sourceCard))
                 return false;
+            if (!_cardDatabase.TryGetNamespaceId(
+                    rootNetworkCardId,
+                    out string rootNamespaceId) ||
+                !_cardDatabase.TryGetCardData(rootNamespaceId, out CardData rootCard))
+            {
+                return false;
+            }
 
             bool canLocalRespond = waitsForCounter &&
                                    TrySelectCounterPlayer(
                                        localClientId,
+                                       entryId,
                                        sourcePlayerId,
                                        sourceCard,
-                                       selection);
+                                       selection,
+                                       rootEntryId,
+                                       rootPlayerId,
+                                       rootCard,
+                                       rootSelection);
             var announcement = new CardUseAnnouncement(
                 cardPlayId,
+                entryId,
                 sourcePlayerId,
                 namespaceId,
                 waitsForCounter,
                 selection,
-                canLocalRespond);
+                canLocalRespond,
+                rootEntryId,
+                rootPlayerId,
+                rootNamespaceId,
+                rootSelection,
+                responseTimeoutSeconds);
             _gameUIState.PendingCardUse = waitsForCounter ? announcement : null;
             _gameUIState.OnCardUseAnnounced.OnNext(announcement);
 
@@ -100,29 +124,16 @@ namespace Runtime.Game.Network
             _gameUIState.OnCardUseResolved.OnNext(cardPlayId);
         }
 
-        public void ApplyCounterCardUsed(
-            int cardPlayId,
-            int playerId,
-            ulong networkCardId)
-        {
-            if (!_cardDatabase.TryGetNamespaceId(networkCardId, out string namespaceId))
-                return;
-
-            _gameUIState.OnCardUseAnnounced.OnNext(
-                new CardUseAnnouncement(
-                    cardPlayId,
-                    playerId,
-                    namespaceId,
-                    waitsForCounter: false,
-                    default,
-                    canLocalRespond: false));
-        }
-
         private bool TrySelectCounterPlayer(
             int localClientId,
+            int currentEntryId,
             int sourcePlayerId,
             CardData sourceCard,
-            CardUseSelection selection)
+            CardUseSelection selection,
+            int rootEntryId,
+            int rootPlayerId,
+            CardData rootCard,
+            CardUseSelection rootSelection)
         {
             PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
             if (playerInfos == null)
@@ -149,9 +160,14 @@ namespace Runtime.Game.Network
                             card,
                             new CardResponseContext(
                                 playerInfo.PlayerId,
+                                currentEntryId,
                                 sourcePlayerId,
                                 sourceCard,
-                                selection)))
+                                selection,
+                                rootEntryId,
+                                rootPlayerId,
+                                rootCard,
+                                rootSelection)))
                     {
                         _localPlayerContext.TrySelectControlledPlayer(playerInfo.PlayerId);
                         return true;

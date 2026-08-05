@@ -1,0 +1,14 @@
+{
+    "name": "ProjectFallen.CardResponseCore",
+    "rootNamespace": "Runtime.Game.Card.ResponseCore",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

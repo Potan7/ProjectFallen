@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using System.Collections.Generic;
+using Runtime.Game.Card.ResponseCore;
 
 namespace Runtime.Game.Card
 {
@@ -10,6 +11,12 @@ namespace Runtime.Game.Card
         Trap,
         Counter,
         Wild,
+    }
+
+    public enum CardResponseTarget
+    {
+        CurrentCard,
+        RootCard,
     }
 
     [Serializable]
@@ -39,6 +46,8 @@ namespace Runtime.Game.Card
         public List<CardEffect> useEffects = new();
 
         [Header("Response Rule")]
+        public CardResponseTarget responseTarget;
+
         [SerializeReference]
         public List<CardResponseCondition> responseConditions = new();
 
@@ -52,31 +61,47 @@ namespace Runtime.Game.Card
     public readonly struct CardResponseContext
     {
         public readonly int ResponderPlayerId;
-        public readonly int SourcePlayerId;
-        public readonly CardData SourceCard;
-        public readonly CardUseSelection SourceSelection;
+        public readonly int CurrentEntryId;
+        public readonly int CurrentPlayerId;
+        public readonly CardData CurrentCard;
+        public readonly CardUseSelection CurrentSelection;
+        public readonly int RootEntryId;
+        public readonly int RootPlayerId;
+        public readonly CardData RootCard;
+        public readonly CardUseSelection RootSelection;
+        public readonly int ResponseTargetEntryId;
+        public readonly CardUseSelection CounterSelection;
 
         public CardResponseContext(
             int responderPlayerId,
-            int sourcePlayerId,
-            CardData sourceCard,
-            CardUseSelection sourceSelection)
+            int currentEntryId,
+            int currentPlayerId,
+            CardData currentCard,
+            CardUseSelection currentSelection,
+            int rootEntryId,
+            int rootPlayerId,
+            CardData rootCard,
+            CardUseSelection rootSelection,
+            int responseTargetEntryId = -1,
+            CardUseSelection counterSelection = default)
         {
             ResponderPlayerId = responderPlayerId;
-            SourcePlayerId = sourcePlayerId;
-            SourceCard = sourceCard;
-            SourceSelection = sourceSelection;
+            CurrentEntryId = currentEntryId;
+            CurrentPlayerId = currentPlayerId;
+            CurrentCard = currentCard;
+            CurrentSelection = currentSelection;
+            RootEntryId = rootEntryId;
+            RootPlayerId = rootPlayerId;
+            RootCard = rootCard;
+            RootSelection = rootSelection;
+            ResponseTargetEntryId = responseTargetEntryId;
+            CounterSelection = counterSelection;
         }
     }
 
     public sealed class CardResponseResolution
+        : ResponseStackResolution<CardUseSelection>
     {
-        public bool IsCancelled { get; private set; }
-
-        public void Cancel()
-        {
-            IsCancelled = true;
-        }
     }
 
     [Serializable]
@@ -98,7 +123,18 @@ namespace Runtime.Game.Card
     {
         public override bool IsSatisfied(in CardResponseContext context)
         {
-            return context.SourceCard != null;
+            return context.CurrentCard != null;
+        }
+    }
+
+    [Serializable]
+    public sealed class RootCardTargetsResponderCondition : CardResponseCondition
+    {
+        public override bool IsSatisfied(in CardResponseContext context)
+        {
+            return context.RootCard != null &&
+                   context.RootSelection.TileIndex < 0 &&
+                   context.RootSelection.PlayerId == context.ResponderPlayerId;
         }
     }
 
@@ -109,8 +145,21 @@ namespace Runtime.Game.Card
             in CardResponseContext context,
             CardResponseResolution resolution)
         {
-            // 원본 카드는 소비하되 일반 카드 효과 실행만 막습니다.
-            resolution.Cancel();
+            // 지정된 스택 카드만 무효화하여 그 카드가 만든 변경도 함께 사라지게 합니다.
+            resolution.Cancel(context.ResponseTargetEntryId);
+        }
+    }
+
+    [Serializable]
+    public sealed class RedirectCardResponseEffect : CardResponseEffect
+    {
+        public override void Apply(
+            in CardResponseContext context,
+            CardResponseResolution resolution)
+        {
+            resolution.Redirect(
+                context.ResponseTargetEntryId,
+                context.CounterSelection);
         }
     }
 
@@ -136,6 +185,15 @@ namespace Runtime.Game.Card
             }
 
             return true;
+        }
+
+        public static int GetResponseTargetEntryId(
+            CardData counterCard,
+            in CardResponseContext context)
+        {
+            return counterCard.responseTarget == CardResponseTarget.RootCard
+                ? context.RootEntryId
+                : context.CurrentEntryId;
         }
 
         public static void Apply(

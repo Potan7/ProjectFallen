@@ -1,0 +1,22 @@
+{
+  "name": "떠넘기기",
+  "description": "나를 대상으로 한 카드의 대상을 선택한 플레이어로 변경합니다.",
+  "type": "Counter",
+  "imageAssetPath": "",
+  "conditions": [],
+  "target": {
+    "kind": "selectedPlayer"
+  },
+  "effects": [],
+  "responseTarget": "RootCard",
+  "responseConditions": [
+    {
+      "kind": "rootCardTargetsResponder"
+    }
+  ],
+  "responseEffects": [
+    {
+      "kind": "redirectCard"
+    }
+  ]
+}
