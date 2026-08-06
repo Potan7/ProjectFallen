@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using Cysharp.Text;
 using R3;
 using Runtime.Game.Card;
-using Runtime.Game.UI.Common;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,11 +19,8 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private CardUseWindowView cardUseWindow;
 
         [Header("Card")]
-        [SerializeField] private UICardView cardViewPrefab;
-        [SerializeField] private RectTransform hand;
-        
-        private readonly List<UICardView> _cardViews = new List<UICardView>();
-        private readonly List<UICardView> _pooledCardViews = new List<UICardView>();
+        [SerializeField] private HandCardContainerView handCards;
+
         private Action<int> _cachedCardClickHandler;
 
         // public event Action OnRollDiceClicked;
@@ -67,38 +62,27 @@ namespace Runtime.Game.UI.GamePlay
 
         public void AddHandCard(HandCard handCard, CardData card)
         {
-            UICardView cardView;
-            if (_pooledCardViews.Count == 0)
-            {
-                cardView = Instantiate(cardViewPrefab, hand);
-            }
-            else
-            {
-                int last = _pooledCardViews.Count - 1;
-                cardView = _pooledCardViews[last];
-                _pooledCardViews.RemoveAt(last);
-                
-                cardView.transform.SetAsLastSibling();
-            }
-            
-            cardView.Setup(handCard, card, _cachedCardClickHandler);
-            
-            _cardViews.Add(cardView);
+            handCards.Add(handCard, card, _cachedCardClickHandler);
         }
 
         public void RemoveHandCard(int instanceId)
         {
-            for (int i = 0; i < _cardViews.Count; i++)
-            {
-                if (_cardViews[i].InstanceId != instanceId) continue;
-                
-                UICardView cardView = _cardViews[i];
-                
-                _cardViews.RemoveAt(i);
-                cardView.Release();
-                _pooledCardViews.Add(cardView);
-                break;
-            }
+            handCards.Remove(instanceId);
+        }
+
+        public void ClearHandCards()
+        {
+            handCards.ClearImmediate();
+        }
+
+        public void SetHandCardFilter(Predicate<int> visibilityFilter)
+        {
+            handCards.SetVisibilityFilter(visibilityFilter);
+        }
+
+        public void ShowAllHandCards()
+        {
+            handCards.ShowAll();
         }
 
         private void OnClickCard(int instanceId)

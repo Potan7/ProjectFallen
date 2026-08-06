@@ -1094,6 +1094,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 337056733}
   m_CullTransparentMesh: 1
+--- !u!1 &369289324
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 369289325}
+  m_Layer: 0
+  m_Name: NavigationPlane
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &369289325
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 369289324}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &400122974
 GameObject:
   m_ObjectHideFlags: 0
@@ -1493,7 +1524,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.Presentation.CameraNavigationController
   inputCamera: {fileID: 1323078419}
   cameraTracker: {fileID: 1304982961}
-  navigationPlaneOrigin: {fileID: 0}
+  navigationPlaneOrigin: {fileID: 369289325}
   keyboardPanSpeed: 8
   pointerDragThreshold: 6
   navigationPlaneLocalNormal: {x: 0, y: 0, z: 1}
@@ -2655,23 +2686,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 1133108384}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Script: {fileID: 11500000, guid: 4a6e2cf24af04a049ff83fa0cc11c295, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
-  m_Padding:
-    m_Left: 0
-    m_Right: 0
-    m_Top: 0
-    m_Bottom: 0
-  m_ChildAlignment: 0
-  m_Spacing: 10
-  m_ChildForceExpandWidth: 0
-  m_ChildForceExpandHeight: 1
-  m_ChildControlWidth: 0
-  m_ChildControlHeight: 1
-  m_ChildScaleWidth: 0
-  m_ChildScaleHeight: 1
-  m_ReverseArrangement: 0
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.UI.GamePlay.HandCardContainerView
+  cardViewPrefab: {fileID: 9105878751113951541, guid: 96cc80024aedbf2418dacb0fca674614, type: 3}
+  container: {fileID: 1133108385}
+  cardSpacing: 130
+  curveHeight: 25
+  maxFanAngle: 8
+  animateLayout: 1
 --- !u!1 &1157293543
 GameObject:
   m_ObjectHideFlags: 0
@@ -2918,8 +2941,7 @@ MonoBehaviour:
   diceResultText: {fileID: 453463046}
   rollDiceButton: {fileID: 704553202}
   cardUseWindow: {fileID: 935946846}
-  cardViewPrefab: {fileID: 9105878751113951541, guid: 96cc80024aedbf2418dacb0fca674614, type: 3}
-  hand: {fileID: 1133108385}
+  handCards: {fileID: 1133108388}
 --- !u!1 &1258426785
 GameObject:
   m_ObjectHideFlags: 0
@@ -5636,3 +5658,4 @@ SceneRoots:
   - {fileID: 2085788265}
   - {fileID: 1666335182}
   - {fileID: 1964647590}
+  - {fileID: 369289325}

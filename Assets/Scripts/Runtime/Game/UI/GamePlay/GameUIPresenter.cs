@@ -84,10 +84,17 @@ namespace Runtime.Game.UI.GamePlay
                         presenter._localResponseSubmitted = false;
                         presenter.StartResponseCountdown(
                             announcement.ResponseTimeoutSeconds);
+                        int localPlayerId = presenter._localPlayerContext.CurrentPlayerId;
+                        presenter._view.SetHandCardFilter(instanceId =>
+                            presenter._cardFlowService.ClientCanUseCounter(
+                                instanceId,
+                                localPlayerId,
+                                announcement));
                     }
                     else
                     {
                         presenter.StopResponseCountdown(notifyReset: true);
+                        presenter._view.ShowAllHandCards();
                     }
 
                     if (presenter._cardDatabase.TryGetCardData(
@@ -108,6 +115,7 @@ namespace Runtime.Game.UI.GamePlay
                 {
                     presenter._localResponseSubmitted = false;
                     presenter.StopResponseCountdown(notifyReset: true);
+                    presenter._view.ShowAllHandCards();
                     presenter._view.CardUseWindow.Hide(cardPlayId);
                 })
                 .AddTo(ref _disposableBag);
@@ -323,8 +331,9 @@ namespace Runtime.Game.UI.GamePlay
             _view.SetPlayerId(playerId);
             _view.UpdateCurrentPlayer(_state.CurrentTurnPlayerId.CurrentValue);
 
-            // 플레이어마다 카드 InstanceId가 겹칠 수 있으므로 전환 시 기존 표시를 먼저 비운다.
-            RefreshHandDiff(Array.Empty<HandCard>());
+            // InstanceId 충돌과 이전 손패 연출 잔류를 막기 위해 전환 시 즉시 비웁니다.
+            _view.ClearHandCards();
+            _previousHand.Clear();
             if (_playerHandStore.TryGetHand(
                     playerId,
                     out IReadOnlyList<HandCard> hand))

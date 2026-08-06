@@ -157,7 +157,7 @@ MonoBehaviour:
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942745497960668
+      rid: 1758942768955392151
     useEffects:
     - rid: 1758942745497960669
     responseTarget: 0
@@ -300,9 +300,6 @@ MonoBehaviour:
     - rid: 1758942745497960667
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942745497960668
-      type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
-      data: 
     - rid: 1758942745497960669
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
@@ -333,4 +330,7 @@ MonoBehaviour:
         movementType: 0
     - rid: 1758942745497960677
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758942768955392151
+      type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
