@@ -2,6 +2,7 @@
   "name": "Backward Tile Trap",
   "description": "대상을 밟으면 3칸 뒤로 이동시킵니다.",
   "type": "Trap",
+  "pools": ["turn_draft", "effect_draw"],
   "imageAssetPath": "",
   "conditions": [],
   "target": {

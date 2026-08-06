@@ -14,19 +14,22 @@ namespace Runtime.Game.GameFlow
         private readonly PlayerControlRegistry _playerControlRegistry;
         private readonly DiceTurnService _diceTurnService;
         private readonly CardFlowService _cardFlowService;
+        private readonly DraftService _draftService;
 
         public ServerPlayerCommandService(
             IGameFlowService gameFlowService,
             NetworkPlayerRegistry playerRegistry,
             PlayerControlRegistry playerControlRegistry,
             DiceTurnService diceTurnService,
-            CardFlowService cardFlowService)
+            CardFlowService cardFlowService,
+            DraftService draftService)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
             _playerControlRegistry = playerControlRegistry;
             _diceTurnService = diceTurnService;
             _cardFlowService = cardFlowService;
+            _draftService = draftService;
         }
 
         public UniTask HandleRollDiceAsync(
@@ -36,7 +39,8 @@ namespace Runtime.Game.GameFlow
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
-            if (_cardFlowService.IsCardUsePending)
+            if (_cardFlowService.IsCardUsePending ||
+                _draftService.IsPlayerDraftPending(playerId))
                 return UniTask.CompletedTask;
 
             if (!TryGetControlledTurnPlayer(caller, playerId, out _))
@@ -58,6 +62,9 @@ namespace Runtime.Game.GameFlow
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
+            if (_draftService.IsPlayerDraftPending(playerId))
+                return;
+
             if (!TryGetControlledTurnPlayer(
                     caller,
                     playerId,

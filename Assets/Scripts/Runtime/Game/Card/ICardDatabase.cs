@@ -17,6 +17,7 @@ namespace Runtime.Game.Card
         bool TryGetNamespaceId(ulong networkCardId, out string namespaceId);
         bool TryGetNetworkCardId(string namespaceId, out ulong networkCardId);
         IReadOnlyList<CardData> GetCardAllCardsByType(CardType cardType);
+        IReadOnlyList<CardData> GetCardsByPool(string poolId);
     }
     
     public class CardDatabase : ICardDatabase, IAsyncStartable, IDisposable
@@ -25,6 +26,8 @@ namespace Runtime.Game.Card
             new(StringComparer.Ordinal);
         private readonly Dictionary<ulong, string> _namespaceIdByNetworkId = new();
         private readonly Dictionary<CardType, List<CardData>> _cardTypeDict = new();
+        private readonly Dictionary<string, List<CardData>> _cardsByPool =
+            new(StringComparer.Ordinal);
         private AsyncOperationHandle<IList<CardDataSheet>> _loadHandle;
 
         public bool IsCatalogValid { get; private set; }
@@ -34,6 +37,7 @@ namespace Runtime.Game.Card
             _cardDataDict.Clear();
             _namespaceIdByNetworkId.Clear();
             _cardTypeDict.Clear();
+            _cardsByPool.Clear();
             IsCatalogValid = true;
 
             // 동일한 라벨("CardDataSheet")로 지정된 모든 CardDataSheet 에셋들을 로드합니다.
@@ -113,6 +117,24 @@ namespace Runtime.Game.Card
                             _cardTypeDict.Add(card.cardType, new List<CardData>());
                         }
                         _cardTypeDict[card.cardType].Add(card);
+
+                        if (card.pools == null)
+                            continue;
+
+                        for (int poolIndex = 0; poolIndex < card.pools.Count; poolIndex++)
+                        {
+                            string poolId = card.pools[poolIndex];
+                            if (string.IsNullOrWhiteSpace(poolId))
+                                continue;
+
+                            if (!_cardsByPool.TryGetValue(poolId, out List<CardData> pool))
+                            {
+                                pool = new List<CardData>();
+                                _cardsByPool.Add(poolId, pool);
+                            }
+
+                            pool.Add(card);
+                        }
                     }
                 }
 
@@ -164,6 +186,13 @@ namespace Runtime.Game.Card
             return _cardTypeDict.GetValueOrDefault(cardType);
         }
 
+        public IReadOnlyList<CardData> GetCardsByPool(string poolId)
+        {
+            return poolId != null
+                ? _cardsByPool.GetValueOrDefault(poolId)
+                : null;
+        }
+
         public void Dispose()
         {
             if (_loadHandle.IsValid())
@@ -173,6 +202,7 @@ namespace Runtime.Game.Card
             _cardDataDict.Clear();
             _namespaceIdByNetworkId.Clear();
             _cardTypeDict.Clear();
+            _cardsByPool.Clear();
             IsCatalogValid = false;
         }
     }

@@ -2,6 +2,7 @@
   "name": "내게는 안 통해",
   "description": "나를 대상으로 한 행동 카드의 효과를 취소합니다.",
   "type": "Counter",
+  "pools": ["turn_draft", "effect_draw"],
   "imageAssetPath": "",
   "conditions": [],
   "target": {

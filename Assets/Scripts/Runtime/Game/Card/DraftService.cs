@@ -1,0 +1,121 @@
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FishNet.Connection;
+using Runtime.Game.Network;
+using Runtime.Shared;
+using UnityEngine;
+
+namespace Runtime.Game.Card
+{
+    // 서버가 후보와 선택 상태를 보관하므로 클라이언트는 후보 인덱스만 요청합니다.
+    public sealed class DraftService
+    {
+        private sealed class PendingDraft
+        {
+            public int DraftId;
+            public readonly List<string> Candidates = new();
+            public readonly UniTaskCompletionSource<string> Completion = new();
+        }
+
+        private readonly ICardService _cardService;
+        private readonly ICardDatabase _cardDatabase;
+        private readonly NetworkPlayerRegistry _playerRegistry;
+        private readonly PlayerControlRegistry _playerControlRegistry;
+        private readonly Dictionary<int, PendingDraft> _pendingByPlayerId = new();
+        private int _nextDraftId = 1;
+
+        public DraftService(
+            ICardService cardService,
+            ICardDatabase cardDatabase,
+            NetworkPlayerRegistry playerRegistry,
+            PlayerControlRegistry playerControlRegistry)
+        {
+            _cardService = cardService;
+            _cardDatabase = cardDatabase;
+            _playerRegistry = playerRegistry;
+            _playerControlRegistry = playerControlRegistry;
+        }
+
+        public bool IsPlayerDraftPending(int playerId)
+        {
+            return _pendingByPlayerId.ContainsKey(playerId);
+        }
+
+        public async UniTask<string> SelectCardAsync(
+            int playerId,
+            string poolId,
+            int candidateCount)
+        {
+            if (_pendingByPlayerId.ContainsKey(playerId) ||
+                !_playerRegistry.TryGet(playerId, out NetworkPlayer player))
+            {
+                return null;
+            }
+
+            var pending = new PendingDraft
+            {
+                DraftId = _nextDraftId++,
+            };
+            if (!_cardService.TryDrawCards(
+                    poolId,
+                    candidateCount,
+                    pending.Candidates))
+            {
+                return null;
+            }
+
+            if (pending.Candidates.Count != candidateCount)
+            {
+                Debug.LogError(
+                    $"[DraftService] Pool '{poolId}' needs at least " +
+                    $"{candidateCount} unique cards. Found: {pending.Candidates.Count}");
+                return null;
+            }
+
+            var networkCardIds = new ulong[pending.Candidates.Count];
+            for (int i = 0; i < pending.Candidates.Count; i++)
+            {
+                if (!_cardDatabase.TryGetNetworkCardId(
+                        pending.Candidates[i],
+                        out networkCardIds[i]))
+                {
+                    Debug.LogError(
+                        $"[DraftService] Network ID not found: {pending.Candidates[i]}");
+                    return null;
+                }
+            }
+
+            _pendingByPlayerId.Add(playerId, pending);
+            player.TargetShowDraft(
+                player.Owner,
+                pending.DraftId,
+                networkCardIds);
+            return await pending.Completion.Task;
+        }
+
+        public bool TrySelect(
+            NetworkConnection caller,
+            int playerId,
+            int draftId,
+            int optionIndex)
+        {
+            if (!_playerControlRegistry.CanControl(caller, playerId) ||
+                !_pendingByPlayerId.TryGetValue(playerId, out PendingDraft pending) ||
+                pending.DraftId != draftId ||
+                optionIndex < 0 ||
+                optionIndex >= pending.Candidates.Count)
+            {
+                return false;
+            }
+
+            string selectedNamespaceId = pending.Candidates[optionIndex];
+            _pendingByPlayerId.Remove(playerId);
+
+            if (_playerRegistry.TryGet(playerId, out NetworkPlayer player))
+                player.TargetCompleteDraft(player.Owner, draftId);
+
+            pending.Completion.TrySetResult(selectedNamespaceId);
+            return true;
+        }
+    }
+}

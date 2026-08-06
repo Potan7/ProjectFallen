@@ -217,6 +217,46 @@ namespace Runtime.Game.Network
             _playerHandStore.UpdateHand(playerId, _decodedHand);
         }
 
+        public void ApplyDraftStarted(
+            int playerId,
+            int draftId,
+            ulong[] candidateCardIds)
+        {
+            var namespaceIds = new string[candidateCardIds.Length];
+            for (int i = 0; i < candidateCardIds.Length; i++)
+            {
+                if (!_cardDatabase.TryGetNamespaceId(
+                        candidateCardIds[i],
+                        out namespaceIds[i]))
+                {
+                    UnityEngine.Debug.LogError(
+                        $"[NetworkGameStateBridge] Unknown draft card ID: " +
+                        $"{candidateCardIds[i]:X16}.");
+                    return;
+                }
+            }
+
+            // 핫시트에서는 드래프트 대상의 손패와 입력으로 즉시 전환합니다.
+            _localPlayerContext.TrySelectControlledPlayer(playerId);
+            var offer = new DraftOffer(draftId, playerId, namespaceIds);
+            _gameUIState.PendingDraft = offer;
+            _gameUIState.OnDraftStarted.OnNext(offer);
+        }
+
+        public void ApplyDraftCompleted(int draftId)
+        {
+            if (_gameUIState.PendingDraft is not { } pending ||
+                pending.DraftId != draftId)
+            {
+                return;
+            }
+
+            _gameUIState.PendingDraft = null;
+            _localPlayerContext.ApplyCurrentTurn(
+                _gameUIState.CurrentTurnPlayerId.CurrentValue);
+            _gameUIState.OnDraftCompleted.OnNext(draftId);
+        }
+
         public void ApplyTrapIndicator(
             int linePlayerId,
             int tileIndex,

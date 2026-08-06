@@ -19,6 +19,9 @@ CardPacks/
 - 객체형 JSON: 파일명이 카드의 로컬 ID입니다. `id` 필드를 쓰지 않습니다.
 - 배열형 JSON: 각 객체의 `id` 필드가 로컬 ID입니다.
 - 최종 Namespace ID: `<데이터팩 폴더명>:<로컬 ID>` 형식입니다.
+- `pools`: 카드가 포함될 카드 풀 ID 배열입니다. 기본 풀은 매 턴 후보용 `turn_draft`, 카드 효과용 `effect_draw`입니다.
+- 풀은 Category와 별개이므로 한 카드를 여러 풀에 넣을 수 있습니다. 와일드카드처럼 나오면 안 되는 카드는 해당 풀 ID를 넣지 않습니다.
+- `drawCard` 효과는 `drawPool`, `drawCount`를 사용합니다. `useDraft: true`이면 `draftCandidateCount`장의 후보 중 한 장을 `drawCount`회 선택합니다.
 - 런타임 로직과 편집 데이터는 Namespace ID를 사용합니다. FishNet 통신 경계에서만 결정적 `ulong` 해시로 변환합니다.
 - 해시 충돌이나 Namespace ID 중복이 있으면 Import가 중단되므로 ID를 수정해야 합니다.
 

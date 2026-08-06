@@ -8,6 +8,7 @@ namespace Runtime.Game.Card
     {
         public IPlayerMovementService Movement { get; }
         public ICardService Cards { get; }
+        public DraftService Drafts { get; }
         public NetworkPlayerRegistry Players { get; }
         public IBoardService Board { get; }
         public IGameFlowService GameFlow { get; }
@@ -16,6 +17,7 @@ namespace Runtime.Game.Card
         public CardRuleServices(
             IPlayerMovementService movement,
             ICardService cards,
+            DraftService drafts,
             NetworkPlayerRegistry players,
             IBoardService board,
             IGameFlowService gameFlow,
@@ -23,6 +25,7 @@ namespace Runtime.Game.Card
         {
             Movement = movement;
             Cards = cards;
+            Drafts = drafts;
             Players = players;
             Board = board;
             GameFlow = gameFlow;

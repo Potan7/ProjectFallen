@@ -4,6 +4,7 @@
     "name": "DrawCard",
     "description": "카드를 3장 새로 뽑습니다.",
     "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
     "conditions": [],
     "target": {
@@ -13,11 +14,8 @@
       {
         "kind": "drawCard",
         "drawCount": 3,
-        "drawCardTypes": [
-          "Normal",
-          "Trap",
-          "Counter"
-        ]
+        "drawPool": "effect_draw",
+        "useDraft": false
       }
     ]
   },
@@ -26,6 +24,7 @@
     "name": "MoveCard",
     "description": "앞으로 2칸 전진합니다.",
     "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
     "conditions": [],
     "target": {
@@ -44,6 +43,7 @@
     "name": "TargetMoveCard",
     "description": "대상을 2칸 뒤로 보냅니다.",
     "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
     "conditions": [],
     "target": {

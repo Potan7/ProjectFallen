@@ -5,6 +5,20 @@ using UnityEngine;
 
 namespace Runtime.Game.UI.GamePlay
 {
+    public readonly struct DraftOffer
+    {
+        public readonly int DraftId;
+        public readonly int PlayerId;
+        public readonly string[] CandidateNamespaceIds;
+
+        public DraftOffer(int draftId, int playerId, string[] candidateNamespaceIds)
+        {
+            DraftId = draftId;
+            PlayerId = playerId;
+            CandidateNamespaceIds = candidateNamespaceIds;
+        }
+    }
+
     public readonly struct CardUseAnnouncement
     {
         public readonly int CardPlayId;
@@ -66,11 +80,14 @@ namespace Runtime.Game.UI.GamePlay
 
         // 현재 대응 창을 카드 클릭 처리에서도 동일하게 참조합니다.
         public CardUseAnnouncement? PendingCardUse { get; set; }
+        public DraftOffer? PendingDraft { get; set; }
 
         // 네트워크 매니저로부터 클라이언트 RPC를 받아 연출 뷰들에게 전달하는 반응형 서브젝트
         public readonly Subject<Game.Serialization.PlayerMovementData> OnPlayMovementPresentation = new();
         public readonly Subject<CardUseAnnouncement> OnCardUseAnnounced = new();
         public readonly Subject<int> OnCardUseResolved = new();
+        public readonly Subject<DraftOffer> OnDraftStarted = new();
+        public readonly Subject<int> OnDraftCompleted = new();
         
     }
 }

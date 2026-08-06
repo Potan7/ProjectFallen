@@ -94,13 +94,10 @@ namespace ProjectFallen.Editor.Card.Import
             if (json.kind.Equals("drawCard", StringComparison.OrdinalIgnoreCase))
             {
                 effectProperty.FindPropertyRelative("drawCount").intValue = json.drawCount;
-                SerializedProperty types = effectProperty.FindPropertyRelative("drawCardTypes");
-                types.arraySize = json.drawCardTypes.Count;
-                for (int i = 0; i < json.drawCardTypes.Count; i++)
-                {
-                    CardJsonValidator.TryParseEnum(json.drawCardTypes[i], out CardType cardType);
-                    types.GetArrayElementAtIndex(i).enumValueIndex = (int)cardType;
-                }
+                effectProperty.FindPropertyRelative("drawPoolId").stringValue = json.drawPool;
+                effectProperty.FindPropertyRelative("useDraft").boolValue = json.useDraft;
+                effectProperty.FindPropertyRelative("draftCandidateCount").intValue =
+                    json.draftCandidateCount;
 
                 return;
             }

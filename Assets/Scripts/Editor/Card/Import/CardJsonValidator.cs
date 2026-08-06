@@ -175,6 +175,19 @@ namespace ProjectFallen.Editor.Card.Import
             if (string.IsNullOrWhiteSpace(card.name))
                 report.AddError($"{location}: name이 필요합니다.");
 
+            var uniquePools = new HashSet<string>(StringComparer.Ordinal);
+            if (card.pools != null)
+            {
+                for (int poolIndex = 0; poolIndex < card.pools.Count; poolIndex++)
+                {
+                    string poolId = card.pools[poolIndex];
+                    if (!IsValidIdPart(poolId))
+                        report.AddError($"{location}: 잘못된 카드 풀 ID '{poolId}'입니다.");
+                    else if (!uniquePools.Add(poolId))
+                        report.AddError($"{location}: 카드 풀 '{poolId}'이 중복되었습니다.");
+                }
+            }
+
             if (!TryParseEnum(card.type, out CardType cardType))
                 report.AddError($"{location}: 지원하지 않는 type '{card.type}'입니다.");
             if (!string.IsNullOrWhiteSpace(card.imageAssetPath) &&
@@ -309,21 +322,17 @@ namespace ProjectFallen.Editor.Card.Import
                     $"{location} effects[{index}]: drawCount는 1 이상이어야 합니다.");
             }
 
-            if (effect.drawCardTypes == null || effect.drawCardTypes.Count == 0)
+            if (!IsValidIdPart(effect.drawPool))
             {
                 report.AddError(
-                    $"{location} effects[{index}]: drawCardTypes가 필요합니다.");
+                    $"{location} effects[{index}]: 올바른 drawPool이 필요합니다.");
                 return;
             }
 
-            for (int i = 0; i < effect.drawCardTypes.Count; i++)
+            if (effect.useDraft && effect.draftCandidateCount < 2)
             {
-                if (!TryParseEnum(effect.drawCardTypes[i], out CardType _))
-                {
-                    report.AddError(
-                        $"{location} effects[{index}]: 지원하지 않는 카드 타입 " +
-                        $"'{effect.drawCardTypes[i]}'입니다.");
-                }
+                report.AddError(
+                    $"{location} effects[{index}]: 드래프트 후보는 2장 이상이어야 합니다.");
             }
         }
 

@@ -6,37 +6,30 @@ namespace Runtime.Game.GameFlow
 {
     public class TurnStartService
     {
-        private readonly CardType[] _turnDrawCardTypes =
-        {
-            CardType.Normal,
-            CardType.Trap,
-            CardType.Counter,
-        };
+        private const int TurnDraftCandidateCount = 3;
 
-        private readonly ICardService _cardService;
+        private readonly DraftService _draftService;
         private readonly NetworkPlayerRegistry _players;
 
         public TurnStartService(
-            ICardService cardService,
+            DraftService draftService,
             NetworkPlayerRegistry players)
         {
-            _cardService = cardService;
+            _draftService = draftService;
             _players = players;
         }
 
-        public UniTask HandleTurnStartedAsync(int playerId)
+        public async UniTask HandleTurnStartedAsync(int playerId)
         {
             if (!_players.TryGet(playerId, out NetworkPlayer player))
-                return UniTask.CompletedTask;
+                return;
 
-            if (_cardService.TryDrawCard(
-                    _turnDrawCardTypes,
-                    out string namespaceId))
-            {
+            string namespaceId = await _draftService.SelectCardAsync(
+                playerId,
+                CardPoolIds.TurnDraft,
+                TurnDraftCandidateCount);
+            if (!string.IsNullOrWhiteSpace(namespaceId))
                 player.ServerAddCard(namespaceId);
-            }
-
-            return UniTask.CompletedTask;
         }
     }
 }

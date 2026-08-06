@@ -316,6 +316,9 @@ namespace ProjectFallen.Editor.Card.Import
             {
                 namespaceId = loaded.NamespaceId,
                 category = loaded.Category,
+                pools = source.pools != null
+                    ? new List<string>(source.pools)
+                    : new List<string>(),
                 cardName = source.name,
                 cardDescription = source.description,
                 cardType = cardType,

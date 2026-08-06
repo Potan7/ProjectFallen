@@ -16,6 +16,7 @@ namespace Runtime.Game.UI.GamePlay
     public class GameUIPresenter : IAsyncStartable, IDisposable
     {
         private readonly GameUIView _view;
+        private readonly DraftWindowView _draftWindow;
         private readonly GameResultView _resultView;
         private readonly GameUIState _state;
         private readonly NetworkGameManager _networkGameManager;
@@ -27,9 +28,11 @@ namespace Runtime.Game.UI.GamePlay
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
         private readonly Dictionary<int, HandCard> _currentCardsByInstanceId = new();
+        private readonly List<CardData> _draftCandidates = new();
 
         private bool _diceRolled;
         private bool _localResponseSubmitted;
+        private bool _draftSelectionSubmitted;
         
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
@@ -38,6 +41,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public GameUIPresenter(
             GameUIView view,
+            DraftWindowView draftWindow,
             GameResultView resultView,
             GameUIState state, 
             NetworkGameManager networkGameManager, 
@@ -47,6 +51,7 @@ namespace Runtime.Game.UI.GamePlay
             ClientPlayerHandStore playerHandStore)
         {
             _view = view;
+            _draftWindow = draftWindow;
             _resultView = resultView;
             _state = state;
             _networkGameManager = networkGameManager;
@@ -120,6 +125,44 @@ namespace Runtime.Game.UI.GamePlay
                 })
                 .AddTo(ref _disposableBag);
 
+            _state.OnDraftStarted
+                .Subscribe(this, (offer, presenter) =>
+                {
+                    presenter._diceRolled = false;
+                    presenter._draftSelectionSubmitted = false;
+                    presenter._draftCandidates.Clear();
+                    for (int i = 0; i < offer.CandidateNamespaceIds.Length; i++)
+                    {
+                        if (presenter._cardDatabase.TryGetCardData(
+                                offer.CandidateNamespaceIds[i],
+                                out CardData card))
+                        {
+                            presenter._draftCandidates.Add(card);
+                        }
+                    }
+
+                    presenter._view.DisableGameInput();
+                    presenter._draftWindow.Show(presenter._draftCandidates);
+                })
+                .AddTo(ref _disposableBag);
+
+            _state.OnDraftCompleted
+                .Subscribe(this, (_, presenter) =>
+                {
+                    presenter._diceRolled = false;
+                    presenter._draftSelectionSubmitted = false;
+                    presenter._draftWindow.Hide();
+                    presenter._view.UpdateCurrentPlayer(
+                        presenter._state.CurrentTurnPlayerId.CurrentValue);
+                })
+                .AddTo(ref _disposableBag);
+
+            _draftWindow.OnOptionClicked
+                .ThrottleFirst(TimeSpan.FromMilliseconds(300))
+                .Subscribe(this, (optionIndex, presenter) =>
+                    presenter.HandleDraftOptionClicked(optionIndex))
+                .AddTo(ref _disposableBag);
+
             _view.CardUseWindow.OnNoResponseClicked
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Subscribe(this, (_, presenter) => presenter.HandleNoCardResponse())
@@ -166,6 +209,7 @@ namespace Runtime.Game.UI.GamePlay
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Where(this, (_, presenter) =>
                     !presenter._diceRolled &&
+                    !presenter._state.PendingDraft.HasValue &&
                     presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (id, presenter) => presenter.HandleCardClicked(id))
                 .AddTo(ref _disposableBag);
@@ -271,6 +315,22 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             HandleCardClickedAsync(cardInstanceId, localPlayerId, _presenterCts.Token).Forget();
+        }
+
+        private void HandleDraftOptionClicked(int optionIndex)
+        {
+            if (_draftSelectionSubmitted ||
+                _state.PendingDraft is not { } draft ||
+                optionIndex < 0 ||
+                optionIndex >= draft.CandidateNamespaceIds.Length)
+            {
+                return;
+            }
+
+            _draftSelectionSubmitted = true;
+            _networkGameManager.RequestDraftSelection(
+                draft.DraftId,
+                optionIndex);
         }
 
         private void HandleNoCardResponse()

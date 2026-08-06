@@ -10,36 +10,41 @@ namespace Runtime.Game.Card
         [Min(1)]
         [SerializeField] private int drawCount = 1;
 
-        [SerializeField] private CardType[] drawCardTypes =
-        {
-            CardType.Normal,
-            CardType.Trap,
-            CardType.Counter,
-        };
+        [SerializeField] private string drawPoolId = CardPoolIds.EffectDraw;
+        [SerializeField] private bool useDraft;
+        [Min(2)]
+        [SerializeField] private int draftCandidateCount = 3;
 
-        public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
+        public override async UniTask ExecuteAsync(
+            CardRuleContext context,
+            int targetPlayerId)
         {
             if (!context.Services.Players.TryGet(targetPlayerId, out NetworkPlayer targetPlayer))
             {
                 Debug.LogWarning($"[DrawCardEffect] Target player not found. PlayerId: {targetPlayerId}");
-                return UniTask.CompletedTask;
+                return;
             }
 
             for (int i = 0; i < drawCount; i++)
             {
-                if (!context.Services.Cards.TryDrawCard(
-                        drawCardTypes == null || drawCardTypes.Length == 0
-                            ? new[] { CardType.Normal, CardType.Trap, CardType.Counter }
-                            : drawCardTypes,
-                        out string namespaceId))
+                string namespaceId;
+                if (useDraft)
+                {
+                    namespaceId = await context.Services.Drafts.SelectCardAsync(
+                        targetPlayerId,
+                        drawPoolId,
+                        draftCandidateCount);
+                }
+                else if (!context.Services.Cards.TryDrawCard(
+                             drawPoolId,
+                             out namespaceId))
                 {
                     continue;
                 }
 
-                targetPlayer.ServerAddCard(namespaceId);
+                if (!string.IsNullOrWhiteSpace(namespaceId))
+                    targetPlayer.ServerAddCard(namespaceId);
             }
-
-            return UniTask.CompletedTask;
         }
     }
 }

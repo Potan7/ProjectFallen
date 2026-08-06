@@ -2,6 +2,7 @@
   "name": "무효화",
   "description": "다른 플레이어가 사용한 카드의 효과를 취소합니다.",
   "type": "Counter",
+  "pools": ["turn_draft", "effect_draw"],
   "imageAssetPath": "",
   "conditions": [],
   "target": {

@@ -2,6 +2,7 @@
   "name": "Dice Override Trap",
   "description": "대상이 4~6을 굴리면 결과를 1로 바꿉니다.",
   "type": "Trap",
+  "pools": ["turn_draft", "effect_draw"],
   "imageAssetPath": "",
   "conditions": [],
   "target": {

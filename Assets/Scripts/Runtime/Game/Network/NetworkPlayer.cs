@@ -168,6 +168,23 @@ namespace Runtime.Game.Network
             _stateBridge?.ApplyNetworkPlayerHand(playerId, handCards);
         }
 
+        [TargetRpc]
+        public void TargetShowDraft(
+            NetworkConnection connection,
+            int draftId,
+            ulong[] candidateCardIds)
+        {
+            _stateBridge?.ApplyDraftStarted(PlayerId, draftId, candidateCardIds);
+        }
+
+        [TargetRpc]
+        public void TargetCompleteDraft(
+            NetworkConnection connection,
+            int draftId)
+        {
+            _stateBridge?.ApplyDraftCompleted(draftId);
+        }
+
         private NetworkHandCard[] CreateNetworkHandPayload()
         {
             var payload = new NetworkHandCard[_hand.Count];

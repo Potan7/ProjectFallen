@@ -19,6 +19,7 @@ namespace ProjectFallen.Editor.Card.Import
         public string name;
         public string description;
         public string type;
+        public List<string> pools = new();
         public string imageAssetPath;
         public bool skipCounterResponse;
         public List<CardRuleJson> conditions = new();
@@ -52,7 +53,9 @@ namespace ProjectFallen.Editor.Card.Import
         public int amount;
         public string movementType;
         public int drawCount = 1;
-        public List<string> drawCardTypes = new();
+        public string drawPool = "effect_draw";
+        public bool useDraft;
+        public int draftCandidateCount = 3;
         public int value = 1;
         public int minimum = 1;
         public int maximum = 6;

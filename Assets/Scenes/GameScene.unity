@@ -2828,6 +2828,7 @@ GameObject:
   - component: {fileID: 1226932185}
   - component: {fileID: 1226932184}
   - component: {fileID: 1226932188}
+  - component: {fileID: 1226932189}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2942,6 +2943,21 @@ MonoBehaviour:
   rollDiceButton: {fileID: 704553202}
   cardUseWindow: {fileID: 935946846}
   handCards: {fileID: 1133108388}
+--- !u!114 &1226932189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1226932183}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4570d2f431f4471b0400698c4fc77a1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.UI.GamePlay.DraftWindowView
+  cardViewPrefab: {fileID: 9105878751113951541, guid: 96cc80024aedbf2418dacb0fca674614, type: 3}
+  container: {fileID: 1226932187}
+  cardSpacing: 220
 --- !u!1 &1258426785
 GameObject:
   m_ObjectHideFlags: 0
@@ -3905,6 +3921,7 @@ MonoBehaviour:
   minimumPlayerCount: 2
   cardResponseTimeoutSeconds: 30
   gameUIView: {fileID: 1226932188}
+  draftWindowView: {fileID: 1226932189}
   gameResultView: {fileID: 1966997552}
   uiCardTargetSelector: {fileID: 1514497248}
   playerProfileContainerView: {fileID: 778242446}

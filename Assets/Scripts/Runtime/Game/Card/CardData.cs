@@ -5,6 +5,12 @@ using Runtime.Game.Card.ResponseCore;
 
 namespace Runtime.Game.Card
 {
+    public static class CardPoolIds
+    {
+        public const string TurnDraft = "turn_draft";
+        public const string EffectDraw = "effect_draw";
+    }
+
     public enum CardType
     {
         Normal,
@@ -25,6 +31,7 @@ namespace Runtime.Game.Card
         [Header("Card Data")]
         public string namespaceId;
         public string category;
+        public List<string> pools = new();
         public string cardName;
         public Sprite cardImage;
         

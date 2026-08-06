@@ -31,6 +31,7 @@ namespace Runtime.Game.Network
         private LocalPlayerContext _localPlayerContext;
         private ServerGameSessionService _sessionService;
         private ServerPlayerCommandService _playerCommandService;
+        private DraftService _draftService;
         private NetworkPlayerRegistry _playerRegistry;
         private GameLaunchCoordinator _gameLaunchCoordinator;
 
@@ -47,6 +48,7 @@ namespace Runtime.Game.Network
             LocalPlayerContext localPlayerContext,
             ServerGameSessionService sessionService,
             ServerPlayerCommandService playerCommandService,
+            DraftService draftService,
             NetworkPlayerRegistry playerRegistry,
             GameLaunchCoordinator gameLaunchCoordinator)
         {
@@ -56,6 +58,7 @@ namespace Runtime.Game.Network
             _localPlayerContext = localPlayerContext;
             _sessionService = sessionService;
             _playerCommandService = playerCommandService;
+            _draftService = draftService;
             _playerRegistry = playerRegistry;
             _gameLaunchCoordinator = gameLaunchCoordinator;
 
@@ -185,6 +188,16 @@ namespace Runtime.Game.Network
                 CmdNoCardResponse(cardPlayId, entryId);
         }
 
+        public void RequestDraftSelection(int draftId, int optionIndex)
+        {
+            if (!IsClientInitialized || draftId <= 0 || optionIndex < 0)
+                return;
+
+            int playerId = _localPlayerContext.CurrentPlayerId;
+            if (playerId >= 0)
+                CmdRequestDraftSelection(playerId, draftId, optionIndex);
+        }
+
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestRollDice(
             int playerId,
@@ -277,6 +290,21 @@ namespace Runtime.Game.Network
                 entryId,
                 selection,
                 this);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestDraftSelection(
+            int playerId,
+            int draftId,
+            int optionIndex,
+            NetworkConnection caller = null)
+        {
+            if (!_draftService.TrySelect(caller, playerId, draftId, optionIndex))
+            {
+                UnityEngine.Debug.LogWarning(
+                    $"[NetworkGameManager] Draft selection rejected. " +
+                    $"PlayerId: {playerId}, DraftId: {draftId}, Option: {optionIndex}");
+            }
         }
 
         [ObserversRpc]
