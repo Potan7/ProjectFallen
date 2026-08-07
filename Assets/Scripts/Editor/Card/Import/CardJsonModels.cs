@@ -59,6 +59,7 @@ namespace ProjectFallen.Editor.Card.Import
         public int value = 1;
         public int minimum = 1;
         public int maximum = 6;
+        public bool includeOwner = true;
     }
 
     internal sealed class LoadedCardJson

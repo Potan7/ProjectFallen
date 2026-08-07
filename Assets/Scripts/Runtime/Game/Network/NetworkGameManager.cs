@@ -375,7 +375,16 @@ namespace Runtime.Game.Network
         [Server]
         public void BroadcastTrapPlacement(ArmedTrapInstance trap)
         {
-            if (trap == null || trap.Binding.Kind != TrapBindingKind.BoardTile)
+            if (trap == null)
+                return;
+
+            if (trap.Binding.Kind == TrapBindingKind.Global)
+            {
+                RpcUpdateGlobalTrapCount(trap.OwnerPlayerId, 1);
+                return;
+            }
+
+            if (trap.Binding.Kind != TrapBindingKind.BoardTile)
                 return;
 
             int linePlayerId = trap.Binding.PlayerId;
@@ -395,7 +404,16 @@ namespace Runtime.Game.Network
         [Server]
         public void BroadcastTrapRemoval(ArmedTrapInstance trap)
         {
-            if (trap == null || trap.Binding.Kind != TrapBindingKind.BoardTile)
+            if (trap == null)
+                return;
+
+            if (trap.Binding.Kind == TrapBindingKind.Global)
+            {
+                RpcUpdateGlobalTrapCount(trap.OwnerPlayerId, -1);
+                return;
+            }
+
+            if (trap.Binding.Kind != TrapBindingKind.BoardTile)
                 return;
 
             int linePlayerId = trap.Binding.PlayerId;
@@ -493,6 +511,12 @@ namespace Runtime.Game.Network
             bool visible)
         {
             _stateBridge.ApplyTrapIndicator(linePlayerId, tileIndex, visible, isSecret: true);
+        }
+
+        [ObserversRpc]
+        private void RpcUpdateGlobalTrapCount(int ownerPlayerId, int delta)
+        {
+            _stateBridge.ApplyGlobalTrapCountDelta(ownerPlayerId, delta);
         }
 
         private bool TryGetTrapOwnerConnection(

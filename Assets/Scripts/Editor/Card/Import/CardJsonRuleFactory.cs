@@ -65,6 +65,7 @@ namespace ProjectFallen.Editor.Card.Import
             return json.kind.ToLowerInvariant() switch
             {
                 "selectedplayer" => new SelectedPlayerTrapBinding(),
+                "global" => new GlobalTrapBinding(json.includeOwner),
                 "selectedboardtile" => new SelectedBoardTileTrapBinding(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };

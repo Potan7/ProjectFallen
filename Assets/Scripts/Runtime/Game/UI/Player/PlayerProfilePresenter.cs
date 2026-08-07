@@ -73,6 +73,13 @@ namespace Runtime.Game.UI.Player
                 {
                     UpdatePlayerPosition(player.PlayerId, position);
                 }
+
+                if (_gameUIState.GlobalTrapCounts.TryGetValue(
+                        player.PlayerId,
+                        out int trapCount))
+                {
+                    UpdateGlobalTrapCount(player.PlayerId, trapCount);
+                }
             }
 
             _gameUIState.CurrentTurnPlayerId
@@ -90,6 +97,18 @@ namespace Runtime.Game.UI.Player
                 .ObserveDictionaryReplace()
                 .Subscribe(this, static (change, presenter) =>
                     presenter.UpdatePlayerPosition(change.Key, change.NewValue))
+                .AddTo(ref _disposableBag);
+
+            _gameUIState.GlobalTrapCounts
+                .ObserveDictionaryAdd()
+                .Subscribe(this, static (change, presenter) =>
+                    presenter.UpdateGlobalTrapCount(change.Key, change.Value))
+                .AddTo(ref _disposableBag);
+
+            _gameUIState.GlobalTrapCounts
+                .ObserveDictionaryReplace()
+                .Subscribe(this, static (change, presenter) =>
+                    presenter.UpdateGlobalTrapCount(change.Key, change.NewValue))
                 .AddTo(ref _disposableBag);
         }
 
@@ -129,6 +148,16 @@ namespace Runtime.Game.UI.Player
                     out PlayerProfileView profileView))
             {
                 profileView.SetPlayerLineText(position);
+            }
+        }
+
+        private void UpdateGlobalTrapCount(int playerId, int count)
+        {
+            if (_containerView.TryGetPlayerProfile(
+                    playerId,
+                    out PlayerProfileView profileView))
+            {
+                profileView.SetGlobalTrapCount(count);
             }
         }
     }

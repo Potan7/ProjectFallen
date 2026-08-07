@@ -80,6 +80,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly ReactiveProperty<int> WinnerPlayerId = new(-1);
 
         public readonly ObservableDictionary<int, int> PlayerPositions = new();
+        public readonly ObservableDictionary<int, int> GlobalTrapCounts = new();
 
         // 현재 대응 창을 카드 클릭 처리에서도 동일하게 참조합니다.
         public CardUseAnnouncement? PendingCardUse { get; set; }

@@ -279,5 +279,13 @@ namespace Runtime.Game.Network
             // RPC 수신 범위에 맞는 공개 또는 비공개 함정 개수만 갱신합니다.
             boardInfo.TileSpan[tileIndex].SetTrapIndicatorVisible(visible, isSecret);
         }
+
+        public void ApplyGlobalTrapCountDelta(int ownerPlayerId, int delta)
+        {
+            _gameUIState.GlobalTrapCounts.TryGetValue(ownerPlayerId, out int currentCount);
+            // 전역 함정은 존재 개수만 공개하고 카드 ID와 감시 대상은 숨깁니다.
+            _gameUIState.GlobalTrapCounts[ownerPlayerId] =
+                UnityEngine.Mathf.Max(0, currentCount + delta);
+        }
     }
 }

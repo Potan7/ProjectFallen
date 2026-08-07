@@ -15,6 +15,7 @@ namespace Runtime.Game.UI.Player
         [SerializeField] private TextMeshProUGUI playerLineText;
         [SerializeField] private Image playerProfileImage;
         [SerializeField] private Image highlightImage;
+        [SerializeField] private Image globalTrapIndicator;
 
         private Action<int> _onClicked;
 
@@ -34,6 +35,7 @@ namespace Runtime.Game.UI.Player
             _onClicked = onClicked;
 
             SetPlayerLineText(0);
+            SetGlobalTrapCount(0);
             SetHighlightActive(false);
         }
 
@@ -45,6 +47,11 @@ namespace Runtime.Game.UI.Player
         public void SetPlayerLineText(int index)
         {
             playerLineText.SetText("Pos: {0}", index);
+        }
+
+        public void SetGlobalTrapCount(int count)
+        {
+            globalTrapIndicator.gameObject.SetActive(count > 0);
         }
 
         public void OnPointerDown(PointerEventData eventData)

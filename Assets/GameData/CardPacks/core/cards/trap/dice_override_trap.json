@@ -6,7 +6,7 @@
   "imageAssetPath": "",
   "conditions": [],
   "target": {
-    "kind": "selectedPlayer"
+    "kind": "self"
   },
   "effects": [
     {
@@ -15,7 +15,8 @@
   ],
   "trap": {
     "binding": {
-      "kind": "selectedPlayer"
+      "kind": "global",
+      "includeOwner": false
     },
     "trigger": {
       "kind": "diceRollRange",

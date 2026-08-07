@@ -33,7 +33,7 @@ namespace ProjectFallen.Editor.Card.Import
         private static readonly HashSet<string> BindingKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                "selectedPlayer", "selectedBoardTile",
+                "selectedPlayer", "global", "selectedBoardTile",
             };
         private static readonly HashSet<string> TriggerKinds =
             new(StringComparer.OrdinalIgnoreCase)

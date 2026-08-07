@@ -7,6 +7,7 @@ namespace Runtime.Game.Card
     {
         private readonly Dictionary<TileKey, List<ArmedTrapInstance>> _trapsByTile = new();
         private readonly Dictionary<int, List<ArmedTrapInstance>> _trapsByPlayer = new();
+        private readonly List<ArmedTrapInstance> _globalTraps = new();
 
         private int _nextInstanceId = 1;
         private long _nextArmedOrder = 1;
@@ -54,6 +55,8 @@ namespace Runtime.Game.Card
 
             if (_trapsByPlayer.TryGetValue(payload.SubjectPlayerId, out List<ArmedTrapInstance> playerTraps))
                 results.AddRange(playerTraps);
+
+            results.AddRange(_globalTraps);
         }
 
         public void ConsumeForActivation(ArmedTrapInstance trap)
@@ -74,6 +77,7 @@ namespace Runtime.Game.Card
         {
             _trapsByTile.Clear();
             _trapsByPlayer.Clear();
+            _globalTraps.Clear();
             _nextInstanceId = 1;
             _nextArmedOrder = 1;
         }
@@ -85,7 +89,10 @@ namespace Runtime.Game.Card
 
         private List<ArmedTrapInstance> GetOrCreateBucket(in TrapBinding binding)
         {
-            if (binding.Kind == TrapBindingKind.Player)
+            if (binding.Kind == TrapBindingKind.Global)
+                return _globalTraps;
+
+            if (binding.Kind == TrapBindingKind.TargetPlayer)
             {
                 if (!_trapsByPlayer.TryGetValue(binding.PlayerId, out List<ArmedTrapInstance> playerBucket))
                 {
@@ -108,7 +115,10 @@ namespace Runtime.Game.Card
 
         private List<ArmedTrapInstance> GetBucket(in TrapBinding binding)
         {
-            if (binding.Kind == TrapBindingKind.Player)
+            if (binding.Kind == TrapBindingKind.Global)
+                return _globalTraps;
+
+            if (binding.Kind == TrapBindingKind.TargetPlayer)
             {
                 _trapsByPlayer.TryGetValue(binding.PlayerId, out List<ArmedTrapInstance> playerBucket);
                 return playerBucket;
@@ -122,7 +132,10 @@ namespace Runtime.Game.Card
 
         private void RemoveBucket(in TrapBinding binding)
         {
-            if (binding.Kind == TrapBindingKind.Player)
+            if (binding.Kind == TrapBindingKind.Global)
+                return;
+
+            if (binding.Kind == TrapBindingKind.TargetPlayer)
             {
                 _trapsByPlayer.Remove(binding.PlayerId);
                 return;
