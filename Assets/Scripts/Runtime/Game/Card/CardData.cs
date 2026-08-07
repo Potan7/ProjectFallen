@@ -76,6 +76,7 @@ namespace Runtime.Game.Card
         public readonly int RootPlayerId;
         public readonly CardData RootCard;
         public readonly CardUseSelection RootSelection;
+        public readonly bool RootIsTrapTrigger;
         public readonly int ResponseTargetEntryId;
         public readonly CardUseSelection CounterSelection;
 
@@ -90,7 +91,8 @@ namespace Runtime.Game.Card
             CardData rootCard,
             CardUseSelection rootSelection,
             int responseTargetEntryId = -1,
-            CardUseSelection counterSelection = default)
+            CardUseSelection counterSelection = default,
+            bool rootIsTrapTrigger = false)
         {
             ResponderPlayerId = responderPlayerId;
             CurrentEntryId = currentEntryId;
@@ -101,6 +103,7 @@ namespace Runtime.Game.Card
             RootPlayerId = rootPlayerId;
             RootCard = rootCard;
             RootSelection = rootSelection;
+            RootIsTrapTrigger = rootIsTrapTrigger;
             ResponseTargetEntryId = responseTargetEntryId;
             CounterSelection = counterSelection;
         }
@@ -142,6 +145,15 @@ namespace Runtime.Game.Card
             return context.RootCard != null &&
                    context.RootSelection.TileIndex < 0 &&
                    context.RootSelection.PlayerId == context.ResponderPlayerId;
+        }
+    }
+
+    [Serializable]
+    public sealed class RootIsTrapTriggerCondition : CardResponseCondition
+    {
+        public override bool IsSatisfied(in CardResponseContext context)
+        {
+            return context.RootIsTrapTrigger;
         }
     }
 

@@ -60,6 +60,7 @@ namespace Runtime.Game.Network
             int rootPlayerId,
             ulong rootNetworkCardId,
             CardUseSelection rootSelection,
+            bool rootIsTrapTrigger,
             float responseTimeoutSeconds,
             int localClientId)
         {
@@ -90,7 +91,8 @@ namespace Runtime.Game.Network
                                        rootEntryId,
                                        rootPlayerId,
                                        rootCard,
-                                       rootSelection);
+                                       rootSelection,
+                                       rootIsTrapTrigger);
             var announcement = new CardUseAnnouncement(
                 cardPlayId,
                 entryId,
@@ -103,6 +105,7 @@ namespace Runtime.Game.Network
                 rootPlayerId,
                 rootNamespaceId,
                 rootSelection,
+                rootIsTrapTrigger,
                 responseTimeoutSeconds);
             _gameUIState.PendingCardUse = waitsForCounter ? announcement : null;
             _gameUIState.OnCardUseAnnounced.OnNext(announcement);
@@ -133,7 +136,8 @@ namespace Runtime.Game.Network
             int rootEntryId,
             int rootPlayerId,
             CardData rootCard,
-            CardUseSelection rootSelection)
+            CardUseSelection rootSelection,
+            bool rootIsTrapTrigger)
         {
             PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
             if (playerInfos == null)
@@ -167,7 +171,8 @@ namespace Runtime.Game.Network
                                 rootEntryId,
                                 rootPlayerId,
                                 rootCard,
-                                rootSelection)))
+                                rootSelection,
+                                rootIsTrapTrigger: rootIsTrapTrigger)))
                     {
                         _localPlayerContext.TrySelectControlledPlayer(playerInfo.PlayerId);
                         return true;

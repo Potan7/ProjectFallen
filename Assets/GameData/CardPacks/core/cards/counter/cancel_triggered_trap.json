@@ -1,0 +1,26 @@
+{
+  "name": "함정 해제",
+  "description": "나에게 발동한 함정 효과를 무효화합니다.",
+  "type": "Counter",
+  "pools": ["turn_draft", "effect_draw"],
+  "imageAssetPath": "",
+  "conditions": [],
+  "target": {
+    "kind": "self"
+  },
+  "effects": [],
+  "responseTarget": "RootCard",
+  "responseConditions": [
+    {
+      "kind": "rootIsTrapTrigger"
+    },
+    {
+      "kind": "rootCardTargetsResponder"
+    }
+  ],
+  "responseEffects": [
+    {
+      "kind": "cancelCard"
+    }
+  ]
+}

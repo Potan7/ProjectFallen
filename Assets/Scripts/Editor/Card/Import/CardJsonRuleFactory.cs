@@ -45,6 +45,7 @@ namespace ProjectFallen.Editor.Card.Import
             {
                 "anycard" => new AnyCardResponseCondition(),
                 "rootcardtargetsresponder" => new RootCardTargetsResponderCondition(),
+                "rootistraptrigger" => new RootIsTrapTriggerCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Serialization;
@@ -21,7 +22,8 @@ namespace Runtime.Game.Card
 
         public async UniTask ResolveAsync(
             TrapTriggerPayload payload,
-            GameplayResolutionOutput output)
+            GameplayResolutionOutput output,
+            Func<ArmedTrapInstance, int, UniTask<bool>> confirmActivation = null)
         {
             if (payload == null || output == null)
                 return;
@@ -51,6 +53,13 @@ namespace Runtime.Game.Card
                 if (trap.RemainingActivations <= 0)
                     output.AddConsumedTrap(trap);
 
+                // 함정은 소모하되 대응으로 무효화되면 실제 효과만 실행하지 않습니다.
+                if (confirmActivation != null &&
+                    !await confirmActivation(trap, payload.SubjectPlayerId))
+                {
+                    continue;
+                }
+
                 var selection = new CardUseSelection(payload.SubjectPlayerId);
                 var request = new CardRuleRequest(trap.OwnerPlayerId, selection, trap.SourceCard);
                 var context = new CardRuleContext(request, _services, output, payload);
@@ -68,7 +77,10 @@ namespace Runtime.Game.Card
             }
         }
 
-        public async UniTask ResolveMovementCheckpointsAsync(GameplayResolutionOutput output)
+        public async UniTask ResolveMovementCheckpointsAsync(
+            GameplayResolutionOutput output,
+            Func<ArmedTrapInstance, int, UniTask<bool>> confirmActivation = null,
+            Func<PlayerMovementData, UniTask> presentMovement = null)
         {
             if (output == null)
                 return;
@@ -83,9 +95,14 @@ namespace Runtime.Game.Card
                 }
 
                 PlayerMovementData movement = output.Movements[movementIndex++];
+                // 도착 연출이 끝난 뒤 해당 칸의 함정 발동과 대응창을 시작합니다.
+                if (presentMovement != null)
+                    await presentMovement(movement);
+
                 await ResolveAsync(
                     new PlayerLandedTriggerPayload(movement.PlayerId, movement.ToIndex),
-                    output);
+                    output,
+                    confirmActivation);
             }
         }
 

@@ -23,16 +23,25 @@ namespace Runtime.Game.UI.GamePlay
             noResponseButton.gameObject.SetActive(false);
         }
 
-        public void Show(int cardPlayId, int playerId, string cardName, bool canRespond)
+        public void Show(
+            int cardPlayId,
+            int playerId,
+            string cardName,
+            bool canRespond,
+            bool isTrapTrigger = false)
         {
             _shownCardPlayId = cardPlayId;
-            announcementText.SetText(
-                ZString.Format("Player {0}: {1}", playerId, cardName));
+            // 함정 발동은 일반 카드 사용과 구분해 대응 이유를 바로 알 수 있게 합니다.
+            announcementText.SetText(isTrapTrigger
+                ? ZString.Format("Player {0} triggered trap: {1}", playerId, cardName)
+                : ZString.Format("Player {0}: {1}", playerId, cardName));
             announcementText.gameObject.SetActive(true);
             noResponseButton.gameObject.SetActive(canRespond);
             noResponseButton.interactable = canRespond;
 
-            DevLog.Log($"[CardUse] Player {playerId} used {cardName}.");
+            DevLog.Log(isTrapTrigger
+                ? $"[Trap] Player {playerId} triggered {cardName}."
+                : $"[CardUse] Player {playerId} used {cardName}.");
         }
 
         public void Hide(int cardPlayId)

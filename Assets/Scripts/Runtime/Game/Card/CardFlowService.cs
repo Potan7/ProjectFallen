@@ -37,6 +37,7 @@ namespace Runtime.Game.Card
             public CardData Card;
             public CardUseSelection Selection;
             public int ResponseTargetEntryId;
+            public bool IsTrapTrigger;
         }
 
         private readonly HashSet<int> _noResponseClientIds = new();
@@ -51,8 +52,9 @@ namespace Runtime.Game.Card
         private double _responseWindowOpenedAt;
         private bool _pendingWaitsForCounter;
         private bool _pendingCounterAccepted;
+        private bool _isResolvingCardUse;
 
-        public bool IsCardUsePending => _pendingCardPlayId > 0;
+        public bool IsCardUsePending => _isResolvingCardUse || _pendingCardPlayId > 0;
 
         public CardFlowService(
             IGameFlowService gameFlowService,
@@ -213,9 +215,8 @@ namespace Runtime.Game.Card
                 return false;
             }
 
-            int cardPlayId = _nextCardPlayId++;
-            if (_nextCardPlayId <= 0)
-                _nextCardPlayId = 1;
+            int cardPlayId = NextCardPlayId();
+            _isResolvingCardUse = true;
 
             bool waitsForCounter = !card.skipCounterResponse;
             var rootEntry = new PendingCardEntry
@@ -248,6 +249,7 @@ namespace Runtime.Game.Card
                     player.PlayerId,
                     networkCardId,
                     selection,
+                    rootIsTrapTrigger: false,
                     (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
 
                 await WaitForCardResponsesAsync();
@@ -260,6 +262,7 @@ namespace Runtime.Game.Card
                 bool rootCancelled = responseResolution.IsCancelled(rootEntry.EntryId);
                 CardUseSelection resolvedSelection =
                     responseResolution.GetSelection(rootEntry.EntryId);
+                EndPendingCardUse();
 
                 // 대상 변경도 서버에서 원본 카드의 대상 규칙을 다시 검증합니다.
                 if (!rootCancelled &&
@@ -296,7 +299,17 @@ namespace Runtime.Game.Card
                 if (!result.Succeeded)
                     return false;
 
-                await _trapTriggerResolver.ResolveMovementCheckpointsAsync(result.Output);
+                await _trapTriggerResolver.ResolveMovementCheckpointsAsync(
+                    result.Output,
+                    (trap, subjectPlayerId) => ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameStateBroadcaster),
+                    movement => _movementDispatcher.DispatchAsync(
+                        movement,
+                        requiredClientCount,
+                        movementBroadcaster));
 
                 // 카드와 연쇄 함정까지 반영된 최종 서버 위치로 승리를 판정합니다.
                 bool gameEnded = _victoryService.TryResolve(
@@ -305,14 +318,6 @@ namespace Runtime.Game.Card
 
                 for (int i = 0; i < result.Output.ArmedTraps.Count; i++)
                     gameStateBroadcaster.BroadcastTrapPlacement(result.Output.ArmedTraps[i]);
-
-                for (int i = 0; i < result.Output.Movements.Count; i++)
-                {
-                    await _movementDispatcher.DispatchAsync(
-                        result.Output.Movements[i],
-                        requiredClientCount,
-                        movementBroadcaster);
-                }
 
                 // 말이 함정 칸에 도착한 연출이 끝난 뒤 인디케이터를 제거합니다.
                 for (int i = 0; i < result.Output.ConsumedTraps.Count; i++)
@@ -328,6 +333,71 @@ namespace Runtime.Game.Card
                 if (!announcementClosed)
                     gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
 
+                EndPendingCardUse();
+                _isResolvingCardUse = false;
+            }
+        }
+
+        public async UniTask<bool> ServerConfirmTrapActivationAsync(
+            ArmedTrapInstance trap,
+            int subjectPlayerId,
+            int requiredClientCount,
+            INetworkGameStateBroadcaster gameStateBroadcaster)
+        {
+            if (trap?.SourceCard == null || gameStateBroadcaster == null)
+                return true;
+
+            if (_pendingCardPlayId > 0 ||
+                !_cardDatabase.TryGetNetworkCardId(
+                    trap.SourceCard.namespaceId,
+                    out ulong networkCardId))
+            {
+                Debug.LogError("[CardFlowService] Trap response window could not be opened.");
+                return true;
+            }
+
+            int cardPlayId = NextCardPlayId();
+            var selection = new CardUseSelection(subjectPlayerId);
+            var rootEntry = new PendingCardEntry
+            {
+                EntryId = NextEntryId(),
+                PlayerId = trap.OwnerPlayerId,
+                Card = trap.SourceCard,
+                Selection = selection,
+                ResponseTargetEntryId = -1,
+                IsTrapTrigger = true,
+            };
+
+            BeginPendingCardUse(
+                cardPlayId,
+                rootEntry,
+                requiredClientCount,
+                waitsForCounter: true);
+            RegisterServerKnownNoResponses();
+
+            try
+            {
+                // 기존 카드 대응 전파를 재사용해 함정 카운터도 같은 UI와 RPC를 거칩니다.
+                gameStateBroadcaster.BroadcastCardUseStarted(
+                    cardPlayId,
+                    rootEntry.EntryId,
+                    trap.OwnerPlayerId,
+                    networkCardId,
+                    waitsForCounter: true,
+                    selection,
+                    rootEntry.EntryId,
+                    trap.OwnerPlayerId,
+                    networkCardId,
+                    selection,
+                    rootIsTrapTrigger: true,
+                    (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
+
+                await WaitForCardResponsesAsync();
+                return !ResolveResponseStack().IsCancelled(rootEntry.EntryId);
+            }
+            finally
+            {
+                gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
                 EndPendingCardUse();
             }
         }
@@ -362,7 +432,8 @@ namespace Runtime.Game.Card
                         announcement.RootEntryId,
                         announcement.RootPlayerId,
                         rootCard,
-                        announcement.RootSelection));
+                        announcement.RootSelection,
+                        rootIsTrapTrigger: announcement.RootIsTrapTrigger));
             }
 
             return false;
@@ -467,6 +538,7 @@ namespace Runtime.Game.Card
                 root.PlayerId,
                 rootNetworkCardId,
                 projected.GetSelection(root.EntryId),
+                root.IsTrapTrigger,
                 (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
             previousWindow?.TrySetResult(false);
             return true;
@@ -620,7 +692,8 @@ namespace Runtime.Game.Card
                 root.EntryId,
                 root.PlayerId,
                 root.Card,
-                projected.GetSelection(root.EntryId));
+                projected.GetSelection(root.EntryId),
+                rootIsTrapTrigger: root.IsTrapTrigger);
         }
 
         private CardResponseResolution ResolveResponseStack()
@@ -644,7 +717,8 @@ namespace Runtime.Game.Card
                         root.Card,
                         resolution.GetSelection(root.EntryId),
                         counter.ResponseTargetEntryId,
-                        counter.Selection);
+                        counter.Selection,
+                        root.IsTrapTrigger);
                     CardResponseRules.Apply(counter.Card, context, resolution);
                 });
         }
@@ -665,6 +739,14 @@ namespace Runtime.Game.Card
             if (_nextEntryId <= 0)
                 _nextEntryId = 1;
             return entryId;
+        }
+
+        private int NextCardPlayId()
+        {
+            int cardPlayId = _nextCardPlayId++;
+            if (_nextCardPlayId <= 0)
+                _nextCardPlayId = 1;
+            return cardPlayId;
         }
 
         private void EndPendingCardUse()

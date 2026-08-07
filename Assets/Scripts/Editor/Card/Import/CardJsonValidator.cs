@@ -26,7 +26,7 @@ namespace ProjectFallen.Editor.Card.Import
         private static readonly HashSet<string> ResponseConditionKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                "anyCard", "rootCardTargetsResponder",
+                "anyCard", "rootCardTargetsResponder", "rootIsTrapTrigger",
             };
         private static readonly HashSet<string> ResponseEffectKinds =
             new(StringComparer.OrdinalIgnoreCase) { "cancelCard", "redirectCard" };

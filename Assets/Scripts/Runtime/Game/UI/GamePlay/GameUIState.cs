@@ -32,6 +32,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly int RootPlayerId;
         public readonly string RootNamespaceId;
         public readonly CardUseSelection RootSelection;
+        public readonly bool RootIsTrapTrigger;
         public readonly float ResponseTimeoutSeconds;
 
         public CardUseAnnouncement(
@@ -46,6 +47,7 @@ namespace Runtime.Game.UI.GamePlay
             int rootPlayerId,
             string rootNamespaceId,
             CardUseSelection rootSelection,
+            bool rootIsTrapTrigger,
             float responseTimeoutSeconds)
         {
             CardPlayId = cardPlayId;
@@ -59,6 +61,7 @@ namespace Runtime.Game.UI.GamePlay
             RootPlayerId = rootPlayerId;
             RootNamespaceId = rootNamespaceId;
             RootSelection = rootSelection;
+            RootIsTrapTrigger = rootIsTrapTrigger;
             ResponseTimeoutSeconds = responseTimeoutSeconds;
         }
     }

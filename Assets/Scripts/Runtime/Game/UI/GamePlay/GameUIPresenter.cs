@@ -108,9 +108,12 @@ namespace Runtime.Game.UI.GamePlay
                     {
                         presenter._view.CardUseWindow.Show(
                             announcement.CardPlayId,
-                            announcement.PlayerId,
+                            announcement.RootIsTrapTrigger
+                                ? announcement.RootSelection.PlayerId
+                                : announcement.PlayerId,
                             card.cardName,
-                            announcement.CanLocalRespond);
+                            announcement.CanLocalRespond,
+                            announcement.RootIsTrapTrigger);
                     }
                 })
                 .AddTo(ref _disposableBag);

@@ -342,6 +342,7 @@ namespace Runtime.Game.Network
             int rootPlayerId,
             ulong rootNetworkCardId,
             CardUseSelection rootSelection,
+            bool rootIsTrapTrigger,
             float responseTimeoutSeconds)
         {
             RpcCardUseStarted(
@@ -355,6 +356,7 @@ namespace Runtime.Game.Network
                 rootPlayerId,
                 rootNetworkCardId,
                 rootSelection,
+                rootIsTrapTrigger,
                 responseTimeoutSeconds);
         }
 
@@ -448,6 +450,7 @@ namespace Runtime.Game.Network
             int rootPlayerId,
             ulong rootNetworkCardId,
             CardUseSelection rootSelection,
+            bool rootIsTrapTrigger,
             float responseTimeoutSeconds)
         {
             bool hasCounterCard = _stateBridge.ApplyCardUseStarted(
@@ -461,6 +464,7 @@ namespace Runtime.Game.Network
                 rootPlayerId,
                 rootNetworkCardId,
                 rootSelection,
+                rootIsTrapTrigger,
                 responseTimeoutSeconds,
                 ClientManager.Connection.ClientId);
 

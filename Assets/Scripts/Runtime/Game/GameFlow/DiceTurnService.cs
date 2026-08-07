@@ -15,6 +15,7 @@ namespace Runtime.Game.GameFlow
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly TurnFlowService _turnFlowService;
         private readonly TrapTriggerResolver _trapTriggerResolver;
+        private readonly CardFlowService _cardFlowService;
         private readonly VictoryService _victoryService;
         private bool _isResolvingRoll;
 
@@ -25,6 +26,7 @@ namespace Runtime.Game.GameFlow
             IMovementPresentationDispatcher movementDispatcher,
             TurnFlowService turnFlowService,
             TrapTriggerResolver trapTriggerResolver,
+            CardFlowService cardFlowService,
             VictoryService victoryService)
         {
             _diceService = diceService;
@@ -33,6 +35,7 @@ namespace Runtime.Game.GameFlow
             _movementDispatcher = movementDispatcher;
             _turnFlowService = turnFlowService;
             _trapTriggerResolver = trapTriggerResolver;
+            _cardFlowService = cardFlowService;
             _victoryService = victoryService;
         }
 
@@ -67,7 +70,14 @@ namespace Runtime.Game.GameFlow
                     suppliedDiceResult ?? _diceService.RollDice();
                 var output = new GameplayResolutionOutput();
                 var dicePayload = new DiceRolledTriggerPayload(playerId, rawDiceResult);
-                await _trapTriggerResolver.ResolveAsync(dicePayload, output);
+                await _trapTriggerResolver.ResolveAsync(
+                    dicePayload,
+                    output,
+                    (trap, subjectPlayerId) => _cardFlowService.ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameStateBroadcaster));
 
                 int diceResult = dicePayload.CurrentValue;
                 gameStateBroadcaster.SetLastDiceResult(diceResult);
@@ -83,7 +93,17 @@ namespace Runtime.Game.GameFlow
                         $"[DiceTurnService] Player {playerId} rolled {rawDiceResult}, resolved to {diceResult}. Moved {movementData.FromIndex} -> {movementData.ToIndex}");
                 }
 
-                await _trapTriggerResolver.ResolveMovementCheckpointsAsync(output);
+                await _trapTriggerResolver.ResolveMovementCheckpointsAsync(
+                    output,
+                    (trap, subjectPlayerId) => _cardFlowService.ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameStateBroadcaster),
+                    movement => _movementDispatcher.DispatchAsync(
+                        movement,
+                        requiredClientCount,
+                        movementBroadcaster));
 
                 // 서버 승리 상태는 연출 전에 잠가 추가 명령을 차단합니다.
                 bool gameEnded = _victoryService.TryResolve(
@@ -92,14 +112,6 @@ namespace Runtime.Game.GameFlow
 
                 for (int i = 0; i < output.ArmedTraps.Count; i++)
                     gameStateBroadcaster.BroadcastTrapPlacement(output.ArmedTraps[i]);
-
-                for (int i = 0; i < output.Movements.Count; i++)
-                {
-                    await _movementDispatcher.DispatchAsync(
-                        output.Movements[i],
-                        requiredClientCount,
-                        movementBroadcaster);
-                }
 
                 // 모든 클라이언트의 이동 완료 응답 후 함정 표시를 갱신합니다.
                 for (int i = 0; i < output.ConsumedTraps.Count; i++)

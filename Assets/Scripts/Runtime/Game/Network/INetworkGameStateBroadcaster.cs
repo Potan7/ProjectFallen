@@ -16,6 +16,7 @@ namespace Runtime.Game.Network
             int rootPlayerId,
             ulong rootNetworkCardId,
             CardUseSelection rootSelection,
+            bool rootIsTrapTrigger,
             float responseTimeoutSeconds);
         void BroadcastCardUseResolved(int cardPlayId);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
