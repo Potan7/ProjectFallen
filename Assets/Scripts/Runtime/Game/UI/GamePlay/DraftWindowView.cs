@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using R3;
 using Runtime.Game.Card;
@@ -16,6 +17,8 @@ namespace Runtime.Game.UI.GamePlay
         private readonly List<UICardView> _activeViews = new();
         private readonly List<UICardView> _pooledViews = new();
         private readonly Subject<int> _onOptionClicked = new();
+        private Action<CardData> _onDetailRequested;
+        private Action<CardData> _onDetailClosed;
 
         public Observable<int> OnOptionClicked => _onOptionClicked;
 
@@ -31,6 +34,7 @@ namespace Runtime.Game.UI.GamePlay
                     new HandCard(i + 1, candidates[i].namespaceId),
                     candidates[i],
                     OnCardClicked);
+                cardView.SetDetailCallbacks(_onDetailRequested, _onDetailClosed);
                 cardView.SetLayout(
                     new Vector2((i - center) * cardSpacing, 0f),
                     0f,
@@ -50,6 +54,16 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             _activeViews.Clear();
+        }
+
+        public void SetDetailCallbacks(
+            Action<CardData> onDetailRequested,
+            Action<CardData> onDetailClosed)
+        {
+            _onDetailRequested = onDetailRequested;
+            _onDetailClosed = onDetailClosed;
+            for (int i = 0; i < _activeViews.Count; i++)
+                _activeViews[i].SetDetailCallbacks(onDetailRequested, onDetailClosed);
         }
 
         private UICardView TakeView()

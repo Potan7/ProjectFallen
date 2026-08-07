@@ -64,6 +64,7 @@ namespace Runtime.Game.UI.GamePlay
         public async UniTask StartAsync(CancellationToken cancellation = default)
         {
             _presenterCts = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            _view.ConfigureCardDetails(_draftWindow);
 
             await UniTask.WaitUntil(this, (t) => t._networkGameManager.IsClientInitialized, 
                 cancellationToken: cancellation);
@@ -111,7 +112,7 @@ namespace Runtime.Game.UI.GamePlay
                             announcement.RootIsTrapTrigger
                                 ? announcement.RootSelection.PlayerId
                                 : announcement.PlayerId,
-                            card.cardName,
+                            card,
                             announcement.CanLocalRespond,
                             announcement.RootIsTrapTrigger);
                     }

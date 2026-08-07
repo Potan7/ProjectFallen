@@ -22,11 +22,14 @@ namespace Runtime.Game.UI.GamePlay
         private readonly List<UICardView> _pooledCardViews = new();
         private readonly List<UICardView> _fadingCardViews = new();
         private Predicate<int> _visibilityFilter;
+        private Action<CardData> _onDetailRequested;
+        private Action<CardData> _onDetailClosed;
 
         public void Add(HandCard handCard, CardData card, Action<int> onClicked)
         {
             UICardView cardView = TakeCardView();
             cardView.Setup(handCard, card, onClicked);
+            cardView.SetDetailCallbacks(_onDetailRequested, _onDetailClosed);
             cardView.SetVisible(_visibilityFilter == null || _visibilityFilter(handCard.InstanceId));
             _cardViews.Add(cardView);
             RefreshLayout();
@@ -87,6 +90,16 @@ namespace Runtime.Game.UI.GamePlay
         public void ShowAll()
         {
             SetVisibilityFilter(null);
+        }
+
+        public void SetDetailCallbacks(
+            Action<CardData> onDetailRequested,
+            Action<CardData> onDetailClosed)
+        {
+            _onDetailRequested = onDetailRequested;
+            _onDetailClosed = onDetailClosed;
+            for (int i = 0; i < _cardViews.Count; i++)
+                _cardViews[i].SetDetailCallbacks(onDetailRequested, onDetailClosed);
         }
 
         private UICardView TakeCardView()

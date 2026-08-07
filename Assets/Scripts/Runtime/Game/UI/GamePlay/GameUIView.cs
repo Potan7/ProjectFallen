@@ -20,6 +20,7 @@ namespace Runtime.Game.UI.GamePlay
 
         [Header("Card")]
         [SerializeField] private HandCardContainerView handCards;
+        [SerializeField] private CardDetailView cardDetailView;
 
         private Action<int> _cachedCardClickHandler;
 
@@ -83,6 +84,14 @@ namespace Runtime.Game.UI.GamePlay
         public void ShowAllHandCards()
         {
             handCards.ShowAll();
+        }
+
+        public void ConfigureCardDetails(DraftWindowView draftWindow)
+        {
+            // 카드가 표시되는 위치와 관계없이 하나의 상세 패널을 공유합니다.
+            handCards.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
+            cardUseWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
+            draftWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
         }
 
         private void OnClickCard(int instanceId)

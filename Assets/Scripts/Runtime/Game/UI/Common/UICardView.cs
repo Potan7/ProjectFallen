@@ -23,6 +23,8 @@ namespace Runtime.Game.UI.Common
         [SerializeField] private float fadeDuration = 0.2f;
 
         private Action<int> _onClicked;
+        private Action<CardData> _onDetailRequested;
+        private Action<CardData> _onDetailClosed;
         private RectTransform _rectTransform;
         private Vector2 _layoutPosition;
         private float _layoutAngle;
@@ -69,6 +71,7 @@ namespace Runtime.Game.UI.Common
 
         public void Release()
         {
+            CloseDetail();
             CancelMotions();
             gameObject.SetActive(false);
             _onClicked = null;
@@ -87,6 +90,9 @@ namespace Runtime.Game.UI.Common
         {
             if (_isFading)
                 return;
+
+            if (!visible)
+                CloseDetail();
 
             gameObject.SetActive(visible);
             if (visible)
@@ -121,6 +127,7 @@ namespace Runtime.Game.UI.Common
 
         public void FadeOut(Action onComplete)
         {
+            CloseDetail();
             _isFading = true;
             _onClicked = null;
             canvasGroup.interactable = false;
@@ -139,6 +146,7 @@ namespace Runtime.Game.UI.Common
                 return;
 
             _isHovered = true;
+            _onDetailRequested?.Invoke(cardData);
             transform.SetAsLastSibling();
             AnimateVisuals(
                 _layoutPosition + Vector2.up * hoverLift,
@@ -156,9 +164,26 @@ namespace Runtime.Game.UI.Common
             if (_isFading)
                 return;
 
-            _isHovered = false;
+            CloseDetail();
             transform.SetSiblingIndex(_layoutSiblingIndex);
             AnimateVisuals(_layoutPosition, _layoutAngle, Vector3.one);
+        }
+
+        public void SetDetailCallbacks(
+            Action<CardData> onDetailRequested,
+            Action<CardData> onDetailClosed)
+        {
+            _onDetailRequested = onDetailRequested;
+            _onDetailClosed = onDetailClosed;
+        }
+
+        private void CloseDetail()
+        {
+            if (!_isHovered)
+                return;
+
+            _isHovered = false;
+            _onDetailClosed?.Invoke(cardData);
         }
 
         private void AnimateVisuals(Vector2 position, float angle, Vector3 scale)
