@@ -64,18 +64,25 @@ namespace Runtime.Game.Board
         [Min(0)]
         [SerializeField] private int weight = 1;
         [SerializeField] private Color displayColor = Color.gray;
+        [TextArea(2, 4)]
+        [SerializeField] private string description;
 
         public int Weight => Mathf.Max(0, weight);
         public Color DisplayColor => displayColor;
+        public string Description => description;
 
         protected BoardSlotDefinition()
         {
         }
 
-        protected BoardSlotDefinition(int weight, Color displayColor)
+        protected BoardSlotDefinition(
+            int weight,
+            Color displayColor,
+            string description)
         {
             this.weight = weight;
             this.displayColor = displayColor;
+            this.description = description;
         }
 
         public abstract void Resolve(in BoardSlotContext context);
@@ -89,7 +96,10 @@ namespace Runtime.Game.Board
         }
 
         public NormalBoardSlotDefinition(int weight)
-            : base(weight, new Color(0.75f, 0.75f, 0.75f))
+            : base(
+                weight,
+                new Color(0.75f, 0.75f, 0.75f),
+                "아무 효과도 없습니다.")
         {
         }
 
@@ -110,7 +120,10 @@ namespace Runtime.Game.Board
         }
 
         public DrawBoardSlotDefinition(int weight)
-            : base(weight, new Color(0.2f, 0.65f, 1f))
+            : base(
+                weight,
+                new Color(0.2f, 0.65f, 1f),
+                "카드를 1장 추가로 뽑습니다.")
         {
         }
 
@@ -143,7 +156,10 @@ namespace Runtime.Game.Board
                 weight,
                 moveAmount < 0
                     ? new Color(1f, 0.35f, 0.25f)
-                    : new Color(0.25f, 0.9f, 0.35f))
+                    : new Color(0.25f, 0.9f, 0.35f),
+                moveAmount < 0
+                    ? $"뒤로 {Mathf.Abs(moveAmount)}칸 이동합니다."
+                    : $"앞으로 {moveAmount}칸 이동합니다.")
         {
             this.moveAmount = moveAmount;
         }

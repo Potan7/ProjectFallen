@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using Runtime.Game.Presentation;
 using Runtime.Game.Presentation.PlayerPiece;
 using Runtime.Shared;
+using TMPro;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -20,6 +21,11 @@ namespace Runtime.Game.Board
         [SerializeField] private Transform boardParent;
         [SerializeField] private float tileSpacingX = 1.2f;
         [SerializeField] private float trackSpacingY = 1.5f;
+
+        [Header("Slot Description")]
+        [SerializeField] private GameObject slotDescriptionRoot;
+        [SerializeField] private TextMeshProUGUI slotDescriptionText;
+        [SerializeField] private Vector3 slotDescriptionOffset = new(0f, 1.1f, -0.3f);
 
         private IBoardService _boardService;
         private IObjectResolver _container;
@@ -41,6 +47,25 @@ namespace Runtime.Game.Board
         {
             var playerBoardInfo = GetPlayerBoardInfo(playerId);
             return playerBoardInfo.PlayerPiece;
+        }
+
+        public void ShowSlotDescription(TileObject tile)
+        {
+            string description = tile?.Slot?.Description;
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                HideSlotDescription();
+                return;
+            }
+
+            slotDescriptionRoot.transform.position = tile.transform.position + slotDescriptionOffset;
+            slotDescriptionText.SetText(description);
+            slotDescriptionRoot.SetActive(true);
+        }
+
+        public void HideSlotDescription()
+        {
+            slotDescriptionRoot.SetActive(false);
         }
 
         [Inject]

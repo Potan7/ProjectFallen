@@ -64,6 +64,7 @@ namespace Runtime.Game.Presentation
 
         private void OnDestroy()
         {
+            _view?.HideSlotDescription();
             if (_focusAnchor != null)
                 Destroy(_focusAnchor.gameObject);
         }
@@ -77,6 +78,7 @@ namespace Runtime.Game.Presentation
                 _focusAnchor.position = _logicalTarget.position;
 
             _isManualNavigation = true;
+            _view.HideSlotDescription();
         }
 
         public void MoveManual(Vector3 worldDelta)
@@ -93,6 +95,7 @@ namespace Runtime.Game.Presentation
             _isManualNavigation = false;
             if (_logicalTarget != null && _focusAnchor != null)
                 _focusAnchor.position = _logicalTarget.position;
+            _view.ShowSlotDescription(_logicalTarget?.GetComponent<TileObject>());
         }
 
         private void SetFocusTarget(Transform target)
