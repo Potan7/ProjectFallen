@@ -8,6 +8,12 @@ namespace Runtime.Game.Board
         /// </summary>
         int TrackLength { get; }
 
+        bool IsInitialized { get; }
+
+        void Initialize(int seed);
+
+        BoardSlotDefinition GetSlot(int tileIndex);
+
         /// <summary>
         /// 현재 위치에서 주사위 결과만큼 이동한 새 위치 계산
         /// </summary>

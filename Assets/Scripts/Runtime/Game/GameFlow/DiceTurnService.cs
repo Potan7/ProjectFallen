@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using Runtime.Game.Board;
 using Runtime.Game.Card;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
@@ -17,6 +18,7 @@ namespace Runtime.Game.GameFlow
         private readonly TrapTriggerResolver _trapTriggerResolver;
         private readonly CardFlowService _cardFlowService;
         private readonly VictoryService _victoryService;
+        private readonly BoardSlotResolver _boardSlotResolver;
         private bool _isResolvingRoll;
 
         public DiceTurnService(
@@ -27,7 +29,8 @@ namespace Runtime.Game.GameFlow
             TurnFlowService turnFlowService,
             TrapTriggerResolver trapTriggerResolver,
             CardFlowService cardFlowService,
-            VictoryService victoryService)
+            VictoryService victoryService,
+            BoardSlotResolver boardSlotResolver)
         {
             _diceService = diceService;
             _gameFlowService = gameFlowService;
@@ -37,6 +40,7 @@ namespace Runtime.Game.GameFlow
             _trapTriggerResolver = trapTriggerResolver;
             _cardFlowService = cardFlowService;
             _victoryService = victoryService;
+            _boardSlotResolver = boardSlotResolver;
         }
 
         public async UniTask HandleRollDiceAsync(
@@ -88,6 +92,7 @@ namespace Runtime.Game.GameFlow
                         MovementType.WalkAndJump,
                         out PlayerMovementData movementData))
                 {
+                    movementData.TriggerBoardSlot = true;
                     output.AddMovement(movementData);
                     UnityEngine.Debug.Log(
                         $"[DiceTurnService] Player {playerId} rolled {rawDiceResult}, resolved to {diceResult}. Moved {movementData.FromIndex} -> {movementData.ToIndex}");
@@ -103,7 +108,8 @@ namespace Runtime.Game.GameFlow
                     movement => _movementDispatcher.DispatchAsync(
                         movement,
                         requiredClientCount,
-                        movementBroadcaster));
+                        movementBroadcaster),
+                    movement => _boardSlotResolver.Resolve(movement, output));
 
                 // 서버 승리 상태는 연출 전에 잠가 추가 명령을 차단합니다.
                 bool gameEnded = _victoryService.TryResolve(

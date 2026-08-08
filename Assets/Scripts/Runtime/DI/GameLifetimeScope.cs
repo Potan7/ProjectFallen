@@ -33,6 +33,7 @@ namespace Runtime.DI
         [Min(1f)]
         [SerializeField] private float cardResponseTimeoutSeconds =
             GameSessionSettings.DefaultCardResponseTimeoutSeconds;
+        [SerializeField] private BoardMapSettings boardMapSettings;
         
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
@@ -50,17 +51,22 @@ namespace Runtime.DI
         /// </summary>
         protected override void Configure(IContainerBuilder builder)
         {
+            if (boardMapSettings == null)
+                throw new System.InvalidOperationException("BoardMapSettings is not assigned.");
+
             DevLog.Log("[GameLifetimeScope] Configure is called! Registering services...");
             builder.RegisterInstance(
                 new GameSessionSettings(
                     minimumPlayerCount,
                     cardResponseTimeoutSeconds));
             builder.RegisterInstance(new GamePlayerSpawnSettings(networkPlayerPrefab));
+            builder.RegisterInstance(boardMapSettings);
             
             // C# 클래스 등록
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
             builder.Register<IGameFlowService, GameFlowService>(Lifetime.Singleton);
             builder.Register<IBoardService, BoardService>(Lifetime.Singleton);
+            builder.Register<BoardSlotResolver>(Lifetime.Singleton);
             builder.Register<ICardService, CardService>(Lifetime.Singleton);
             builder.Register<DraftService>(Lifetime.Singleton);
             builder.Register<ITrapRegistry, TrapRegistry>(Lifetime.Singleton);

@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using Runtime.Game.Card;
+using Runtime.Game.GameFlow;
+using Runtime.Game.Network;
+using Runtime.Game.Serialization;
+using UnityEngine;
+
+namespace Runtime.Game.Board
+{
+    [CreateAssetMenu(
+        fileName = "BoardMapSettings",
+        menuName = "Project Fallen/Board Map Settings")]
+    public sealed class BoardMapSettings : ScriptableObject
+    {
+        [Min(2)]
+        [SerializeField] private int trackLength = 50;
+
+        [SerializeReference]
+        private List<BoardSlotDefinition> slots = new()
+        {
+            new NormalBoardSlotDefinition(70),
+            new DrawBoardSlotDefinition(20),
+            new MoveBoardSlotDefinition(-1, 5),
+            new MoveBoardSlotDefinition(1, 5),
+        };
+
+        public int TrackLength => Mathf.Max(2, trackLength);
+
+        public BoardSlotDefinition Select(System.Random random)
+        {
+            if (slots == null || slots.Count == 0)
+                return null;
+
+            int totalWeight = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i] != null)
+                    totalWeight += slots[i].Weight;
+            }
+
+            if (totalWeight <= 0)
+                return null;
+
+            int value = random.Next(totalWeight);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                BoardSlotDefinition slot = slots[i];
+                if (slot == null)
+                    continue;
+
+                value -= slot.Weight;
+                if (value < 0)
+                    return slot;
+            }
+
+            return null;
+        }
+    }
+
+    [Serializable]
+    public abstract class BoardSlotDefinition
+    {
+        [Min(0)]
+        [SerializeField] private int weight = 1;
+        [SerializeField] private Color displayColor = Color.gray;
+
+        public int Weight => Mathf.Max(0, weight);
+        public Color DisplayColor => displayColor;
+
+        protected BoardSlotDefinition()
+        {
+        }
+
+        protected BoardSlotDefinition(int weight, Color displayColor)
+        {
+            this.weight = weight;
+            this.displayColor = displayColor;
+        }
+
+        public abstract void Resolve(in BoardSlotContext context);
+    }
+
+    [Serializable]
+    public sealed class NormalBoardSlotDefinition : BoardSlotDefinition
+    {
+        public NormalBoardSlotDefinition()
+        {
+        }
+
+        public NormalBoardSlotDefinition(int weight)
+            : base(weight, new Color(0.75f, 0.75f, 0.75f))
+        {
+        }
+
+        public override void Resolve(in BoardSlotContext context)
+        {
+        }
+    }
+
+    [Serializable]
+    public sealed class DrawBoardSlotDefinition : BoardSlotDefinition
+    {
+        [Min(1)]
+        [SerializeField] private int drawCount = 1;
+        [SerializeField] private string drawPoolId = CardPoolIds.EffectDraw;
+
+        public DrawBoardSlotDefinition()
+        {
+        }
+
+        public DrawBoardSlotDefinition(int weight)
+            : base(weight, new Color(0.2f, 0.65f, 1f))
+        {
+        }
+
+        public override void Resolve(in BoardSlotContext context)
+        {
+            if (!context.Players.TryGet(context.PlayerId, out NetworkPlayer player))
+                return;
+
+            for (int i = 0; i < drawCount; i++)
+            {
+                if (context.Cards.TryDrawCard(drawPoolId, out string namespaceId))
+                    player.ServerAddCard(namespaceId);
+            }
+        }
+    }
+
+    [Serializable]
+    public sealed class MoveBoardSlotDefinition : BoardSlotDefinition
+    {
+        [SerializeField] private int moveAmount = 1;
+        [SerializeField] private MovementType movementType = MovementType.Slide;
+        [SerializeField] private bool triggerDestinationSlot;
+
+        public MoveBoardSlotDefinition()
+        {
+        }
+
+        public MoveBoardSlotDefinition(int moveAmount, int weight)
+            : base(
+                weight,
+                moveAmount < 0
+                    ? new Color(1f, 0.35f, 0.25f)
+                    : new Color(0.25f, 0.9f, 0.35f))
+        {
+            this.moveAmount = moveAmount;
+        }
+
+        public override void Resolve(in BoardSlotContext context)
+        {
+            if (!context.Movement.TryMoveBy(
+                    context.PlayerId,
+                    moveAmount,
+                    movementType,
+                    out PlayerMovementData movement))
+            {
+                return;
+            }
+
+            movement.TriggerBoardSlot = triggerDestinationSlot;
+            context.Output.AddMovement(movement);
+        }
+    }
+
+    public readonly struct BoardSlotContext
+    {
+        public int PlayerId { get; }
+        public IPlayerMovementService Movement { get; }
+        public ICardService Cards { get; }
+        public NetworkPlayerRegistry Players { get; }
+        public GameplayResolutionOutput Output { get; }
+
+        public BoardSlotContext(
+            int playerId,
+            IPlayerMovementService movement,
+            ICardService cards,
+            NetworkPlayerRegistry players,
+            GameplayResolutionOutput output)
+        {
+            PlayerId = playerId;
+            Movement = movement;
+            Cards = cards;
+            Players = players;
+            Output = output;
+        }
+    }
+}

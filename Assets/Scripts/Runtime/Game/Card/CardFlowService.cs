@@ -25,6 +25,7 @@ namespace Runtime.Game.Card
         private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly VictoryService _victoryService;
+        private readonly BoardSlotResolver _boardSlotResolver;
         private readonly GameUIState _uiState;
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly UICardTargetSelector _uiTargetSelector;
@@ -65,6 +66,7 @@ namespace Runtime.Game.Card
             NetworkPlayerRegistry playerRegistry,
             IMovementPresentationDispatcher movementDispatcher,
             VictoryService victoryService,
+            BoardSlotResolver boardSlotResolver,
             GameUIState uiState,
             ClientPlayerHandStore playerHandStore,
             UICardTargetSelector uiTargetSelector,
@@ -78,6 +80,7 @@ namespace Runtime.Game.Card
             _playerRegistry = playerRegistry;
             _movementDispatcher = movementDispatcher;
             _victoryService = victoryService;
+            _boardSlotResolver = boardSlotResolver;
             _uiState = uiState;
             _playerHandStore = playerHandStore;
             _uiTargetSelector = uiTargetSelector;
@@ -309,7 +312,8 @@ namespace Runtime.Game.Card
                     movement => _movementDispatcher.DispatchAsync(
                         movement,
                         requiredClientCount,
-                        movementBroadcaster));
+                        movementBroadcaster),
+                    movement => _boardSlotResolver.Resolve(movement, result.Output));
 
                 // 카드와 연쇄 함정까지 반영된 최종 서버 위치로 승리를 판정합니다.
                 bool gameEnded = _victoryService.TryResolve(

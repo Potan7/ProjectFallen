@@ -4615,6 +4615,7 @@ MonoBehaviour:
   networkPlayerPrefab: {fileID: 1588589680875830516, guid: 05506b6e448a4e648a985840eea367b5, type: 3}
   minimumPlayerCount: 2
   cardResponseTimeoutSeconds: 30
+  boardMapSettings: {fileID: 11400000, guid: e9799dfc19cd461fafac838150e7cde5, type: 2}
   gameUIView: {fileID: 1226932188}
   draftWindowView: {fileID: 1226932189}
   gameResultView: {fileID: 1966997552}

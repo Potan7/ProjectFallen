@@ -80,7 +80,8 @@ namespace Runtime.Game.Card
         public async UniTask ResolveMovementCheckpointsAsync(
             GameplayResolutionOutput output,
             Func<ArmedTrapInstance, int, UniTask<bool>> confirmActivation = null,
-            Func<PlayerMovementData, UniTask> presentMovement = null)
+            Func<PlayerMovementData, UniTask> presentMovement = null,
+            Action<PlayerMovementData> resolveBoardSlot = null)
         {
             if (output == null)
                 return;
@@ -103,6 +104,8 @@ namespace Runtime.Game.Card
                     new PlayerLandedTriggerPayload(movement.PlayerId, movement.ToIndex),
                     output,
                     confirmActivation);
+
+                resolveBoardSlot?.Invoke(movement);
             }
         }
 

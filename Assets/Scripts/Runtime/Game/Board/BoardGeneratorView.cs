@@ -71,6 +71,8 @@ namespace Runtime.Game.Board
 
         private async UniTask GenerateBoardAndPiecesAsync()
         {
+            await UniTask.WaitUntil(() => _boardService.IsInitialized);
+
             PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
             if (playerInfos == null || playerInfos.Length == 0)
                 throw new InvalidOperationException("[BoardGeneratorView] 확정된 플레이어 로스터가 없습니다.");
@@ -144,10 +146,14 @@ namespace Runtime.Game.Board
                 for (int tileIndex = 0; tileIndex < trackLength; tileIndex++)
                 {
                     int flatIndex = playerIndex * trackLength + tileIndex;
+                    BoardSlotDefinition slot = _boardService.GetSlot(tileIndex);
                     _tileObjects[flatIndex].Initialize(
                         playerId,
                         tileIndex,
+                        slot,
                         _tileClickAction);
+                    _tileObjects[flatIndex].SetTileColor(
+                        slot?.DisplayColor ?? Color.white);
                 }
             }
         }

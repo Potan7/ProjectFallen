@@ -7,6 +7,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using R3;
+using Runtime.Game.Board;
 using Runtime.Game.Card;
 using Runtime.Game.GameFlow;
 using Runtime.Game.Presentation;
@@ -22,6 +23,7 @@ namespace Runtime.Game.Network
     {
         private readonly SyncVar<int> _syncCurrentPlayerId = new(-1);
         private readonly SyncVar<int> _syncLastDiceRolled = new(0);
+        private readonly SyncVar<int> _syncBoardSeed = new(0);
 
         [SerializeField] private SceneReference mainMenuScene;
 
@@ -34,6 +36,7 @@ namespace Runtime.Game.Network
         private DraftService _draftService;
         private NetworkPlayerRegistry _playerRegistry;
         private GameLaunchCoordinator _gameLaunchCoordinator;
+        private IBoardService _boardService;
 
         private IDisposable _currentPlayerIdDisposable;
 
@@ -50,7 +53,8 @@ namespace Runtime.Game.Network
             ServerPlayerCommandService playerCommandService,
             DraftService draftService,
             NetworkPlayerRegistry playerRegistry,
-            GameLaunchCoordinator gameLaunchCoordinator)
+            GameLaunchCoordinator gameLaunchCoordinator,
+            IBoardService boardService)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
@@ -61,6 +65,7 @@ namespace Runtime.Game.Network
             _draftService = draftService;
             _playerRegistry = playerRegistry;
             _gameLaunchCoordinator = gameLaunchCoordinator;
+            _boardService = boardService;
 
             UnityEngine.Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -69,6 +74,7 @@ namespace Runtime.Game.Network
         {
             _syncCurrentPlayerId.OnChange += OnCurrentPlayerChanged;
             _syncLastDiceRolled.OnChange += OnLastDiceRolledChanged;
+            _syncBoardSeed.OnChange += OnBoardSeedChanged;
             InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
         }
 
@@ -86,6 +92,13 @@ namespace Runtime.Game.Network
 
             if (IsServerInitialized)
             {
+                // 슬롯 종류 대신 seed만 공유해 모든 클라이언트가 같은 맵을 재현합니다.
+                int seed = Environment.TickCount;
+                if (seed == 0)
+                    seed = 1;
+                _boardService.Initialize(seed);
+                _syncBoardSeed.Value = seed;
+
                 _currentPlayerIdDisposable?.Dispose();
                 _currentPlayerIdDisposable = _gameFlowService.CurrentTurnPlayerId
                     .Where(id => id >= 0)
@@ -99,6 +112,8 @@ namespace Runtime.Game.Network
             base.OnStartClient();
 
             _localPlayerContext.Initialize(ClientManager.Connection.ClientId);
+            if (_syncBoardSeed.Value != 0)
+                _boardService.Initialize(_syncBoardSeed.Value);
             UnityEngine.Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
         }
 
@@ -448,6 +463,12 @@ namespace Runtime.Game.Network
                 return;
 
             _stateBridge.ApplyLastDiceResult(next);
+        }
+
+        private void OnBoardSeedChanged(int prev, int next, bool asServer)
+        {
+            if (!asServer && next != 0)
+                _boardService.Initialize(next);
         }
 
         [ObserversRpc]

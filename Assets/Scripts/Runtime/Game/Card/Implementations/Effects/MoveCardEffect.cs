@@ -9,6 +9,7 @@ namespace Runtime.Game.Card
     {
         [SerializeField] private int moveCount = 1;
         [SerializeField] private MovementType movementType = MovementType.WalkAndJump;
+        [SerializeField] private bool triggerLandingSlot;
 
         public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
         {
@@ -18,6 +19,7 @@ namespace Runtime.Game.Card
                     movementType,
                     out PlayerMovementData movement))
             {
+                movement.TriggerBoardSlot = triggerLandingSlot;
                 context.Output.AddMovement(movement);
             }
 

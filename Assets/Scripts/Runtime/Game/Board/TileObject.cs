@@ -9,6 +9,7 @@ namespace Runtime.Game.Board
     /// </summary>
     public class TileObject : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
+        [SerializeField] private SpriteRenderer tileSpriteRenderer;
         [SerializeField] private GameObject trapIndicator;
         [SerializeField] private GameObject secretTrapIndicator;
 
@@ -21,14 +22,17 @@ namespace Runtime.Game.Board
 
         public int PlayerId { get; private set; } = -1;
         public int TileIndex { get; private set; } = -1;
+        public BoardSlotDefinition Slot { get; private set; }
         
         public void Initialize(
             int playerId,
             int tileIndex,
+            BoardSlotDefinition slot,
             Action<TileObject> onClicked)
         {
             PlayerId = playerId;
             TileIndex = tileIndex;
+            Slot = slot;
             _onClicked = onClicked;
 
             _trapIndicatorCount = 0;
@@ -37,6 +41,12 @@ namespace Runtime.Game.Board
                 trapIndicator.SetActive(false);
             if (secretTrapIndicator != null)
                 secretTrapIndicator.SetActive(false);
+        }
+
+        public void SetTileColor(Color color)
+        {
+            if (tileSpriteRenderer != null)
+                tileSpriteRenderer.color = color;
         }
 
         public void OnPointerDown(PointerEventData eventData)

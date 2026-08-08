@@ -289,6 +289,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a855d7829e6431298184c235b3a16df, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.Board.TileObject
+  tileSpriteRenderer: {fileID: 8003362053604531624}
   trapIndicator: {fileID: 5191853177680760934}
   secretTrapIndicator: {fileID: 3676982920294525247}
 --- !u!65 &8470970526069553719
