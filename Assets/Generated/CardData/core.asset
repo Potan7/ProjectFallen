@@ -24,23 +24,24 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB300\uC0C1\uC744 \uBC1F\uC73C\uBA74 3\uCE78 \uB4A4\uB85C
       \uC774\uB3D9\uC2DC\uD0B5\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 1
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923352974
+      rid: 1758942815319752856
     useEffects:
-    - rid: 1758942797923352975
+    - rid: 1758942815319752857
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758942797923352976
+        rid: 1758942815319752858
       triggerCondition:
-        rid: 1758942797923352977
+        rid: 1758942815319752859
       activationEffects:
-      - rid: 1758942797923352978
+      - rid: 1758942815319752860
       consumePolicy: 1
       visibility: 0
       activationCount: 1
@@ -54,20 +55,21 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uAC00 \uC0AC\uC6A9\uD55C
       \uCE74\uB4DC\uC758 \uD6A8\uACFC\uB97C \uCDE8\uC18C\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 2
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923352979
+      rid: 1758942815319752861
     useEffects: []
     responseTarget: 0
     responseConditions:
-    - rid: 1758942797923352980
+    - rid: 1758942815319752862
     responseEffects:
-    - rid: 1758942797923352981
+    - rid: 1758942815319752863
     trapDefinition:
       binding:
-        rid: 1758942797923352982
+        rid: 1758942815319752864
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -84,20 +86,21 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB098\uB97C \uB300\uC0C1\uC73C\uB85C \uD55C \uD589\uB3D9 \uCE74\uB4DC\uC758
       \uD6A8\uACFC\uB97C \uCDE8\uC18C\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 2
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923352983
+      rid: 1758942815319752865
     useEffects: []
     responseTarget: 1
     responseConditions:
-    - rid: 1758942797923352984
+    - rid: 1758942815319752866
     responseEffects:
-    - rid: 1758942797923352985
+    - rid: 1758942815319752867
     trapDefinition:
       binding:
-        rid: 1758942797923352986
+        rid: 1758942815319752868
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -114,21 +117,22 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB098\uC5D0\uAC8C \uBC1C\uB3D9\uD55C \uD568\uC815 \uD6A8\uACFC\uB97C
       \uBB34\uD6A8\uD654\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 2
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923352987
+      rid: 1758942815319752869
     useEffects: []
     responseTarget: 1
     responseConditions:
-    - rid: 1758942797923352988
-    - rid: 1758942797923352989
+    - rid: 1758942815319752870
+    - rid: 1758942815319752871
     responseEffects:
-    - rid: 1758942797923352990
+    - rid: 1758942815319752872
     trapDefinition:
       binding:
-        rid: 1758942797923352991
+        rid: 1758942815319752873
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -145,23 +149,24 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB300\uC0C1\uC774 4~6\uC744 \uAD74\uB9AC\uBA74 \uACB0\uACFC\uB97C
       1\uB85C \uBC14\uAFC9\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 1
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923352992
+      rid: 1758942815319752874
     useEffects:
-    - rid: 1758942797923352993
+    - rid: 1758942815319752875
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758942797923352994
+        rid: 1758942815319752876
       triggerCondition:
-        rid: 1758942797923352995
+        rid: 1758942815319752877
       activationEffects:
-      - rid: 1758942797923352996
+      - rid: 1758942815319752878
       consumePolicy: 1
       visibility: 0
       activationCount: 1
@@ -174,19 +179,20 @@ MonoBehaviour:
     cardName: DrawCard
     cardImage: {fileID: 0}
     cardDescription: "\uCE74\uB4DC\uB97C 3\uC7A5 \uC0C8\uB85C \uBF51\uC2B5\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923352997
+      rid: 1758942815319752879
     useEffects:
-    - rid: 1758942797923352998
+    - rid: 1758942815319752880
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758942797923352999
+        rid: 1758942815319752881
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -202,19 +208,20 @@ MonoBehaviour:
     cardName: MoveCard
     cardImage: {fileID: 0}
     cardDescription: "\uC55E\uC73C\uB85C 2\uCE78 \uC804\uC9C4\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923353000
+      rid: 1758942815319752882
     useEffects:
-    - rid: 1758942797923353001
+    - rid: 1758942815319752883
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758942797923353002
+        rid: 1758942815319752884
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -231,20 +238,21 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB098\uB97C \uB300\uC0C1\uC73C\uB85C \uD55C \uCE74\uB4DC\uC758
       \uB300\uC0C1\uC744 \uC120\uD0DD\uD55C \uD50C\uB808\uC774\uC5B4\uB85C \uBCC0\uACBD\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 2
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923353003
+      rid: 1758942815319752885
     useEffects: []
     responseTarget: 1
     responseConditions:
-    - rid: 1758942797923353004
+    - rid: 1758942815319752886
     responseEffects:
-    - rid: 1758942797923353005
+    - rid: 1758942815319752887
     trapDefinition:
       binding:
-        rid: 1758942797923353006
+        rid: 1758942815319752888
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -260,19 +268,20 @@ MonoBehaviour:
     cardName: TargetMoveCard
     cardImage: {fileID: 0}
     cardDescription: "\uB300\uC0C1\uC744 2\uCE78 \uB4A4\uB85C \uBCF4\uB0C5\uB2C8\uB2E4."
+    cardDetailedDescription: 
     cardType: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758942797923353007
+      rid: 1758942815319752889
     useEffects:
-    - rid: 1758942797923353008
+    - rid: 1758942815319752890
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758942797923353009
+        rid: 1758942815319752891
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -285,125 +294,125 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 1758942797923352974
+    - rid: 1758942815319752856
       type: {class: SelectedBoardTileTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352975
+    - rid: 1758942815319752857
       type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352976
+    - rid: 1758942815319752858
       type: {class: SelectedBoardTileTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352977
+    - rid: 1758942815319752859
       type: {class: PlayerLandedOnBoundTileCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352978
+    - rid: 1758942815319752860
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         moveCount: -3
         movementType: 2
-    - rid: 1758942797923352979
+    - rid: 1758942815319752861
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352980
+    - rid: 1758942815319752862
       type: {class: AnyCardResponseCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352981
+    - rid: 1758942815319752863
       type: {class: CancelCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352982
+    - rid: 1758942815319752864
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352983
+    - rid: 1758942815319752865
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352984
+    - rid: 1758942815319752866
       type: {class: RootCardTargetsResponderCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352985
+    - rid: 1758942815319752867
       type: {class: CancelCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352986
+    - rid: 1758942815319752868
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352987
+    - rid: 1758942815319752869
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352988
+    - rid: 1758942815319752870
       type: {class: RootIsTrapTriggerCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352989
+    - rid: 1758942815319752871
       type: {class: RootCardTargetsResponderCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352990
+    - rid: 1758942815319752872
       type: {class: CancelCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352991
+    - rid: 1758942815319752873
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352992
+    - rid: 1758942815319752874
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352993
+    - rid: 1758942815319752875
       type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352994
+    - rid: 1758942815319752876
       type: {class: GlobalTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         includeOwner: 0
-    - rid: 1758942797923352995
+    - rid: 1758942815319752877
       type: {class: DiceRollRangeCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         minimum: 4
         maximum: 6
-    - rid: 1758942797923352996
+    - rid: 1758942815319752878
       type: {class: OverrideDiceResultEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         value: 1
-    - rid: 1758942797923352997
+    - rid: 1758942815319752879
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923352998
+    - rid: 1758942815319752880
       type: {class: DrawCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         drawCount: 3
         drawPoolId: effect_draw
         useDraft: 0
         draftCandidateCount: 3
-    - rid: 1758942797923352999
+    - rid: 1758942815319752881
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353000
+    - rid: 1758942815319752882
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353001
+    - rid: 1758942815319752883
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         moveCount: 2
         movementType: 1
-    - rid: 1758942797923353002
+    - rid: 1758942815319752884
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353003
+    - rid: 1758942815319752885
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353004
+    - rid: 1758942815319752886
       type: {class: RootCardTargetsResponderCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353005
+    - rid: 1758942815319752887
       type: {class: RedirectCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353006
+    - rid: 1758942815319752888
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353007
+    - rid: 1758942815319752889
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758942797923353008
+    - rid: 1758942815319752890
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         moveCount: -2
         movementType: 0
-    - rid: 1758942797923353009
+    - rid: 1758942815319752891
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 

@@ -37,6 +37,9 @@ namespace Runtime.Game.Card
         
         [TextArea(3, 10)]
         public string cardDescription;
+
+        [TextArea(3, 10)]
+        public string cardDetailedDescription;
         
         [Header("Card Settings")]
         public CardType cardType;

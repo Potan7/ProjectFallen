@@ -18,6 +18,7 @@ namespace ProjectFallen.Editor.Card.Import
         public string id;
         public string name;
         public string description;
+        public string detailedDescription;
         public string type;
         public List<string> pools = new();
         public string imageAssetPath;

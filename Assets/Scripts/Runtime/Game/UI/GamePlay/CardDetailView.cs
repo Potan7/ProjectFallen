@@ -1,3 +1,7 @@
+using System;
+using System.Threading;
+using Cysharp.Text;
+using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 using TMPro;
 using UnityEngine;
@@ -7,16 +11,20 @@ namespace Runtime.Game.UI.GamePlay
 {
     public sealed class CardDetailView : MonoBehaviour
     {
-        [SerializeField] private GameObject panel;
+        [SerializeField] private CanvasGroup panel;
         [SerializeField] private Image cardImage;
         [SerializeField] private TextMeshProUGUI cardNameText;
+        [SerializeField] private TextMeshProUGUI cardMetadataText;
         [SerializeField] private TextMeshProUGUI cardDescriptionText;
+        [SerializeField, Min(0f)] private float hoverDelay = 0.4f;
 
+        private CancellationTokenSource _showCts;
+        private CardData _pendingCard;
         private CardData _shownCard;
 
         private void Awake()
         {
-            panel.SetActive(false);
+            panel.alpha = 0;
         }
 
         public void Show(CardData card)
@@ -24,22 +32,74 @@ namespace Runtime.Game.UI.GamePlay
             if (card == null)
                 return;
 
-            _shownCard = card;
-            cardImage.sprite = card.cardImage;
-            cardNameText.text = card.cardName;
-            cardDescriptionText.text = card.cardDescription;
-            panel.SetActive(true);
-            panel.transform.SetAsLastSibling();
+            CancelPendingShow();
+            _pendingCard = card;
+            _showCts = new CancellationTokenSource();
+            ShowAfterDelayAsync(card, _showCts.Token).Forget();
         }
 
         public void Hide(CardData card)
         {
-            // 겹친 카드 사이를 빠르게 이동할 때 이전 카드의 Exit가 새 상세창을 닫지 않게 합니다.
+            if (_pendingCard == card)
+                CancelPendingShow();
+
+            // 이전 카드의 Exit가 새 카드의 상세창을 닫지 않도록 표시 대상을 확인합니다.
             if (_shownCard != card)
                 return;
 
             _shownCard = null;
-            panel.SetActive(false);
+            panel.alpha = 0;
+        }
+
+        private async UniTaskVoid ShowAfterDelayAsync(
+            CardData card,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await UniTask.Delay(
+                    TimeSpan.FromSeconds(hoverDelay),
+                    ignoreTimeScale: true,
+                    cancellationToken: cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (_pendingCard != card)
+                return;
+
+            _pendingCard = null;
+            _shownCard = card;
+            cardImage.sprite = card.cardImage;
+            cardNameText.SetText(card.cardName);
+            
+            cardMetadataText.SetTextFormat("Category: {0}\nType: {1}\n\n", card.category, card.cardType);
+            
+            if (!string.IsNullOrWhiteSpace(card.cardDetailedDescription))
+            {
+                cardDescriptionText.SetTextFormat("{0}\n{1}", card.cardDescription, card.cardDetailedDescription);
+            }
+            else
+            {
+                cardDescriptionText.SetText(card.cardDescription);
+            }
+
+            panel.alpha = 1;
+        }
+
+        private void CancelPendingShow()
+        {
+            _showCts?.Cancel();
+            _showCts?.Dispose();
+            _showCts = null;
+            _pendingCard = null;
+        }
+
+        private void OnDestroy()
+        {
+            CancelPendingShow();
         }
     }
 }

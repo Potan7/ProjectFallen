@@ -321,6 +321,7 @@ namespace ProjectFallen.Editor.Card.Import
                     : new List<string>(),
                 cardName = source.name,
                 cardDescription = source.description,
+                cardDetailedDescription = source.detailedDescription,
                 cardType = cardType,
                 skipCounterResponse = source.skipCounterResponse,
                 cardImage = string.IsNullOrWhiteSpace(source.imageAssetPath)
