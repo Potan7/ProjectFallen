@@ -76,14 +76,21 @@ namespace Runtime.Game.UI.GamePlay
             handCards.ClearImmediate();
         }
 
-        public void SetHandCardFilter(Predicate<int> visibilityFilter)
+        public void SetHandCardFilter(Predicate<int> usabilityFilter)
         {
-            handCards.SetVisibilityFilter(visibilityFilter);
+            handCards.SetUsabilityFilter(usabilityFilter);
         }
 
         public void ShowAllHandCards()
         {
             handCards.ShowAll();
+        }
+
+        public bool TryTakeHandCardTransform(
+            int instanceId,
+            out RectTransform cardTransform)
+        {
+            return handCards.TryTakeCardTransform(instanceId, out cardTransform);
         }
 
         public void ConfigureCardDetails(DraftWindowView draftWindow)

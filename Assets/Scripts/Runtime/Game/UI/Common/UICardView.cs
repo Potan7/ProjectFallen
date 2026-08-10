@@ -31,6 +31,7 @@ namespace Runtime.Game.UI.Common
         private int _layoutSiblingIndex;
         private bool _isHovered;
         private bool _isFading;
+        private bool _hoverAnimationEnabled = true;
         private MotionHandle _positionMotion;
         private MotionHandle _rotationMotion;
         private MotionHandle _scaleMotion;
@@ -55,6 +56,7 @@ namespace Runtime.Game.UI.Common
             NamespaceId = handCard.NamespaceId;
 
             cardImage.sprite = card.cardImage;
+            cardImage.color = Color.white;
             cardName.text = card.cardName;
             cardDescription.text = card.cardDescription;
 
@@ -80,9 +82,11 @@ namespace Runtime.Game.UI.Common
             NamespaceId = null;
             _isHovered = false;
             _isFading = false;
+            _hoverAnimationEnabled = true;
             canvasGroup.alpha = 1f;
             canvasGroup.interactable = true;
             canvasGroup.blocksRaycasts = true;
+            cardImage.color = Color.white;
             _rectTransform.localScale = Vector3.one;
         }
 
@@ -125,6 +129,16 @@ namespace Runtime.Game.UI.Common
             _rectTransform.localScale = Vector3.one;
         }
 
+        public void SetHoverAnimationEnabled(bool enabled)
+        {
+            _hoverAnimationEnabled = enabled;
+        }
+
+        public void SetUsable(bool usable)
+        {
+            cardImage.color = usable ? Color.white : Color.gray;
+        }
+
         public void FadeOut(Action onComplete)
         {
             CloseDetail();
@@ -147,6 +161,9 @@ namespace Runtime.Game.UI.Common
 
             _isHovered = true;
             _onDetailRequested?.Invoke(cardData);
+            if (!_hoverAnimationEnabled)
+                return;
+
             transform.SetAsLastSibling();
             AnimateVisuals(
                 _layoutPosition + Vector2.up * hoverLift,
@@ -165,6 +182,9 @@ namespace Runtime.Game.UI.Common
                 return;
 
             CloseDetail();
+            if (!_hoverAnimationEnabled)
+                return;
+
             transform.SetSiblingIndex(_layoutSiblingIndex);
             AnimateVisuals(_layoutPosition, _layoutAngle, Vector3.one);
         }

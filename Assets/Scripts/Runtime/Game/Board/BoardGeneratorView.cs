@@ -49,6 +49,24 @@ namespace Runtime.Game.Board
             return playerBoardInfo.PlayerPiece;
         }
 
+        public bool TryGetTileTransform(
+            int playerId,
+            int tileIndex,
+            out Transform tileTransform)
+        {
+            PlayerBoardInfo boardInfo = GetPlayerBoardInfo(playerId);
+            if (!boardInfo.IsEmpty &&
+                tileIndex >= 0 &&
+                tileIndex < boardInfo.TileSpan.Length)
+            {
+                tileTransform = boardInfo.TileSpan[tileIndex].transform;
+                return true;
+            }
+
+            tileTransform = null;
+            return false;
+        }
+
         public void ShowSlotDescription(TileObject tile)
         {
             string description = tile?.Slot?.Description;

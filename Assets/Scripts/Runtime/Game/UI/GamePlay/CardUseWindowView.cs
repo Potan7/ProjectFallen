@@ -1,55 +1,125 @@
 using System;
-using Cysharp.Text;
+using System.Collections.Generic;
+using LitMotion;
+using LitMotion.Extensions;
 using Potan.CoreUtils;
 using R3;
 using Runtime.Game.Card;
+using Runtime.Game.Card.ResponseCore;
+using Runtime.Game.UI.Common;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Runtime.Game.UI.GamePlay
 {
-    public sealed class CardUseWindowView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public sealed class CardUseWindowView : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI announcementText;
+        [SerializeField] private UICardView cardViewPrefab;
+        [SerializeField] private RectTransform cardContainer;
         [SerializeField] private Button noResponseButton;
         [SerializeField] private TextMeshProUGUI noResponseButtonText;
 
+        [Header("Presentation")]
+        [SerializeField] private float enterDuration = 0.45f;
+        [SerializeField] private float holdDuration = 1.2f;
+        [SerializeField] private float exitDuration = 0.35f;
+        [SerializeField] private float startScale = 0.35f;
+        [SerializeField] private float centerScale = 1.35f;
+        [SerializeField, Range(0f, 1f)] private float activeResponseAlpha = 0.9f;
+        [SerializeField] private float stackScale = 1.15f;
+        [SerializeField, Range(0f, 1f)] private float stackAlpha = 0.72f;
+        [SerializeField] private float stackSpacing = 90f;
+
+        private sealed class PresentedCard
+        {
+            public int EntryId;
+            public int PlayerId;
+            public CardData Card;
+            public CardUseSelection Selection;
+            public int ResponseTargetEntryId;
+            public bool IsTrapTrigger;
+            public UICardView View;
+            public CanvasGroup CanvasGroup;
+            public MotionHandle Motion;
+        }
+
         private int _shownCardPlayId;
-        private CardData _shownCard;
+        private bool _waitsForCounter;
+        private readonly List<PresentedCard> _cards = new();
+        private readonly List<UICardView> _pooledViews = new();
+        private readonly Subject<Unit> _onPresentationCompleted = new();
         private Action<CardData> _onDetailRequested;
         private Action<CardData> _onDetailClosed;
-        private bool _isPointerInside;
 
         public Observable<Unit> OnNoResponseClicked => noResponseButton.onClick.AsObservable();
+        public Observable<Unit> OnPresentationCompleted => _onPresentationCompleted.AsObservable();
 
         private void Awake()
         {
-            announcementText.gameObject.SetActive(false);
             noResponseButton.gameObject.SetActive(false);
         }
 
         public void Show(
             int cardPlayId,
+            int entryId,
             int playerId,
             CardData card,
+            CardUseSelection selection,
+            bool waitsForCounter,
             bool canRespond,
-            bool isTrapTrigger = false)
+            bool isTrapTrigger,
+            Transform sourceTransform,
+            bool startsFromHand,
+            Transform exitTarget,
+            bool fadeAtExit,
+            Transform entranceWaypoint)
         {
-            _shownCardPlayId = cardPlayId;
-            if (_isPointerInside)
-                _onDetailClosed?.Invoke(_shownCard);
+            if (_shownCardPlayId != cardPlayId)
+            {
+                ReleaseAllCards();
+                _shownCardPlayId = cardPlayId;
+            }
+            _waitsForCounter = waitsForCounter;
 
-            _shownCard = card;
-            if (_isPointerInside)
-                _onDetailRequested?.Invoke(_shownCard);
+            UICardView cardView = TakeCardView();
+            cardView.Setup(new HandCard(0, card.namespaceId), card, null);
+            cardView.SetHoverAnimationEnabled(false);
+            cardView.SetDetailCallbacks(_onDetailRequested, _onDetailClosed);
 
-            // 함정 발동은 일반 카드 사용과 구분해 대응 이유를 바로 알 수 있게 합니다.
-            announcementText.SetText(isTrapTrigger
-                ? ZString.Format("Player {0} triggered trap: {1}", playerId, card.cardName)
-                : ZString.Format("Player {0}: {1}", playerId, card.cardName));
-            announcementText.gameObject.SetActive(true);
+            var presentedCard = new PresentedCard
+            {
+                EntryId = entryId,
+                PlayerId = playerId,
+                Card = card,
+                Selection = selection,
+                ResponseTargetEntryId = _cards.Count == 0
+                    ? -1
+                    : card.responseTarget == CardResponseTarget.RootCard
+                        ? _cards[0].EntryId
+                        : _cards[^1].EntryId,
+                IsTrapTrigger = isTrapTrigger,
+                View = cardView,
+                CanvasGroup = cardView.GetComponent<CanvasGroup>(),
+            };
+            _cards.Add(presentedCard);
+
+            ShiftStackLeft();
+            if (waitsForCounter)
+            {
+                PlayEntrance(presentedCard, sourceTransform, startsFromHand, entranceWaypoint);
+            }
+            else
+            {
+                PlaySingleCardPresentation(
+                    presentedCard,
+                    sourceTransform,
+                    startsFromHand,
+                    exitTarget,
+                    fadeAtExit);
+            }
+            RefreshActiveCards();
+
             noResponseButton.gameObject.SetActive(canRespond);
             noResponseButton.interactable = canRespond;
 
@@ -63,13 +133,13 @@ namespace Runtime.Game.UI.GamePlay
             if (cardPlayId != _shownCardPlayId)
                 return;
 
-            CloseDetail();
-            announcementText.gameObject.SetActive(false);
             noResponseButton.gameObject.SetActive(false);
-            _shownCardPlayId = 0;
-            _shownCard = null;
+            if (!_waitsForCounter)
+                return;
+
+            PlayStackExit();
         }
-        
+
         public void UpdateNoResponseButtonText(int remainingSeconds)
         {
             noResponseButtonText.SetText("Skip ({0})", remainingSeconds);
@@ -87,29 +157,280 @@ namespace Runtime.Game.UI.GamePlay
         {
             _onDetailRequested = onDetailRequested;
             _onDetailClosed = onDetailClosed;
+            for (int i = 0; i < _cards.Count; i++)
+                _cards[i].View.SetDetailCallbacks(onDetailRequested, onDetailClosed);
         }
 
-        public void OnPointerEnter(PointerEventData eventData)
+        private UICardView TakeCardView()
         {
-            if (_shownCard == null)
+            if (_pooledViews.Count == 0)
+                return Instantiate(cardViewPrefab, cardContainer);
+
+            int last = _pooledViews.Count - 1;
+            UICardView cardView = _pooledViews[last];
+            _pooledViews.RemoveAt(last);
+            return cardView;
+        }
+
+        private void ShiftStackLeft()
+        {
+            for (int i = 0; i < _cards.Count - 1; i++)
+            {
+                PresentedCard card = _cards[i];
+                RectTransform cardTransform = (RectTransform)card.View.transform;
+                Vector2 targetPosition = Vector2.left * stackSpacing * (_cards.Count - 1 - i);
+                card.Motion.TryCancel();
+                card.Motion = LSequence.Create()
+                    .Append(LMotion.Create(
+                            cardTransform.anchoredPosition,
+                            targetPosition,
+                            enterDuration)
+                        .WithEase(Ease.OutCubic)
+                        .BindToAnchoredPosition(cardTransform))
+                    .Join(LMotion.Create(
+                            cardTransform.localScale,
+                            Vector3.one * stackScale,
+                            enterDuration)
+                        .WithEase(Ease.OutCubic)
+                        .BindToLocalScale(cardTransform))
+                    .Join(LMotion.Create(
+                            card.CanvasGroup.alpha,
+                            stackAlpha,
+                            enterDuration)
+                        .BindToAlpha(card.CanvasGroup))
+                    .Run()
+                    .AddTo(this);
+            }
+        }
+
+        private void PlayEntrance(
+            PresentedCard card,
+            Transform sourceTransform,
+            bool startsFromHand,
+            Transform entranceWaypoint)
+        {
+            var cardTransform = (RectTransform)card.View.transform;
+            Vector2 startPosition = sourceTransform != null
+                ? GetLocalPosition(sourceTransform)
+                : Vector2.zero;
+            float presentationStartScale = startsFromHand && sourceTransform != null
+                ? sourceTransform.localScale.x
+                : startScale;
+
+            cardTransform.anchoredPosition = startPosition;
+            cardTransform.localScale = Vector3.one * presentationStartScale;
+            cardTransform.SetAsLastSibling();
+
+            MotionSequenceBuilder positionSequence = LSequence.Create();
+            if (entranceWaypoint != null)
+            {
+                Vector2 waypointPosition = GetLocalPosition(entranceWaypoint);
+                positionSequence = positionSequence
+                    .Append(LMotion.Create(startPosition, waypointPosition, enterDuration * 0.45f)
+                        .WithEase(Ease.OutCubic)
+                        .BindToAnchoredPosition(cardTransform))
+                    .Append(LMotion.Create(waypointPosition, Vector2.zero, enterDuration * 0.55f)
+                        .WithEase(Ease.InOutCubic)
+                        .BindToAnchoredPosition(cardTransform));
+            }
+            else
+            {
+                positionSequence = positionSequence.Append(
+                    LMotion.Create(startPosition, Vector2.zero, enterDuration)
+                        .WithEase(Ease.OutCubic)
+                        .BindToAnchoredPosition(cardTransform));
+            }
+
+            card.Motion = positionSequence
+                .Join(LMotion.Create(
+                        Vector3.one * presentationStartScale,
+                        Vector3.one * centerScale,
+                        enterDuration)
+                    .WithEase(Ease.OutBack)
+                    .BindToLocalScale(cardTransform))
+                .Join(LMotion.Create(
+                        card.CanvasGroup.alpha,
+                        activeResponseAlpha,
+                        enterDuration)
+                    .BindToAlpha(card.CanvasGroup))
+                .Run()
+                .AddTo(this);
+        }
+
+        private void PlaySingleCardPresentation(
+            PresentedCard card,
+            Transform sourceTransform,
+            bool startsFromHand,
+            Transform exitTarget,
+            bool fadeAtExit)
+        {
+            RectTransform cardTransform = (RectTransform)card.View.transform;
+            Vector2 startPosition = sourceTransform != null
+                ? GetLocalPosition(sourceTransform)
+                : Vector2.zero;
+            float presentationStartScale = startsFromHand && sourceTransform != null
+                ? sourceTransform.localScale.x
+                : startScale;
+            Vector2 exitPosition = exitTarget != null
+                ? GetLocalPosition(exitTarget)
+                : GetRightExitPosition(cardTransform);
+
+            cardTransform.anchoredPosition = startPosition;
+            cardTransform.localScale = Vector3.one * presentationStartScale;
+            cardTransform.SetAsLastSibling();
+
+            MotionSequenceBuilder sequence = LSequence.Create()
+                .Append(LMotion.Create(startPosition, Vector2.zero, enterDuration)
+                    .WithEase(Ease.OutCubic)
+                    .BindToAnchoredPosition(cardTransform))
+                .Join(LMotion.Create(
+                        Vector3.one * presentationStartScale,
+                        Vector3.one * centerScale,
+                        enterDuration)
+                    .WithEase(Ease.OutBack)
+                    .BindToLocalScale(cardTransform))
+                .AppendInterval(holdDuration)
+                .Append(LMotion.Create(Vector2.zero, exitPosition, exitDuration)
+                    .WithEase(Ease.InCubic)
+                    .WithOnComplete(CompletePresentation)
+                    .BindToAnchoredPosition(cardTransform));
+
+            if (exitTarget != null)
+            {
+                sequence = sequence.Join(LMotion.Create(
+                        Vector3.one * centerScale,
+                        Vector3.one * startScale,
+                        exitDuration)
+                    .WithEase(Ease.InCubic)
+                    .BindToLocalScale(cardTransform));
+            }
+
+            if (fadeAtExit)
+            {
+                sequence = sequence.Join(LMotion.Create(1f, 0f, exitDuration)
+                    .BindToAlpha(card.CanvasGroup));
+            }
+
+            card.Motion.TryCancel();
+            card.Motion = sequence
+                .Run()
+                .AddTo(this);
+        }
+
+        private void PlayStackExit()
+        {
+            if (_cards.Count == 0)
+            {
+                CompletePresentation();
                 return;
+            }
 
-            _isPointerInside = true;
-            _onDetailRequested?.Invoke(_shownCard);
+            int remainingCards = _cards.Count;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                PresentedCard card = _cards[i];
+                RectTransform cardTransform = (RectTransform)card.View.transform;
+                Vector2 exitPosition = GetRightExitPosition(cardTransform) + Vector2.right * i * 20f;
+                card.Motion.TryCancel();
+                card.Motion = LMotion.Create(
+                        cardTransform.anchoredPosition,
+                        exitPosition,
+                        exitDuration)
+                    .WithEase(Ease.InCubic)
+                    .WithOnComplete(() =>
+                    {
+                        remainingCards--;
+                        if (remainingCards == 0)
+                            CompletePresentation();
+                    })
+                    .BindToAnchoredPosition(cardTransform)
+                    .AddTo(this);
+            }
         }
 
-        public void OnPointerExit(PointerEventData eventData)
+        private void RefreshActiveCards()
         {
-            CloseDetail();
+            PresentedCard root = _cards[0];
+            CardResponseResolution resolution = CardResponseStackResolver.Resolve(
+                _cards,
+                new CardResponseResolution(),
+                card => card.EntryId,
+                card => card.Selection,
+                (card, currentResolution) =>
+                {
+                    var context = new CardResponseContext(
+                        card.PlayerId,
+                        card.EntryId,
+                        card.PlayerId,
+                        card.Card,
+                        currentResolution.GetSelection(card.EntryId),
+                        root.EntryId,
+                        root.PlayerId,
+                        root.Card,
+                        currentResolution.GetSelection(root.EntryId),
+                        card.ResponseTargetEntryId,
+                        card.Selection,
+                        root.IsTrapTrigger);
+                    CardResponseRules.Apply(card.Card, context, currentResolution);
+                });
+
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                PresentedCard card = _cards[i];
+                card.View.SetUsable(!resolution.IsCancelled(card.EntryId));
+            }
         }
 
-        private void CloseDetail()
+        private Vector2 GetRightExitPosition(RectTransform cardTransform)
         {
-            if (!_isPointerInside)
-                return;
+            return new Vector2(
+                cardContainer.rect.xMax + cardTransform.rect.width * centerScale,
+                cardTransform.anchoredPosition.y);
+        }
 
-            _isPointerInside = false;
-            _onDetailClosed?.Invoke(_shownCard);
+        private Vector2 GetLocalPosition(Transform target)
+        {
+            if (target is RectTransform)
+                return (Vector2)cardContainer.InverseTransformPoint(target.position);
+
+            Camera worldCamera = Camera.main;
+            if (worldCamera == null)
+                return Vector2.zero;
+
+            Vector2 screenPosition = worldCamera.WorldToScreenPoint(target.position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                cardContainer,
+                screenPosition,
+                null,
+                out Vector2 localPosition);
+            return localPosition;
+        }
+
+        private void CompletePresentation()
+        {
+            ReleaseAllCards();
+            _shownCardPlayId = 0;
+            _onPresentationCompleted.OnNext(Unit.Default);
+        }
+
+        private void ReleaseAllCards()
+        {
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                PresentedCard card = _cards[i];
+                card.Motion.TryCancel();
+                card.View.Release();
+                _pooledViews.Add(card.View);
+            }
+
+            _cards.Clear();
+            _waitsForCounter = false;
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseAllCards();
+            _onPresentationCompleted.Dispose();
         }
     }
 }

@@ -6,6 +6,7 @@ namespace Runtime.Game.Card.ResponseCore
     public class ResponseStackResolution<TSelection>
     {
         private readonly HashSet<int> _cancelledEntryIds = new();
+        private readonly HashSet<int> _redirectedEntryIds = new();
         private readonly Dictionary<int, TSelection> _selections = new();
 
         public void Register(int entryId, TSelection selection)
@@ -32,7 +33,9 @@ namespace Runtime.Game.Card.ResponseCore
 
         public void Redirect(int entryId, TSelection selection)
         {
-            _selections[entryId] = selection;
+            // 최신 카운터부터 역순 적용하므로 처음 살아남은 대상 변경이 최종 결과입니다.
+            if (_redirectedEntryIds.Add(entryId))
+                _selections[entryId] = selection;
         }
     }
 

@@ -54,6 +54,17 @@ namespace ProjectFallen.Tests.Card
         }
 
         [Test]
+        public void MultipleRedirects_LatestActiveRedirectWins()
+        {
+            ResponseStackResolution<int> result = Resolve(
+                Root(targetPlayerId: 1),
+                Redirect(id: 2, targetEntryId: 1, targetPlayerId: 2),
+                Redirect(id: 3, targetEntryId: 1, targetPlayerId: 3));
+
+            Assert.That(result.GetSelection(1), Is.EqualTo(3));
+        }
+
+        [Test]
         public void RemainingTime_IsMeasuredFromWindowOpen()
         {
             Assert.That(

@@ -21,7 +21,7 @@ namespace Runtime.Game.UI.GamePlay
         private readonly List<UICardView> _cardViews = new();
         private readonly List<UICardView> _pooledCardViews = new();
         private readonly List<UICardView> _fadingCardViews = new();
-        private Predicate<int> _visibilityFilter;
+        private Predicate<int> _usabilityFilter;
         private Action<CardData> _onDetailRequested;
         private Action<CardData> _onDetailClosed;
 
@@ -30,7 +30,7 @@ namespace Runtime.Game.UI.GamePlay
             UICardView cardView = TakeCardView();
             cardView.Setup(handCard, card, onClicked);
             cardView.SetDetailCallbacks(_onDetailRequested, _onDetailClosed);
-            cardView.SetVisible(_visibilityFilter == null || _visibilityFilter(handCard.InstanceId));
+            cardView.SetUsable(_usabilityFilter == null || _usabilityFilter(handCard.InstanceId));
             _cardViews.Add(cardView);
             RefreshLayout();
         }
@@ -72,24 +72,40 @@ namespace Runtime.Game.UI.GamePlay
 
             _cardViews.Clear();
             _fadingCardViews.Clear();
-            _visibilityFilter = null;
+            _usabilityFilter = null;
         }
 
-        public void SetVisibilityFilter(Predicate<int> visibilityFilter)
+        public void SetUsabilityFilter(Predicate<int> usabilityFilter)
         {
-            _visibilityFilter = visibilityFilter;
+            _usabilityFilter = usabilityFilter;
             for (int i = 0; i < _cardViews.Count; i++)
             {
                 UICardView cardView = _cardViews[i];
-                cardView.SetVisible(visibilityFilter == null || visibilityFilter(cardView.InstanceId));
+                cardView.SetUsable(usabilityFilter == null || usabilityFilter(cardView.InstanceId));
             }
-
-            RefreshLayout();
         }
 
         public void ShowAll()
         {
-            SetVisibilityFilter(null);
+            SetUsabilityFilter(null);
+        }
+
+        public bool TryTakeCardTransform(int instanceId, out RectTransform cardTransform)
+        {
+            for (int i = 0; i < _cardViews.Count; i++)
+            {
+                UICardView cardView = _cardViews[i];
+                if (cardView.gameObject.activeSelf && cardView.InstanceId == instanceId)
+                {
+                    cardTransform = (RectTransform)cardView.transform;
+                    cardView.SetVisible(false);
+                    RefreshLayout();
+                    return true;
+                }
+            }
+
+            cardTransform = null;
+            return false;
         }
 
         public void SetDetailCallbacks(

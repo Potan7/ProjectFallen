@@ -4,9 +4,11 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FishNet;
 using ObservableCollections;
+using Runtime.Game.Board;
 using Runtime.Game.Network;
 using R3;
 using Runtime.Game.Card;
+using Runtime.Game.UI.Player;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -24,6 +26,8 @@ namespace Runtime.Game.UI.GamePlay
         private readonly CardFlowService _cardFlowService;
         private readonly LocalPlayerContext _localPlayerContext;
         private readonly ClientPlayerHandStore _playerHandStore;
+        private readonly PlayerProfileContainerView _playerProfileContainer;
+        private readonly BoardGeneratorView _boardGenerator;
 
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
@@ -33,6 +37,8 @@ namespace Runtime.Game.UI.GamePlay
         private bool _diceRolled;
         private bool _localResponseSubmitted;
         private bool _draftSelectionSubmitted;
+        private bool _cardPresentationActive;
+        private int _pendingLocalCardInstanceId;
         
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
@@ -48,7 +54,9 @@ namespace Runtime.Game.UI.GamePlay
             ICardDatabase cardDatabase,
             CardFlowService cardFlowService,
             LocalPlayerContext localPlayerContext,
-            ClientPlayerHandStore playerHandStore)
+            ClientPlayerHandStore playerHandStore,
+            PlayerProfileContainerView playerProfileContainer,
+            BoardGeneratorView boardGenerator)
         {
             _view = view;
             _draftWindow = draftWindow;
@@ -59,6 +67,8 @@ namespace Runtime.Game.UI.GamePlay
             _cardFlowService = cardFlowService;
             _localPlayerContext = localPlayerContext;
             _playerHandStore = playerHandStore;
+            _playerProfileContainer = playerProfileContainer;
+            _boardGenerator = boardGenerator;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
@@ -73,8 +83,8 @@ namespace Runtime.Game.UI.GamePlay
             _state.CurrentTurnPlayerId
                 .Subscribe(this, (id, p) =>
                 {
-                    p._view.UpdateCurrentPlayer(id);
                     p._diceRolled = false;
+                    p.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
             
@@ -85,6 +95,7 @@ namespace Runtime.Game.UI.GamePlay
             _state.OnCardUseAnnounced
                 .Subscribe(this, (announcement, presenter) =>
                 {
+                    presenter._view.ShowAllHandCards();
                     if (announcement.WaitsForCounter)
                     {
                         presenter._localResponseSubmitted = false;
@@ -100,21 +111,106 @@ namespace Runtime.Game.UI.GamePlay
                     else
                     {
                         presenter.StopResponseCountdown(notifyReset: true);
-                        presenter._view.ShowAllHandCards();
                     }
 
                     if (presenter._cardDatabase.TryGetCardData(
                             announcement.NamespaceId,
                             out CardData card))
                     {
+                        presenter._cardPresentationActive = true;
+                        presenter._view.DisableGameInput();
+                        bool isRootTrapTrigger =
+                            announcement.RootIsTrapTrigger &&
+                            announcement.EntryId == announcement.RootEntryId;
+                        int sourcePlayerId = isRootTrapTrigger
+                            ? announcement.RootSelection.PlayerId
+                            : announcement.PlayerId;
+                        presenter._playerProfileContainer.TryGetPlayerProfile(
+                            sourcePlayerId,
+                            out PlayerProfileView sourceProfile);
+                        Transform sourceTransform = null;
+                        RectTransform handCardTransform = null;
+                        bool startsFromHand =
+                            !isRootTrapTrigger &&
+                            sourcePlayerId == presenter._localPlayerContext.CurrentPlayerId &&
+                            presenter._pendingLocalCardInstanceId > 0 &&
+                            presenter._view.TryTakeHandCardTransform(
+                                presenter._pendingLocalCardInstanceId,
+                                out handCardTransform);
+                        if (startsFromHand)
+                        {
+                            presenter._pendingLocalCardInstanceId = 0;
+                            sourceTransform = handCardTransform;
+                        }
+                        if (isRootTrapTrigger &&
+                            card.trapDefinition?.binding is SelectedBoardTileTrapBinding &&
+                            presenter._state.PlayerPositions.TryGetValue(
+                                announcement.RootSelection.PlayerId,
+                                out int triggeredTileIndex) &&
+                            presenter._boardGenerator.TryGetTileTransform(
+                                announcement.RootSelection.PlayerId,
+                                triggeredTileIndex,
+                                out Transform triggeredTileTransform))
+                        {
+                            sourceTransform = triggeredTileTransform;
+                        }
+                        else if (!startsFromHand)
+                        {
+                            sourceTransform = sourceProfile != null
+                                ? sourceProfile.transform
+                                : null;
+                        }
+
+                        Transform exitTarget = null;
+                        bool fadeAtExit = false;
+                        if (!isRootTrapTrigger && card.cardType == CardType.Trap)
+                        {
+                            if (card.trapDefinition?.binding is SelectedBoardTileTrapBinding &&
+                                presenter._boardGenerator.TryGetTileTransform(
+                                    announcement.Selection.PlayerId,
+                                    announcement.Selection.TileIndex,
+                                    out Transform tileTransform))
+                            {
+                                exitTarget = tileTransform;
+                                fadeAtExit = true;
+                            }
+                            else if (card.trapDefinition?.binding is GlobalTrapBinding)
+                            {
+                                exitTarget = sourceProfile != null
+                                    ? sourceProfile.transform
+                                    : null;
+                            }
+                        }
+
+                        Transform entranceWaypoint = null;
+                        for (int i = 0; i < (card.responseEffects?.Count ?? 0); i++)
+                        {
+                            if (card.responseEffects[i] is not RedirectCardResponseEffect ||
+                                !presenter._playerProfileContainer.TryGetPlayerProfile(
+                                    announcement.Selection.PlayerId,
+                                    out PlayerProfileView targetProfile))
+                            {
+                                continue;
+                            }
+
+                            entranceWaypoint = targetProfile.transform;
+                            break;
+                        }
+
                         presenter._view.CardUseWindow.Show(
                             announcement.CardPlayId,
-                            announcement.RootIsTrapTrigger
-                                ? announcement.RootSelection.PlayerId
-                                : announcement.PlayerId,
+                            announcement.EntryId,
+                            announcement.PlayerId,
                             card,
+                            announcement.Selection,
+                            announcement.WaitsForCounter,
                             announcement.CanLocalRespond,
-                            announcement.RootIsTrapTrigger);
+                            isRootTrapTrigger,
+                            sourceTransform,
+                            startsFromHand,
+                            exitTarget,
+                            fadeAtExit,
+                            entranceWaypoint);
                     }
                 })
                 .AddTo(ref _disposableBag);
@@ -126,6 +222,7 @@ namespace Runtime.Game.UI.GamePlay
                     presenter.StopResponseCountdown(notifyReset: true);
                     presenter._view.ShowAllHandCards();
                     presenter._view.CardUseWindow.Hide(cardPlayId);
+                    presenter.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
 
@@ -156,8 +253,7 @@ namespace Runtime.Game.UI.GamePlay
                     presenter._diceRolled = false;
                     presenter._draftSelectionSubmitted = false;
                     presenter._draftWindow.Hide();
-                    presenter._view.UpdateCurrentPlayer(
-                        presenter._state.CurrentTurnPlayerId.CurrentValue);
+                    presenter.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
 
@@ -170,6 +266,14 @@ namespace Runtime.Game.UI.GamePlay
             _view.CardUseWindow.OnNoResponseClicked
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Subscribe(this, (_, presenter) => presenter.HandleNoCardResponse())
+                .AddTo(ref _disposableBag);
+
+            _view.CardUseWindow.OnPresentationCompleted
+                .Subscribe(this, (_, presenter) =>
+                {
+                    presenter._cardPresentationActive = false;
+                    presenter.RefreshRollDiceAvailability();
+                })
                 .AddTo(ref _disposableBag);
 
             _state.WinnerPlayerId
@@ -201,6 +305,9 @@ namespace Runtime.Game.UI.GamePlay
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Where(this, (_, presenter) =>
                     !presenter._diceRolled &&
+                    !presenter._cardPresentationActive &&
+                    !presenter._state.PendingCardUse.HasValue &&
+                    !presenter._state.PendingDraft.HasValue &&
                     presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (_, p) =>
                 {
@@ -371,6 +478,7 @@ namespace Runtime.Game.UI.GamePlay
                 return;
             }
 
+            _pendingLocalCardInstanceId = cardInstanceId;
             _networkGameManager.RequestUseCounterFromLocalPlayer(
                 cardInstanceId,
                 pending.CardPlayId,
@@ -386,6 +494,7 @@ namespace Runtime.Game.UI.GamePlay
                 cancellationToken);
             if (selection.IsValid)
             {
+                _pendingLocalCardInstanceId = cardInstanceId;
                 _networkGameManager.RequestUseCardFromLocalPlayer(cardInstanceId, selection);
             }
         }
@@ -393,7 +502,7 @@ namespace Runtime.Game.UI.GamePlay
         private void ApplyActivePlayer(int playerId)
         {
             _view.SetPlayerId(playerId);
-            _view.UpdateCurrentPlayer(_state.CurrentTurnPlayerId.CurrentValue);
+            RefreshRollDiceAvailability();
 
             // InstanceId 충돌과 이전 손패 연출 잔류를 막기 위해 전환 시 즉시 비웁니다.
             _view.ClearHandCards();
@@ -403,6 +512,19 @@ namespace Runtime.Game.UI.GamePlay
                     out IReadOnlyList<HandCard> hand))
             {
                 RefreshHandDiff(hand);
+            }
+        }
+
+        private void RefreshRollDiceAvailability()
+        {
+            _view.UpdateCurrentPlayer(_state.CurrentTurnPlayerId.CurrentValue);
+            if (_diceRolled ||
+                _cardPresentationActive ||
+                _state.PendingCardUse.HasValue ||
+                _state.PendingDraft.HasValue ||
+                _state.WinnerPlayerId.CurrentValue >= 0)
+            {
+                _view.DisableGameInput();
             }
         }
 
