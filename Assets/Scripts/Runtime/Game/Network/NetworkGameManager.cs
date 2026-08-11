@@ -37,6 +37,7 @@ namespace Runtime.Game.Network
         private NetworkPlayerRegistry _playerRegistry;
         private GameLaunchCoordinator _gameLaunchCoordinator;
         private IBoardService _boardService;
+        private GameLogService _gameLogService;
 
         private IDisposable _currentPlayerIdDisposable;
 
@@ -54,7 +55,8 @@ namespace Runtime.Game.Network
             DraftService draftService,
             NetworkPlayerRegistry playerRegistry,
             GameLaunchCoordinator gameLaunchCoordinator,
-            IBoardService boardService)
+            IBoardService boardService,
+            GameLogService gameLogService)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
@@ -66,6 +68,7 @@ namespace Runtime.Game.Network
             _playerRegistry = playerRegistry;
             _gameLaunchCoordinator = gameLaunchCoordinator;
             _boardService = boardService;
+            _gameLogService = gameLogService;
 
             UnityEngine.Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -346,6 +349,15 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public void BroadcastDiceRoll(int playerId, int rawResult, int resolvedResult)
+        {
+            BroadcastGameLog(_gameLogService.DiceRolled(
+                playerId,
+                rawResult,
+                resolvedResult));
+        }
+
+        [Server]
         public void BroadcastCardUseStarted(
             int cardPlayId,
             int entryId,
@@ -382,8 +394,21 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public void BroadcastGameLog(string message)
+        {
+            RpcGameLog(message);
+        }
+
+        [Server]
+        public void BroadcastCardAcquired(int playerId)
+        {
+            BroadcastGameLog(_gameLogService.CardAcquired(playerId));
+        }
+
+        [Server]
         public void BroadcastVictory(int winnerPlayerId)
         {
+            BroadcastGameLog(_gameLogService.Victory(winnerPlayerId));
             RpcShowVictory(winnerPlayerId);
         }
 
@@ -392,6 +417,8 @@ namespace Runtime.Game.Network
         {
             if (trap == null)
                 return;
+
+            BroadcastGameLog(_gameLogService.TrapPlaced(trap));
 
             if (trap.Binding.Kind == TrapBindingKind.Global)
             {
@@ -422,6 +449,8 @@ namespace Runtime.Game.Network
             if (trap == null)
                 return;
 
+            BroadcastGameLog(_gameLogService.TrapRemoved(trap));
+
             if (trap.Binding.Kind == TrapBindingKind.Global)
             {
                 RpcUpdateGlobalTrapCount(trap.OwnerPlayerId, -1);
@@ -446,13 +475,17 @@ namespace Runtime.Game.Network
 
         public void BroadcastMovementPresentation(PlayerMovementData data)
         {
+            BroadcastGameLog(_gameLogService.Movement(data));
             RpcPlayMovementPresentation(data);
         }
 
         private void OnCurrentPlayerChanged(int prev, int next, bool asServer)
         {
             if (asServer)
+            {
+                BroadcastGameLog(_gameLogService.TurnStarted(next));
                 return;
+            }
 
             _stateBridge.ApplyCurrentTurnPlayer(next);
         }
@@ -516,6 +549,12 @@ namespace Runtime.Game.Network
         private void RpcCardUseResolved(int cardPlayId)
         {
             _stateBridge.ApplyCardUseResolved(cardPlayId);
+        }
+
+        [ObserversRpc]
+        private void RpcGameLog(string message)
+        {
+            _stateBridge.ApplyGameLog(message);
         }
 
         [ObserversRpc]

@@ -90,6 +90,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly Subject<Game.Serialization.PlayerMovementData> OnPlayMovementPresentation = new();
         public readonly Subject<CardUseAnnouncement> OnCardUseAnnounced = new();
         public readonly Subject<int> OnCardUseResolved = new();
+        public readonly Subject<string> OnGameLogAdded = new();
         public readonly Subject<DraftOffer> OnDraftStarted = new();
         public readonly Subject<int> OnDraftCompleted = new();
         

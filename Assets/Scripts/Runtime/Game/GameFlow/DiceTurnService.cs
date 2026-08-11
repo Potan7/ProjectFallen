@@ -85,6 +85,10 @@ namespace Runtime.Game.GameFlow
 
                 int diceResult = dicePayload.CurrentValue;
                 gameStateBroadcaster.SetLastDiceResult(diceResult);
+                gameStateBroadcaster.BroadcastDiceRoll(
+                    playerId,
+                    rawDiceResult,
+                    diceResult);
 
                 if (_movementService.TryMoveBy(
                         playerId,

@@ -101,6 +101,7 @@ namespace Runtime.Game.Network
             _hand.Add(handCard);
             HandCount.Value = _hand.Count;
             TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+            _gameManager.Value?.BroadcastCardAcquired(PlayerId);
         }
 
         [Server]

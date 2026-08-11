@@ -30,6 +30,7 @@ namespace Runtime.Game.Card
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly UICardTargetSelector _uiTargetSelector;
         private readonly GameSessionSettings _sessionSettings;
+        private readonly GameLogService _gameLogService;
 
         private sealed class PendingCardEntry
         {
@@ -70,7 +71,8 @@ namespace Runtime.Game.Card
             GameUIState uiState,
             ClientPlayerHandStore playerHandStore,
             UICardTargetSelector uiTargetSelector,
-            GameSessionSettings sessionSettings)
+            GameSessionSettings sessionSettings,
+            GameLogService gameLogService)
         {
             _gameFlowService = gameFlowService;
             _cardDatabase = cardDatabase;
@@ -85,6 +87,7 @@ namespace Runtime.Game.Card
             _playerHandStore = playerHandStore;
             _uiTargetSelector = uiTargetSelector;
             _sessionSettings = sessionSettings;
+            _gameLogService = gameLogService;
         }
 
         public async UniTask<CardUseSelection> ClientPrepareTargetAsync(
@@ -235,6 +238,13 @@ namespace Runtime.Game.Card
                 rootEntry,
                 requiredClientCount,
                 waitsForCounter);
+            _gameLogService.Begin(
+                cardPlayId,
+                rootEntry.EntryId,
+                rootEntry.PlayerId,
+                rootEntry.Card,
+                rootEntry.Selection,
+                isTrapTrigger: false);
             if (waitsForCounter)
                 RegisterServerKnownNoResponses();
 
@@ -291,6 +301,11 @@ namespace Runtime.Game.Card
                     return false;
                 }
 
+                _gameLogService.BroadcastResolved(
+                    cardPlayId,
+                    responseResolution,
+                    gameStateBroadcaster);
+
                 if (rootCancelled)
                     return true;
 
@@ -338,6 +353,7 @@ namespace Runtime.Game.Card
                     gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
 
                 EndPendingCardUse();
+                _gameLogService.Discard(cardPlayId);
                 _isResolvingCardUse = false;
             }
         }
@@ -377,6 +393,13 @@ namespace Runtime.Game.Card
                 rootEntry,
                 requiredClientCount,
                 waitsForCounter: true);
+            _gameLogService.Begin(
+                cardPlayId,
+                rootEntry.EntryId,
+                rootEntry.PlayerId,
+                rootEntry.Card,
+                rootEntry.Selection,
+                isTrapTrigger: true);
             RegisterServerKnownNoResponses();
 
             try
@@ -397,12 +420,18 @@ namespace Runtime.Game.Card
                     (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
 
                 await WaitForCardResponsesAsync();
-                return !ResolveResponseStack().IsCancelled(rootEntry.EntryId);
+                CardResponseResolution resolution = ResolveResponseStack();
+                _gameLogService.BroadcastResolved(
+                    cardPlayId,
+                    resolution,
+                    gameStateBroadcaster);
+                return !resolution.IsCancelled(rootEntry.EntryId);
             }
             finally
             {
                 gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
                 EndPendingCardUse();
+                _gameLogService.Discard(cardPlayId);
             }
         }
 
@@ -526,6 +555,13 @@ namespace Runtime.Game.Card
                     eligibilityContext),
             };
             _pendingStack.Add(counterEntry);
+            _gameLogService.AddCounter(
+                cardPlayId,
+                counterEntry.EntryId,
+                counterEntry.PlayerId,
+                counterEntry.Card,
+                counterEntry.Selection,
+                counterEntry.ResponseTargetEntryId);
             BeginResponseWindow(counterEntry.EntryId, waitsForCounter: true);
             RegisterServerKnownNoResponses();
 

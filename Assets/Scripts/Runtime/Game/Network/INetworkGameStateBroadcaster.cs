@@ -5,6 +5,7 @@ namespace Runtime.Game.Network
     public interface INetworkGameStateBroadcaster
     {
         void SetLastDiceResult(int diceResult);
+        void BroadcastDiceRoll(int playerId, int rawResult, int resolvedResult);
         void BroadcastCardUseStarted(
             int cardPlayId,
             int entryId,
@@ -19,6 +20,7 @@ namespace Runtime.Game.Network
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds);
         void BroadcastCardUseResolved(int cardPlayId);
+        void BroadcastGameLog(string message);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);
         void BroadcastVictory(int winnerPlayerId);

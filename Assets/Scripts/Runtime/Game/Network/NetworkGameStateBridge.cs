@@ -127,6 +127,12 @@ namespace Runtime.Game.Network
             _gameUIState.OnCardUseResolved.OnNext(cardPlayId);
         }
 
+        public void ApplyGameLog(string message)
+        {
+            if (!string.IsNullOrWhiteSpace(message))
+                _gameUIState.OnGameLogAdded.OnNext(message);
+        }
+
         private bool TrySelectCounterPlayer(
             int localClientId,
             int currentEntryId,

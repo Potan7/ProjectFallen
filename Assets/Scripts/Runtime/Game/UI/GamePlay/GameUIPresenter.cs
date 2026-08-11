@@ -226,6 +226,10 @@ namespace Runtime.Game.UI.GamePlay
                 })
                 .AddTo(ref _disposableBag);
 
+            _state.OnGameLogAdded
+                .Subscribe(_view.GameLogWindow, (message, window) => window.Append(message))
+                .AddTo(ref _disposableBag);
+
             _state.OnDraftStarted
                 .Subscribe(this, (offer, presenter) =>
                 {

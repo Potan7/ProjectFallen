@@ -17,6 +17,7 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private TextMeshProUGUI diceResultText;
         [SerializeField] private Button rollDiceButton;
         [SerializeField] private CardUseWindowView cardUseWindow;
+        [SerializeField] private GameLogWindowView gameLogWindow;
 
         [Header("Card")]
         [SerializeField] private HandCardContainerView handCards;
@@ -31,6 +32,7 @@ namespace Runtime.Game.UI.GamePlay
         
         private int _playerId;
         public CardUseWindowView CardUseWindow => cardUseWindow;
+        public GameLogWindowView GameLogWindow => gameLogWindow;
         
         private void Awake()
         {
