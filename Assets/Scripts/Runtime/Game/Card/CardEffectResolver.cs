@@ -17,7 +17,8 @@ namespace Runtime.Game.Card
 
         public bool CanPlayCard(int ownerPlayerId, in CardUseSelection selection, CardData cardData)
         {
-            if (cardData == null)
+            // 카운터는 일반 턴 사용이 아니라 대응 창의 responseConditions로만 판정합니다.
+            if (cardData == null || cardData.cardType == CardType.Counter)
                 return false;
 
             var context = CreateContext(ownerPlayerId, selection, cardData);

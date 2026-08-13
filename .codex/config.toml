@@ -1,0 +1,7 @@
+[mcp_servers.unity]
+command = 'C:\Users\whwo1\AppData\Local\Unity\bin\unity.exe'
+args = ["mcp", "--project-path", 'E:\Unity\Projects\ProjectFallen']
+cwd = 'E:\Unity\Projects\ProjectFallen'
+enabled = true
+required = false
+startup_timeout_sec = 20

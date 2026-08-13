@@ -1,11 +1,29 @@
 using System;
 using System.Collections.Generic;
 using Runtime.Game.Card;
+using Runtime.Game.Board;
+using Runtime.Game.Presentation.PlayerPiece;
 using Runtime.Game.UI.Common;
+using Runtime.Game.UI.Player;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Runtime.Game.UI.GamePlay
 {
+    public readonly struct CardDragUseRequest
+    {
+        public readonly int CardInstanceId;
+        public readonly CardUseSelection Selection;
+        public readonly bool HasDirectSelection;
+
+        public CardDragUseRequest(int cardInstanceId, CardUseSelection selection, bool hasDirectSelection)
+        {
+            CardInstanceId = cardInstanceId;
+            Selection = selection;
+            HasDirectSelection = hasDirectSelection;
+        }
+    }
+
     // 손패의 생성, 재사용, 필터링과 화면 배치를 한 곳에서 관리합니다.
     public class HandCardContainerView : MonoBehaviour
     {
@@ -18,19 +36,28 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private float maxFanAngle = 8f;
         [SerializeField] private bool animateLayout = true;
 
+        [Header("Drag")]
+        [SerializeField, Min(0f)] private float targetDetectionRadius = 110f;
+
         private readonly List<UICardView> _cardViews = new();
         private readonly List<UICardView> _pooledCardViews = new();
         private readonly List<UICardView> _fadingCardViews = new();
         private Predicate<int> _usabilityFilter;
         private Action<CardData> _onDetailRequested;
         private Action<CardData> _onDetailClosed;
+        private Action<CardDragUseRequest> _onDragUseRequested;
+        private UICardView _draggedCard;
+        private PlayerProfileView[] _profiles = Array.Empty<PlayerProfileView>();
+        private PlayerPieceView[] _pieces = Array.Empty<PlayerPieceView>();
+        private TileObject[] _tiles = Array.Empty<TileObject>();
 
         public void Add(HandCard handCard, CardData card, Action<int> onClicked)
         {
             UICardView cardView = TakeCardView();
             cardView.Setup(handCard, card, onClicked);
+            cardView.SetDragCallbacks(OnBeginCardDrag, OnCardDrag, OnEndCardDrag);
             cardView.SetDetailCallbacks(_onDetailRequested, _onDetailClosed);
-            cardView.SetUsable(_usabilityFilter == null || _usabilityFilter(handCard.InstanceId));
+            cardView.SetUsable(IsCardUsable(cardView));
             _cardViews.Add(cardView);
             RefreshLayout();
         }
@@ -81,7 +108,7 @@ namespace Runtime.Game.UI.GamePlay
             for (int i = 0; i < _cardViews.Count; i++)
             {
                 UICardView cardView = _cardViews[i];
-                cardView.SetUsable(usabilityFilter == null || usabilityFilter(cardView.InstanceId));
+                cardView.SetUsable(IsCardUsable(cardView));
             }
         }
 
@@ -116,6 +143,252 @@ namespace Runtime.Game.UI.GamePlay
             _onDetailClosed = onDetailClosed;
             for (int i = 0; i < _cardViews.Count; i++)
                 _cardViews[i].SetDetailCallbacks(onDetailRequested, onDetailClosed);
+        }
+
+        public void SetDragUseCallback(Action<CardDragUseRequest> onDragUseRequested)
+        {
+            _onDragUseRequested = onDragUseRequested;
+        }
+
+        private void OnBeginCardDrag(UICardView cardView, PointerEventData eventData)
+        {
+            _draggedCard = cardView;
+            SetHandHoverEnabled(false);
+            _profiles = FindObjectsByType<PlayerProfileView>(
+                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            _pieces = FindObjectsByType<PlayerPieceView>(
+                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            _tiles = FindObjectsByType<TileObject>(
+                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        }
+
+        private void OnCardDrag(UICardView cardView, PointerEventData eventData)
+        {
+            if (cardView != _draggedCard)
+                return;
+
+            cardView.SetDragPosition(eventData.position, eventData.pressEventCamera);
+            ReorderDraggedCard(eventData);
+
+            if (IsPointerInHand(eventData))
+            {
+                cardView.SetDragFeedback(false, default, 0f);
+                return;
+            }
+
+            if (!TryGetUseRequest(cardView, eventData, out CardDragUseRequest request,
+                    out _, out Vector2 targetPosition))
+            {
+                cardView.SetDragFeedback(false, default, 0f);
+                return;
+            }
+
+            bool showArrow =
+                request.HasDirectSelection &&
+                (cardView.cardData.targetSelector?.SelectionMode ??
+                 CardTargetSelector.CardTargetSelectionMode.Self) !=
+                CardTargetSelector.CardTargetSelectionMode.Self;
+            cardView.SetDragFeedback(showArrow, targetPosition, 1f);
+        }
+
+        private void OnEndCardDrag(UICardView cardView, PointerEventData eventData)
+        {
+            CardDragUseRequest request = default;
+            bool shouldUse =
+                !IsPointerInHand(eventData) &&
+                TryGetUseRequest(
+                    cardView,
+                    eventData,
+                    out request,
+                    out _,
+                    out _);
+
+            _draggedCard = null;
+            SetHandHoverEnabled(true);
+            RefreshLayout();
+
+            // 포인터 입력이 완전히 끝난 뒤 요청해야 대상 선택기가 정상 입력 상태로 열립니다.
+            if (shouldUse)
+                _onDragUseRequested?.Invoke(request);
+        }
+
+        private void SetHandHoverEnabled(bool enabled)
+        {
+            for (int i = 0; i < _cardViews.Count; i++)
+                _cardViews[i].SetHoverAnimationEnabled(enabled);
+        }
+
+        private void ReorderDraggedCard(PointerEventData eventData)
+        {
+            if (!IsPointerInHand(eventData))
+                return;
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                container, eventData.position, eventData.pressEventCamera, out Vector2 local);
+            int oldIndex = _cardViews.IndexOf(_draggedCard);
+            int newIndex = Mathf.Clamp(
+                Mathf.RoundToInt(local.x / cardSpacing + (_cardViews.Count - 1) * 0.5f),
+                0,
+                _cardViews.Count - 1);
+            if (oldIndex == newIndex)
+                return;
+
+            _cardViews.RemoveAt(oldIndex);
+            _cardViews.Insert(newIndex, _draggedCard);
+            RefreshLayout();
+        }
+
+        private bool IsPointerInHand(PointerEventData eventData)
+        {
+            return RectTransformUtility.RectangleContainsScreenPoint(
+                container,
+                eventData.position,
+                eventData.pressEventCamera);
+        }
+
+        private bool TryGetUseRequest(
+            UICardView cardView,
+            PointerEventData eventData,
+            out CardDragUseRequest request,
+            out UnityEngine.Object target,
+            out Vector2 targetPosition)
+        {
+            request = default;
+            target = null;
+            targetPosition = eventData.position;
+            if (!IsCardUsable(cardView))
+                return false;
+
+            CardTargetSelector.CardTargetSelectionMode mode =
+                cardView.cardData.targetSelector?.SelectionMode ??
+                CardTargetSelector.CardTargetSelectionMode.Self;
+            GameObject hit = eventData.pointerCurrentRaycast.gameObject;
+
+            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectPlayer)
+            {
+                PlayerProfileView profile = hit != null ? hit.GetComponentInParent<PlayerProfileView>() : null;
+                PlayerPieceView piece = hit != null ? hit.GetComponentInParent<PlayerPieceView>() : null;
+                FindNearestPlayerTarget(eventData.position, eventData.pressEventCamera, ref profile, ref piece);
+                int playerId = profile != null ? profile.PlayerId : piece != null ? piece.PlayerId : -1;
+                Component component = profile != null ? profile : piece;
+                if (playerId >= 0)
+                {
+                    target = component;
+                    Camera camera = component.transform is RectTransform
+                        ? eventData.pressEventCamera
+                        : Camera.main;
+                    targetPosition = RectTransformUtility.WorldToScreenPoint(
+                        camera, component.transform.position);
+                    request = new CardDragUseRequest(
+                        cardView.InstanceId, new CardUseSelection(playerId), true);
+                    return true;
+                }
+            }
+            else if (mode == CardTargetSelector.CardTargetSelectionMode.SelectBoardTile)
+            {
+                TileObject tile = hit != null ? hit.GetComponentInParent<TileObject>() : null;
+                PlayerPieceView piece = hit != null ? hit.GetComponentInParent<PlayerPieceView>() : null;
+                FindNearestTileTarget(eventData.position, ref tile, ref piece);
+                int playerId = tile != null ? tile.PlayerId : piece != null ? piece.PlayerId : -1;
+                int tileIndex = tile != null ? tile.TileIndex : piece != null ? piece.CurrentTileIndex : -1;
+                Component component = tile != null ? tile : piece;
+                if (playerId >= 0 && tileIndex >= 0)
+                {
+                    target = component;
+                    targetPosition = RectTransformUtility.WorldToScreenPoint(
+                        Camera.main, component.transform.position);
+                    request = new CardDragUseRequest(
+                        cardView.InstanceId, new CardUseSelection(playerId, tileIndex), true);
+                    return true;
+                }
+            }
+
+            // 직접 대상을 가리키지 않으면 기존 대상 선택 UI를 사용합니다.
+            target = this;
+            bool direct = mode == CardTargetSelector.CardTargetSelectionMode.Self;
+            request = new CardDragUseRequest(
+                cardView.InstanceId,
+                CardUseSelection.Invalid,
+                direct);
+            return true;
+        }
+
+        private bool IsCardUsable(UICardView cardView)
+        {
+            return _usabilityFilter != null
+                ? _usabilityFilter(cardView.InstanceId)
+                : cardView.cardData.cardType != CardType.Counter;
+        }
+
+        private void FindNearestPlayerTarget(
+            Vector2 pointerPosition,
+            Camera eventCamera,
+            ref PlayerProfileView profile,
+            ref PlayerPieceView piece)
+        {
+            if (profile != null || piece != null)
+                return;
+
+            float bestDistance = targetDetectionRadius * targetDetectionRadius;
+            for (int i = 0; i < _profiles.Length; i++)
+            {
+                Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                    eventCamera, _profiles[i].transform.position);
+                float distance = (screenPosition - pointerPosition).sqrMagnitude;
+                if (distance <= bestDistance)
+                {
+                    bestDistance = distance;
+                    profile = _profiles[i];
+                }
+            }
+
+            for (int i = 0; i < _pieces.Length; i++)
+            {
+                Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                    Camera.main, _pieces[i].transform.position);
+                float distance = (screenPosition - pointerPosition).sqrMagnitude;
+                if (distance <= bestDistance)
+                {
+                    bestDistance = distance;
+                    profile = null;
+                    piece = _pieces[i];
+                }
+            }
+        }
+
+        private void FindNearestTileTarget(
+            Vector2 pointerPosition,
+            ref TileObject tile,
+            ref PlayerPieceView piece)
+        {
+            if (tile != null || piece != null)
+                return;
+
+            float bestDistance = targetDetectionRadius * targetDetectionRadius;
+            for (int i = 0; i < _tiles.Length; i++)
+            {
+                Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                    Camera.main, _tiles[i].transform.position);
+                float distance = (screenPosition - pointerPosition).sqrMagnitude;
+                if (distance <= bestDistance)
+                {
+                    bestDistance = distance;
+                    tile = _tiles[i];
+                }
+            }
+
+            for (int i = 0; i < _pieces.Length; i++)
+            {
+                Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                    Camera.main, _pieces[i].transform.position);
+                float distance = (screenPosition - pointerPosition).sqrMagnitude;
+                if (distance <= bestDistance)
+                {
+                    bestDistance = distance;
+                    tile = null;
+                    piece = _pieces[i];
+                }
+            }
         }
 
         private UICardView TakeCardView()

@@ -323,10 +323,19 @@ namespace Runtime.Game.UI.GamePlay
             _view.OnCardClicked
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Where(this, (_, presenter) =>
-                    !presenter._diceRolled &&
+                    (!presenter._diceRolled || presenter._state.PendingCardUse.HasValue) &&
                     !presenter._state.PendingDraft.HasValue &&
                     presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (id, presenter) => presenter.HandleCardClicked(id))
+                .AddTo(ref _disposableBag);
+
+            _view.OnCardDragUse
+                .ThrottleFirst(TimeSpan.FromMilliseconds(300))
+                .Where(this, (_, presenter) =>
+                    (!presenter._diceRolled || presenter._state.PendingCardUse.HasValue) &&
+                    !presenter._state.PendingDraft.HasValue &&
+                    presenter._state.WinnerPlayerId.CurrentValue < 0)
+                .Subscribe(this, (request, presenter) => presenter.HandleCardDragged(request))
                 .AddTo(ref _disposableBag);
 
             _resultView.OnReturnToLobbyClicked
@@ -430,6 +439,49 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             HandleCardClickedAsync(cardInstanceId, localPlayerId, _presenterCts.Token).Forget();
+        }
+
+        private void HandleCardDragged(CardDragUseRequest request)
+        {
+            if (!request.HasDirectSelection)
+            {
+                HandleCardClicked(request.CardInstanceId);
+                return;
+            }
+
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            CardUseSelection selection = request.Selection.IsValid
+                ? request.Selection
+                : new CardUseSelection(localPlayerId);
+
+            if (_state.PendingCardUse is { } pending)
+            {
+                if (_localResponseSubmitted ||
+                    !_cardFlowService.ClientCanUseCounter(
+                        request.CardInstanceId,
+                        localPlayerId,
+                        pending))
+                {
+                    return;
+                }
+
+                _localResponseSubmitted = true;
+                _pendingLocalCardInstanceId = request.CardInstanceId;
+                _networkGameManager.RequestUseCounterFromLocalPlayer(
+                    request.CardInstanceId,
+                    pending.CardPlayId,
+                    pending.EntryId,
+                    selection);
+                return;
+            }
+
+            if (localPlayerId != _state.CurrentTurnPlayerId.CurrentValue)
+                return;
+
+            _pendingLocalCardInstanceId = request.CardInstanceId;
+            _networkGameManager.RequestUseCardFromLocalPlayer(
+                request.CardInstanceId,
+                selection);
         }
 
         private void HandleDraftOptionClicked(int optionIndex)

@@ -9,20 +9,30 @@ using UnityEngine.UI;
 
 namespace Runtime.Game.UI.Common
 {
-    public class UICardView : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler, IPointerExitHandler
+    public class UICardView : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler,
+        IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private Image cardImage;
         [SerializeField] private TextMeshProUGUI cardName;
         [SerializeField] private TextMeshProUGUI cardDescription;
         [SerializeField] private CanvasGroup canvasGroup;
+        [SerializeField] private RectTransform dragArrowLine;
+        [SerializeField] private RectTransform dragArrowHead;
+        [SerializeField] private Image dragArrowLineImage;
+        [SerializeField] private Image dragArrowHeadImage;
+        [SerializeField] private Image dragArrowHeadSideImage;
 
         [Header("Feedback")]
         [SerializeField] private float hoverLift = 35f;
         [SerializeField] private float hoverScale = 1.05f;
+        [SerializeField] private float dragScale = 0.85f;
         [SerializeField] private float transitionDuration = 0.15f;
         [SerializeField] private float fadeDuration = 0.2f;
 
         private Action<int> _onClicked;
+        private Action<UICardView, PointerEventData> _onBeginDrag;
+        private Action<UICardView, PointerEventData> _onDrag;
+        private Action<UICardView, PointerEventData> _onEndDrag;
         private Action<CardData> _onDetailRequested;
         private Action<CardData> _onDetailClosed;
         private RectTransform _rectTransform;
@@ -30,8 +40,10 @@ namespace Runtime.Game.UI.Common
         private float _layoutAngle;
         private int _layoutSiblingIndex;
         private bool _isHovered;
+        private bool _isDetailOpen;
         private bool _isFading;
         private bool _hoverAnimationEnabled = true;
+        private bool _isDragging;
         private MotionHandle _positionMotion;
         private MotionHandle _rotationMotion;
         private MotionHandle _scaleMotion;
@@ -40,6 +52,7 @@ namespace Runtime.Game.UI.Common
         public CardData cardData;
         public int InstanceId { get; private set; }
         public string NamespaceId { get; private set; }
+        public bool IsDragging => _isDragging;
 
         private void Awake()
         {
@@ -50,7 +63,9 @@ namespace Runtime.Game.UI.Common
         {
             CancelMotions();
             _isHovered = false;
+            _isDetailOpen = false;
             _isFading = false;
+            _isDragging = false;
             cardData = card;
             InstanceId = handCard.InstanceId;
             NamespaceId = handCard.NamespaceId;
@@ -77,12 +92,18 @@ namespace Runtime.Game.UI.Common
             CancelMotions();
             gameObject.SetActive(false);
             _onClicked = null;
+            _onBeginDrag = null;
+            _onDrag = null;
+            _onEndDrag = null;
             cardData = null;
             InstanceId = 0;
             NamespaceId = null;
             _isHovered = false;
+            _isDetailOpen = false;
             _isFading = false;
+            _isDragging = false;
             _hoverAnimationEnabled = true;
+            SetDragFeedback(false, default, 0f);
             canvasGroup.alpha = 1f;
             canvasGroup.interactable = true;
             canvasGroup.blocksRaycasts = true;
@@ -113,7 +134,7 @@ namespace Runtime.Game.UI.Common
             _layoutAngle = angle;
             _layoutSiblingIndex = siblingIndex;
 
-            if (_isHovered || _isFading)
+            if (_isHovered || _isFading || _isDragging)
                 return;
 
             transform.SetSiblingIndex(siblingIndex);
@@ -156,14 +177,10 @@ namespace Runtime.Game.UI.Common
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (_isFading)
+            if (_isFading || !_hoverAnimationEnabled)
                 return;
 
             _isHovered = true;
-            _onDetailRequested?.Invoke(cardData);
-            if (!_hoverAnimationEnabled)
-                return;
-
             transform.SetAsLastSibling();
             AnimateVisuals(
                 _layoutPosition + Vector2.up * hoverLift,
@@ -173,12 +190,112 @@ namespace Runtime.Game.UI.Common
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            _onClicked?.Invoke(InstanceId);
+            if (_isDragging)
+                return;
+
+            if (eventData.button == PointerEventData.InputButton.Right)
+            {
+                _isDetailOpen = true;
+                _onDetailRequested?.Invoke(cardData);
+            }
+            else if (eventData.button == PointerEventData.InputButton.Left)
+            {
+                _onClicked?.Invoke(InstanceId);
+            }
+        }
+
+        public void SetDragCallbacks(
+            Action<UICardView, PointerEventData> onBeginDrag,
+            Action<UICardView, PointerEventData> onDrag,
+            Action<UICardView, PointerEventData> onEndDrag)
+        {
+            _onBeginDrag = onBeginDrag;
+            _onDrag = onDrag;
+            _onEndDrag = onEndDrag;
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (_isFading || eventData.button != PointerEventData.InputButton.Left)
+                return;
+
+            CloseDetail();
+            CancelVisualMotions();
+            _isDragging = true;
+            canvasGroup.blocksRaycasts = false;
+            transform.SetAsLastSibling();
+            _rectTransform.localEulerAngles = Vector3.zero;
+            _rectTransform.localScale = Vector3.one * dragScale;
+            _onBeginDrag?.Invoke(this, eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (_isDragging)
+                _onDrag?.Invoke(this, eventData);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (!_isDragging)
+                return;
+
+            _isDragging = false;
+            canvasGroup.blocksRaycasts = true;
+            SetDragFeedback(false, default, 0f);
+            _onEndDrag?.Invoke(this, eventData);
+        }
+
+        public void SetDragPosition(Vector2 screenPosition, Camera eventCamera)
+        {
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    (RectTransform)_rectTransform.parent,
+                    screenPosition,
+                    eventCamera,
+                    out Vector2 localPosition))
+            {
+                _rectTransform.anchoredPosition = localPosition;
+            }
+        }
+
+        public void SetDragFeedback(bool visible, Vector2 targetScreenPosition, float progress)
+        {
+            if (dragArrowLine == null || dragArrowHead == null)
+                return;
+
+            dragArrowLine.gameObject.SetActive(visible);
+            dragArrowHead.gameObject.SetActive(visible);
+            if (!visible)
+                return;
+
+            RectTransform parent = (RectTransform)_rectTransform.parent;
+            Camera camera = parent.GetComponentInParent<Canvas>()?.worldCamera;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                parent,
+                targetScreenPosition,
+                camera,
+                out Vector2 target);
+
+            Vector2 direction = target - _rectTransform.anchoredPosition;
+            float length = direction.magnitude;
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            dragArrowLine.anchoredPosition = direction * 0.5f;
+            dragArrowLine.sizeDelta = new Vector2(Mathf.Max(0f, length - 24f), 8f);
+            dragArrowLine.localEulerAngles = new Vector3(0f, 0f, angle);
+            dragArrowHead.anchoredPosition = direction;
+            dragArrowHead.localEulerAngles = new Vector3(0f, 0f, angle);
+            Color color = Color.Lerp(new Color(1f, 0.75f, 0.15f, 0.65f), Color.green, progress);
+            if (dragArrowLineImage != null)
+                dragArrowLineImage.color = color;
+            if (dragArrowHeadImage != null)
+                dragArrowHeadImage.color = color;
+            if (dragArrowHeadSideImage != null)
+                dragArrowHeadSideImage.color = color;
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (_isFading)
+            if (_isFading || _isDragging)
                 return;
 
             CloseDetail();
@@ -199,11 +316,18 @@ namespace Runtime.Game.UI.Common
 
         private void CloseDetail()
         {
-            if (!_isHovered)
+            _isHovered = false;
+            if (!_isDetailOpen)
                 return;
 
-            _isHovered = false;
+            _isDetailOpen = false;
             _onDetailClosed?.Invoke(cardData);
+        }
+
+        public void FinishDragVisuals()
+        {
+            canvasGroup.blocksRaycasts = true;
+            SetDragFeedback(false, default, 0f);
         }
 
         private void AnimateVisuals(Vector2 position, float angle, Vector3 scale)

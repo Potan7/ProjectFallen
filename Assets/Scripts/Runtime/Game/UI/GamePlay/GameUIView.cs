@@ -29,6 +29,8 @@ namespace Runtime.Game.UI.GamePlay
         public Observable<Unit> OnRollDiceClicked => rollDiceButton.onClick.AsObservable();
         private readonly Subject<int> _onCardClickedSubject = new Subject<int>();
         public Observable<int> OnCardClicked => _onCardClickedSubject.AsObservable();
+        private readonly Subject<CardDragUseRequest> _onCardDragUseSubject = new();
+        public Observable<CardDragUseRequest> OnCardDragUse => _onCardDragUseSubject;
         
         private int _playerId;
         public CardUseWindowView CardUseWindow => cardUseWindow;
@@ -37,6 +39,7 @@ namespace Runtime.Game.UI.GamePlay
         private void Awake()
         {
             _cachedCardClickHandler = OnClickCard;
+            handCards.SetDragUseCallback(_onCardDragUseSubject.OnNext);
         }
 
         public void UpdateCurrentPlayer(int playerId)
@@ -65,7 +68,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public void AddHandCard(HandCard handCard, CardData card)
         {
-            handCards.Add(handCard, card, _cachedCardClickHandler);
+            handCards.Add(handCard, card, null);
         }
 
         public void RemoveHandCard(int instanceId)
@@ -111,6 +114,7 @@ namespace Runtime.Game.UI.GamePlay
         private void OnDestroy()
         {
             _onCardClickedSubject.Dispose();
+            _onCardDragUseSubject.Dispose();
         }
     }
 }

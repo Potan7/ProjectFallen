@@ -22,6 +22,8 @@ namespace Runtime.Game.UI.Player
         private int _playerId;
         private int _pressedPointerId = InvalidPointerId;
 
+        public int PlayerId => _playerId;
+
         public void Initialize(
             int playerId,
             string playerName,
