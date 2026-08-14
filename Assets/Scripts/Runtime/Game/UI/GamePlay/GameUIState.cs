@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using R3;
 using ObservableCollections;
 using Runtime.Game.Card;
+using Runtime.Game.GameFlow;
 using UnityEngine;
 
 namespace Runtime.Game.UI.GamePlay
@@ -81,6 +83,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public readonly ObservableDictionary<int, int> PlayerPositions = new();
         public readonly ObservableDictionary<int, int> GlobalTrapCounts = new();
+        public readonly Dictionary<int, PlayerStatisticsData> PlayerStatistics = new();
 
         // 현재 대응 창을 카드 클릭 처리에서도 동일하게 참조합니다.
         public CardUseAnnouncement? PendingCardUse { get; set; }
@@ -93,6 +96,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly Subject<string> OnGameLogAdded = new();
         public readonly Subject<DraftOffer> OnDraftStarted = new();
         public readonly Subject<int> OnDraftCompleted = new();
+        public readonly Subject<int> OnEmoteShown = new();
         
     }
 }

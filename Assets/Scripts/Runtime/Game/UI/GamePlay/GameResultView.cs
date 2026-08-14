@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Text;
 using R3;
+using Runtime.Game.GameFlow;
+using Runtime.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -28,25 +32,67 @@ namespace Runtime.Game.UI.GamePlay
 
         private void Awake()
         {
+            RectTransform resultRect = resultText.rectTransform;
+            resultRect.anchoredPosition = new Vector2(0f, 20f);
+            resultRect.sizeDelta = new Vector2(760f, 480f);
+            resultText.enableAutoSizing = true;
+            resultText.fontSizeMin = 20f;
+            resultText.fontSizeMax = 42f;
+            resultText.fontStyle = FontStyles.Normal;
+
             resultPanel.SetActive(false);
             hostOnlyPanel.SetActive(false);
             userOnlyPanel.SetActive(false);
         }
 
-        public void Show(bool isWinner, bool isHost)
+        public void Show(
+            bool isWinner,
+            bool isHost,
+            int winnerPlayerId,
+            PlayerInfo[] players,
+            IReadOnlyDictionary<int, PlayerStatisticsData> statistics)
         {
-            // 이후 승패별 연출은 게임 HUD를 건드리지 않고 이 View 안에서 확장합니다.
-            resultText.SetText(isWinner ? "승리!" : "패배");
-            // returnToLobbyButton.gameObject.SetActive(isHost);
-            // waitingForHostText.gameObject.SetActive(!isHost);
-            // if (!isHost)
-            //     waitingForHostText.SetText("방장이 로비로 돌아갈 때까지 기다려 주세요.");
-            
-            
+            resultText.SetText(BuildResultText(
+                isWinner,
+                winnerPlayerId,
+                players,
+                statistics));
             hostOnlyPanel.SetActive(isHost);
             userOnlyPanel.SetActive(!isHost);
-            
             resultPanel.SetActive(true);
+        }
+
+        private static string BuildResultText(
+            bool isWinner,
+            int winnerPlayerId,
+            PlayerInfo[] players,
+            IReadOnlyDictionary<int, PlayerStatisticsData> statistics)
+        {
+            var text = new StringBuilder(isWinner ? "승리!" : "패배");
+            if (players == null)
+                return text.ToString();
+
+            PlayerInfo[] orderedPlayers = (PlayerInfo[])players.Clone();
+            Array.Sort(
+                orderedPlayers,
+                static (left, right) => left.PlayOrder.CompareTo(right.PlayOrder));
+
+            for (int i = 0; i < orderedPlayers.Length; i++)
+            {
+                PlayerInfo player = orderedPlayers[i];
+                statistics.TryGetValue(player.PlayerId, out PlayerStatisticsData value);
+                text.Append("\n\nP").Append(i + 1).Append(' ')
+                    .Append(player.PlayerName);
+                if (player.PlayerId == winnerPlayerId)
+                    text.Append(" [승자]");
+
+                text.Append("\n전진 ").Append(value.ForwardDistance).Append("칸 · 후진 ")
+                    .Append(value.BackwardDistance).Append("칸 · 카드 ")
+                    .Append(value.CardsUsed).Append("회 · 감정표현 ")
+                    .Append(value.EmotesUsed).Append("회");
+            }
+
+            return text.ToString();
         }
     }
 }

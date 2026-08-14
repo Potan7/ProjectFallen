@@ -8,11 +8,16 @@ namespace Runtime.Game.GameFlow
     {
         private readonly IBoardService _boardService;
         private readonly NetworkPlayerRegistry _players;
+        private readonly PlayerStatisticsService _statistics;
 
-        public PlayerMovementService(IBoardService boardService, NetworkPlayerRegistry players)
+        public PlayerMovementService(
+            IBoardService boardService,
+            NetworkPlayerRegistry players,
+            PlayerStatisticsService statistics)
         {
             _boardService = boardService;
             _players = players;
+            _statistics = statistics;
         }
 
         public bool TryMoveBy(int playerId, int amount, MovementType moveType, out PlayerMovementData movement)
@@ -35,7 +40,7 @@ namespace Runtime.Game.GameFlow
             return TryMove(player, clampedDestination, moveType, out movement);
         }
 
-        private static bool TryMove(
+        private bool TryMove(
             NetworkPlayer player,
             int destination,
             MovementType moveType,
@@ -54,6 +59,7 @@ namespace Runtime.Game.GameFlow
                 return false;
 
             player.ServerSetPosition(destination);
+            _statistics.RecordMovement(player.PlayerId, currentPosition, destination);
             return true;
         }
     }

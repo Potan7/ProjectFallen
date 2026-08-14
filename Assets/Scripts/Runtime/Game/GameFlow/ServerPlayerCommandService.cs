@@ -15,6 +15,7 @@ namespace Runtime.Game.GameFlow
         private readonly DiceTurnService _diceTurnService;
         private readonly CardFlowService _cardFlowService;
         private readonly DraftService _draftService;
+        private readonly PlayerStatisticsService _statistics;
 
         public ServerPlayerCommandService(
             IGameFlowService gameFlowService,
@@ -22,7 +23,8 @@ namespace Runtime.Game.GameFlow
             PlayerControlRegistry playerControlRegistry,
             DiceTurnService diceTurnService,
             CardFlowService cardFlowService,
-            DraftService draftService)
+            DraftService draftService,
+            PlayerStatisticsService statistics)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
@@ -30,6 +32,7 @@ namespace Runtime.Game.GameFlow
             _diceTurnService = diceTurnService;
             _cardFlowService = cardFlowService;
             _draftService = draftService;
+            _statistics = statistics;
         }
 
         public UniTask HandleRollDiceAsync(
@@ -81,6 +84,8 @@ namespace Runtime.Game.GameFlow
                 requiredClientCount,
                 gameStateBroadcaster,
                 movementBroadcaster);
+            if (used)
+                _statistics.Increment(playerId, PlayerStatistic.CardsUsed);
             if (!used)
             {
                 UnityEngine.Debug.LogWarning(
@@ -127,6 +132,19 @@ namespace Runtime.Game.GameFlow
                     $"[ServerPlayerCommandService] Counter card rejected. " +
                     $"PlayerId: {playerId}, CardPlayId: {cardPlayId}");
             }
+            else
+            {
+                _statistics.Increment(playerId, PlayerStatistic.CardsUsed);
+            }
+        }
+
+        public bool HandleEmote(NetworkConnection caller, int playerId)
+        {
+            if (!TryGetControlledPlayer(caller, playerId, out _))
+                return false;
+
+            _statistics.Increment(playerId, PlayerStatistic.EmotesUsed);
+            return true;
         }
 
         private bool TryGetControlledTurnPlayer(

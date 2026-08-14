@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Runtime.Game.Board;
 using Runtime.Game.Card;
+using Runtime.Game.GameFlow;
 using Runtime.Game.Serialization;
 using Runtime.Game.UI.GamePlay;
 using Runtime.Shared;
@@ -44,9 +45,20 @@ namespace Runtime.Game.Network
             _gameUIState.LastDiceResult.Value = diceResult;
         }
 
-        public void ApplyWinner(int winnerPlayerId)
+        public void ApplyVictory(
+            int winnerPlayerId,
+            PlayerStatisticsData[] statistics)
         {
+            _gameUIState.PlayerStatistics.Clear();
+            for (int i = 0; i < statistics.Length; i++)
+                ApplyPlayerStatistics(statistics[i]);
+
             _gameUIState.WinnerPlayerId.Value = winnerPlayerId;
+        }
+
+        public void ApplyPlayerStatistics(PlayerStatisticsData statistics)
+        {
+            _gameUIState.PlayerStatistics[statistics.PlayerId] = statistics;
         }
 
         public bool ApplyCardUseStarted(
@@ -131,6 +143,11 @@ namespace Runtime.Game.Network
         {
             if (!string.IsNullOrWhiteSpace(message))
                 _gameUIState.OnGameLogAdded.OnNext(message);
+        }
+
+        public void ApplyEmote(int playerId)
+        {
+            _gameUIState.OnEmoteShown.OnNext(playerId);
         }
 
         private bool TrySelectCounterPlayer(

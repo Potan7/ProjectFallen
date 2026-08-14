@@ -95,6 +95,7 @@ namespace Runtime.DI
                 .AsSelf();
             builder.Register<CardFlowService>(Lifetime.Singleton);
             builder.Register<GameLogService>(Lifetime.Singleton);
+            builder.Register<PlayerStatisticsService>(Lifetime.Singleton);
             builder.Register<ServerGameSessionService>(Lifetime.Singleton);
             builder.Register<ServerPlayerCommandService>(Lifetime.Singleton);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

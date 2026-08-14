@@ -9,6 +9,7 @@ using Runtime.Game.Network;
 using R3;
 using Runtime.Game.Card;
 using Runtime.Game.UI.Player;
+using Runtime.Shared;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -28,6 +29,7 @@ namespace Runtime.Game.UI.GamePlay
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly PlayerProfileContainerView _playerProfileContainer;
         private readonly BoardGeneratorView _boardGenerator;
+        private readonly NetworkSession _networkSession;
 
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
@@ -56,7 +58,8 @@ namespace Runtime.Game.UI.GamePlay
             LocalPlayerContext localPlayerContext,
             ClientPlayerHandStore playerHandStore,
             PlayerProfileContainerView playerProfileContainer,
-            BoardGeneratorView boardGenerator)
+            BoardGeneratorView boardGenerator,
+            NetworkSession networkSession)
         {
             _view = view;
             _draftWindow = draftWindow;
@@ -69,6 +72,7 @@ namespace Runtime.Game.UI.GamePlay
             _playerHandStore = playerHandStore;
             _playerProfileContainer = playerProfileContainer;
             _boardGenerator = boardGenerator;
+            _networkSession = networkSession;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
@@ -289,7 +293,10 @@ namespace Runtime.Game.UI.GamePlay
                     presenter._view.DisableGameInput();
                     presenter._resultView.Show(
                         winnerPlayerId == presenter._localPlayerContext.CurrentPlayerId,
-                        presenter._networkGameManager.IsLocalHost);
+                        presenter._networkGameManager.IsLocalHost,
+                        winnerPlayerId,
+                        presenter._networkSession.PlayerInfos,
+                        presenter._state.PlayerStatistics);
                 })
                 .AddTo(ref _disposableBag);
 

@@ -15,7 +15,9 @@ namespace Runtime.Game.UI.Player
             int playerId,
             string playerName,
             Sprite profileImage,
-            Action<int> onClicked)
+            Action<int> onClicked,
+            Action<int> onEmoteWheelRequested,
+            Action<int> onEmoteSelected)
         {
             if (playerProfileViewPrefab == null || playerProfileContainer == null)
             {
@@ -35,7 +37,13 @@ namespace Runtime.Game.UI.Player
 
             PlayerProfileView playerProfileView =
                 Instantiate(playerProfileViewPrefab, playerProfileContainer);
-            playerProfileView.Initialize(playerId, playerName, profileImage, onClicked);
+            playerProfileView.Initialize(
+                playerId,
+                playerName,
+                profileImage,
+                onClicked,
+                onEmoteWheelRequested,
+                onEmoteSelected);
             _playerProfiles.Add(playerId, playerProfileView);
             return true;
         }

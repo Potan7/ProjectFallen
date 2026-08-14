@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -17,7 +18,16 @@ namespace Runtime.Game.UI.Player
         [SerializeField] private Image highlightImage;
         [SerializeField] private Image globalTrapIndicator;
 
+        [Header("Emote")]
+        [SerializeField] private GameObject emoteWheel;
+        [SerializeField] private Button emoteButton;
+        [SerializeField] private Image emoteDisplay;
+        [SerializeField, Min(0.1f)] private float emoteDuration = 1.5f;
+
         private Action<int> _onClicked;
+        private Action<int> _onEmoteWheelRequested;
+        private Action<int> _onEmoteSelected;
+        private Coroutine _emoteCoroutine;
 
         private int _playerId;
         private int _pressedPointerId = InvalidPointerId;
@@ -28,13 +38,23 @@ namespace Runtime.Game.UI.Player
             int playerId,
             string playerName,
             Sprite profileImage,
-            Action<int> onClicked)
+            Action<int> onClicked,
+            Action<int> onEmoteWheelRequested,
+            Action<int> onEmoteSelected)
         {
             _playerId = playerId;
             playerNameText.text = playerName;
             if (profileImage != null)
                 playerProfileImage.sprite = profileImage;
             _onClicked = onClicked;
+            _onEmoteWheelRequested = onEmoteWheelRequested;
+            _onEmoteSelected = onEmoteSelected;
+
+            if (emoteButton != null)
+                emoteButton.onClick.AddListener(HandleEmoteSelected);
+            SetEmoteWheelActive(false);
+            if (emoteDisplay != null)
+                emoteDisplay.gameObject.SetActive(false);
 
             SetPlayerLineText(0);
             SetGlobalTrapCount(0);
@@ -58,6 +78,12 @@ namespace Runtime.Game.UI.Player
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            if (eventData.button == PointerEventData.InputButton.Right)
+            {
+                _onEmoteWheelRequested?.Invoke(_playerId);
+                return;
+            }
+
             if (eventData.button != PointerEventData.InputButton.Left)
                 return;
 
@@ -84,9 +110,45 @@ namespace Runtime.Game.UI.Player
                 _onClicked?.Invoke(_playerId);
         }
 
+        public void SetEmoteWheelActive(bool isActive)
+        {
+            if (emoteWheel != null)
+                emoteWheel.SetActive(isActive);
+        }
+
+        public void ShowEmote()
+        {
+            if (emoteDisplay == null)
+                return;
+
+            if (_emoteCoroutine != null)
+                StopCoroutine(_emoteCoroutine);
+            _emoteCoroutine = StartCoroutine(ShowEmoteRoutine());
+        }
+
+        private void HandleEmoteSelected()
+        {
+            SetEmoteWheelActive(false);
+            _onEmoteSelected?.Invoke(_playerId);
+        }
+
+        private IEnumerator ShowEmoteRoutine()
+        {
+            emoteDisplay.gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(emoteDuration);
+            emoteDisplay.gameObject.SetActive(false);
+            _emoteCoroutine = null;
+        }
+
         private void OnDisable()
         {
             _pressedPointerId = InvalidPointerId;
+        }
+
+        private void OnDestroy()
+        {
+            if (emoteButton != null)
+                emoteButton.onClick.RemoveListener(HandleEmoteSelected);
         }
     }
 }

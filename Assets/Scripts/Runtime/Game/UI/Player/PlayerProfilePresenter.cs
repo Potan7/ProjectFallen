@@ -2,6 +2,7 @@
 using ObservableCollections;
 using R3;
 using Runtime.Game.Board;
+using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.Presentation.PlayerPiece;
 using Runtime.Game.UI.GamePlay;
@@ -19,6 +20,8 @@ namespace Runtime.Game.UI.Player
         private readonly BoardGeneratorView _boardGeneratorView;
         private readonly Action<PlayerPieceView> _playerPieceClickAction;
         private readonly Action<int> _profileClickAction;
+        private readonly LocalPlayerContext _localPlayerContext;
+        private readonly NetworkGameManager _networkGameManager;
 
         private DisposableBag _disposableBag = new();
         private PlayerInfo[] _orderedPlayers = Array.Empty<PlayerInfo>();
@@ -28,7 +31,9 @@ namespace Runtime.Game.UI.Player
             NetworkSession networkSession,
             GameUIState gameUIState,
             BoardGeneratorView boardGeneratorView,
-            BoardInteractionController interactionController)
+            BoardInteractionController interactionController,
+            LocalPlayerContext localPlayerContext,
+            NetworkGameManager networkGameManager)
         {
             _containerView = containerView;
             _networkSession = networkSession;
@@ -38,6 +43,8 @@ namespace Runtime.Game.UI.Player
 
             // 모든 프로필이 같은 콜백을 공유해 플레이어별 델리게이트 생성을 피합니다.
             _profileClickAction = HandleProfileClicked;
+            _localPlayerContext = localPlayerContext;
+            _networkGameManager = networkGameManager;
         }
 
         public void Start()
@@ -61,7 +68,9 @@ namespace Runtime.Game.UI.Player
                         player.PlayerId,
                         player.PlayerName,
                         null,
-                        _profileClickAction))
+                        _profileClickAction,
+                        HandleEmoteWheelRequested,
+                        HandleEmoteSelected))
                 {
                     continue;
                 }
@@ -110,6 +119,11 @@ namespace Runtime.Game.UI.Player
                 .Subscribe(this, static (change, presenter) =>
                     presenter.UpdateGlobalTrapCount(change.Key, change.NewValue))
                 .AddTo(ref _disposableBag);
+
+            _gameUIState.OnEmoteShown
+                .Subscribe(this, static (playerId, presenter) =>
+                    presenter.ShowEmote(playerId))
+                .AddTo(ref _disposableBag);
         }
 
         public void Dispose()
@@ -125,6 +139,29 @@ namespace Runtime.Game.UI.Player
 
             // 프로필도 말 클릭과 같은 선택 정책을 사용하도록 기존 진입점으로 전달합니다.
             _playerPieceClickAction(playerPiece);
+        }
+
+        private void HandleEmoteWheelRequested(int playerId)
+        {
+            if (playerId == _localPlayerContext.CurrentPlayerId &&
+                _containerView.TryGetPlayerProfile(playerId, out PlayerProfileView profileView))
+            {
+                profileView.SetEmoteWheelActive(true);
+            }
+        }
+
+        private void HandleEmoteSelected(int playerId)
+        {
+            if (playerId != _localPlayerContext.CurrentPlayerId)
+                return;
+
+            _networkGameManager.RequestEmoteFromLocalPlayer();
+        }
+
+        private void ShowEmote(int playerId)
+        {
+            if (_containerView.TryGetPlayerProfile(playerId, out PlayerProfileView profileView))
+                profileView.ShowEmote();
         }
 
         private void UpdateTurnHighlight(int currentTurnPlayerId)

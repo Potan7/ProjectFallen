@@ -38,6 +38,7 @@ namespace Runtime.Game.Network
         private GameLaunchCoordinator _gameLaunchCoordinator;
         private IBoardService _boardService;
         private GameLogService _gameLogService;
+        private PlayerStatisticsService _statistics;
 
         private IDisposable _currentPlayerIdDisposable;
 
@@ -56,7 +57,8 @@ namespace Runtime.Game.Network
             NetworkPlayerRegistry playerRegistry,
             GameLaunchCoordinator gameLaunchCoordinator,
             IBoardService boardService,
-            GameLogService gameLogService)
+            GameLogService gameLogService,
+            PlayerStatisticsService statistics)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
@@ -69,6 +71,7 @@ namespace Runtime.Game.Network
             _gameLaunchCoordinator = gameLaunchCoordinator;
             _boardService = boardService;
             _gameLogService = gameLogService;
+            _statistics = statistics;
 
             UnityEngine.Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -95,6 +98,9 @@ namespace Runtime.Game.Network
 
             if (IsServerInitialized)
             {
+                _statistics.Changed -= OnPlayerStatisticsChanged;
+                _statistics.Changed += OnPlayerStatisticsChanged;
+
                 // 슬롯 종류 대신 seed만 공유해 모든 클라이언트가 같은 맵을 재현합니다.
                 int seed = Environment.TickCount;
                 if (seed == 0)
@@ -122,6 +128,7 @@ namespace Runtime.Game.Network
 
         public override void OnStopServer()
         {
+            _statistics.Changed -= OnPlayerStatisticsChanged;
             _currentPlayerIdDisposable?.Dispose();
             _currentPlayerIdDisposable = null;
 
@@ -214,6 +221,16 @@ namespace Runtime.Game.Network
             int playerId = _localPlayerContext.CurrentPlayerId;
             if (playerId >= 0)
                 CmdRequestDraftSelection(playerId, draftId, optionIndex);
+        }
+
+        public void RequestEmoteFromLocalPlayer()
+        {
+            if (!IsClientInitialized)
+                return;
+
+            int playerId = _localPlayerContext.CurrentPlayerId;
+            if (playerId >= 0)
+                CmdRequestEmote(playerId);
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -325,6 +342,14 @@ namespace Runtime.Game.Network
             }
         }
 
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestEmote(int playerId, NetworkConnection caller = null)
+        {
+            // 표시 전에 실제 Connection의 플레이어 제어권을 서버에서 검증합니다.
+            if (_playerCommandService.HandleEmote(caller, playerId))
+                RpcShowEmote(playerId);
+        }
+
         [ObserversRpc]
         public void RpcPlayMovementPresentation(PlayerMovementData data)
         {
@@ -409,7 +434,15 @@ namespace Runtime.Game.Network
         public void BroadcastVictory(int winnerPlayerId)
         {
             BroadcastGameLog(_gameLogService.Victory(winnerPlayerId));
-            RpcShowVictory(winnerPlayerId);
+            RpcShowVictory(
+                winnerPlayerId,
+                _statistics.CreateSnapshot(_playerRegistry.GetSortedPlayerIds()));
+        }
+
+        private void OnPlayerStatisticsChanged(PlayerStatisticsData statistics)
+        {
+            if (IsServerInitialized)
+                RpcUpdatePlayerStatistics(statistics);
         }
 
         [Server]
@@ -505,9 +538,17 @@ namespace Runtime.Game.Network
         }
 
         [ObserversRpc]
-        public void RpcShowVictory(int winnerPlayerId)
+        public void RpcShowVictory(
+            int winnerPlayerId,
+            PlayerStatisticsData[] statistics)
         {
-            _stateBridge.ApplyWinner(winnerPlayerId);
+            _stateBridge.ApplyVictory(winnerPlayerId, statistics);
+        }
+
+        [ObserversRpc]
+        private void RpcUpdatePlayerStatistics(PlayerStatisticsData statistics)
+        {
+            _stateBridge.ApplyPlayerStatistics(statistics);
         }
 
         [ObserversRpc]
@@ -555,6 +596,12 @@ namespace Runtime.Game.Network
         private void RpcGameLog(string message)
         {
             _stateBridge.ApplyGameLog(message);
+        }
+
+        [ObserversRpc]
+        private void RpcShowEmote(int playerId)
+        {
+            _stateBridge.ApplyEmote(playerId);
         }
 
         [ObserversRpc]
