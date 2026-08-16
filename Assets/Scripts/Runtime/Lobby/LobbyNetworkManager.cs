@@ -26,6 +26,23 @@ namespace Runtime.Lobby
         [SerializeField] private SceneReference mainMenuScene;
 
         public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
+
+        public bool AreAllPlayersReady
+        {
+            get
+            {
+                if (PlayerInfos.Count == 0)
+                    return false;
+
+                for (int i = 0; i < PlayerInfos.Count; i++)
+                {
+                    if (!PlayerInfos[i].IsReady)
+                        return false;
+                }
+
+                return true;
+            }
+        }
         
         private Scene _lobbyScene;
         
@@ -152,6 +169,60 @@ namespace Runtime.Lobby
         {
             _networkSession.SetLobbyPlayerInfos(PlayerInfos);
             _playerControlRegistry.Configure(_networkSession.PlayerInfos);
+        }
+
+        public void ToggleReady()
+        {
+            if (IsClientInitialized)
+                CmdToggleReady();
+        }
+
+        public bool CanKickPlayer(int playerId)
+        {
+            return IsServerInitialized &&
+                   InstanceFinder.ServerManager.Clients.TryGetValue(
+                       playerId,
+                       out NetworkConnection connection) &&
+                   !connection.IsLocalClient;
+        }
+
+        public void KickPlayer(int playerId)
+        {
+            if (IsClientInitialized)
+                CmdKickPlayer(playerId);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdToggleReady(NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid)
+                return;
+
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                LobbyPlayerInfo playerInfo = PlayerInfos[i];
+                if (playerInfo.PlayerId != caller.ClientId)
+                    continue;
+
+                playerInfo.IsReady = !playerInfo.IsReady;
+                PlayerInfos[i] = playerInfo;
+                return;
+            }
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdKickPlayer(int playerId, NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid || !caller.IsLocalClient ||
+                playerId == caller.ClientId ||
+                !InstanceFinder.ServerManager.Clients.TryGetValue(
+                    playerId,
+                    out NetworkConnection target))
+            {
+                return;
+            }
+
+            target.Disconnect(true);
         }
 
         private void OnClientConnectionState(ClientConnectionStateArgs args)

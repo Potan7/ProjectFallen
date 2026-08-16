@@ -1,6 +1,7 @@
 ﻿using Cysharp.Threading.Tasks;
 using FishNet;
 using FishNet.Managing.Scened;
+using FishNet.Object.Synchronizing;
 using Potan.CoreUtils;
 using R3;
 using Runtime.Lobby.UI;
@@ -33,13 +34,41 @@ namespace Runtime.Lobby
                 })
                 .AddTo(destroyCancellationToken);
 
+            _uiManager.OnReadyButtonClicked
+                .Subscribe(this, (_, man) => man._networkManager.ToggleReady())
+                .AddTo(destroyCancellationToken);
+
             _uiManager.OnExitButtonClicked
                 .Subscribe(this, (_, man) => { man._networkManager.ExitLobby(); })
                 .AddTo(destroyCancellationToken);
 
-            _uiManager.SetStartButtonActive(_isServer);
+            _networkManager.PlayerInfos.OnChange += OnPlayerInfosChanged;
+            UpdateStartButtonState();
 
             DevLog.Log("LobbyManager initialized with UI and Network Bridge.", this);
+        }
+
+        private void OnDestroy()
+        {
+            if (_networkManager != null)
+                _networkManager.PlayerInfos.OnChange -= OnPlayerInfosChanged;
+        }
+
+        private void OnPlayerInfosChanged(
+            SyncListOperation operation,
+            int index,
+            Runtime.Shared.LobbyPlayerInfo oldItem,
+            Runtime.Shared.LobbyPlayerInfo newItem,
+            bool asServer)
+        {
+            UpdateStartButtonState();
+        }
+
+        private void UpdateStartButtonState()
+        {
+            _uiManager.SetStartButtonActive(_isServer);
+            _uiManager.SetStartButtonInteractable(
+                _isServer && _networkManager.AreAllPlayersReady);
         }
     }
 }

@@ -33,27 +33,15 @@ namespace Runtime.Lobby.UI
             {
                 _lobbyNetworkManager.PlayerInfos.OnChange -= OnPlayerListChanged;
             }
+
+            for (int i = 0; i < _playerSlots.Count; i++)
+                _playerSlots[i].KickButtonClicked -= OnKickButtonClicked;
         }
 
         private void OnPlayerListChanged(SyncListOperation op, int index, LobbyPlayerInfo oldItem, LobbyPlayerInfo newItem, bool asServer)
         {
-            if (asServer) return; // Only handle client-side updates
-            // DevLog.LogColor($"Player list changed: {op} at index {index}.", Color.green, this);
-
-            if (op == SyncListOperation.Complete)
-            {
-                UpdatePlayerList();
-            }
-            // ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault
-            // switch (op)
-            // {
-            //     case SyncListOperation.Add:
-            //         AddPlayerSlot(newItem, index);
-            //         break;
-            //     case SyncListOperation.RemoveAt:
-            //         RemovePlayerSlot(oldItem, index);
-            //         break;
-            // }
+            // 호스트는 서버 콜백만 받을 수 있으므로 모든 변경에서 현재 목록을 다시 그립니다.
+            UpdatePlayerList();
         }
 
         private void UpdatePlayerList()
@@ -65,6 +53,9 @@ namespace Runtime.Lobby.UI
                 if (i < _playerSlots.Count)
                 {
                     _playerSlots[i].SetPlayerInfo(playerInfo.PlayerName, playerInfo.PlayerId);
+                    _playerSlots[i].SetReady(playerInfo.IsReady);
+                    _playerSlots[i].SetKickButtonActive(
+                        _lobbyNetworkManager.CanKickPlayer(playerInfo.PlayerId));
                 }
                 else
                 {
@@ -76,6 +67,7 @@ namespace Runtime.Lobby.UI
             {
                 for (int i = _playerSlots.Count - 1; i >= playerInfos.Count; i--)
                 {
+                    _playerSlots[i].KickButtonClicked -= OnKickButtonClicked;
                     Destroy(_playerSlots[i].gameObject);
                     _playerSlots.RemoveAt(i);
                 }
@@ -86,7 +78,16 @@ namespace Runtime.Lobby.UI
         {
             var slot = Instantiate(playerSlotPrefab, transform);
             slot.SetPlayerInfo(newItem.PlayerName, newItem.PlayerId);
+            slot.SetReady(newItem.IsReady);
+            slot.SetKickButtonActive(
+                _lobbyNetworkManager.CanKickPlayer(newItem.PlayerId));
+            slot.KickButtonClicked += OnKickButtonClicked;
             _playerSlots.Add(slot);
+        }
+
+        private void OnKickButtonClicked(int playerId)
+        {
+            _lobbyNetworkManager.KickPlayer(playerId);
         }
     }
 }
