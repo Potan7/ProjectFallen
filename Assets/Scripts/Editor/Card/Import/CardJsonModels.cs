@@ -19,6 +19,7 @@ namespace ProjectFallen.Editor.Card.Import
         public string name;
         public string description;
         public string detailedDescription;
+        public string logDescription;
         public string type;
         public List<string> pools = new();
         public string imageAssetPath;
@@ -54,6 +55,9 @@ namespace ProjectFallen.Editor.Card.Import
         public string kind;
         public int amount;
         public string movementType;
+        public int count = 1;
+        public bool triggerTraps;
+        public bool triggerTileAction;
         public int drawCount = 1;
         public string drawPool = "effect_draw";
         public bool useDraft;

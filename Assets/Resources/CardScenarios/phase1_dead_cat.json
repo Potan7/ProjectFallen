@@ -1,0 +1,31 @@
+{
+  "name": "1단계 - 죽은 고양이 자가 카드 버리기",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 0,
+      "hand": ["core:dead_cat", "core:draw_card"]
+    },
+    {
+      "playerId": 1,
+      "position": 0,
+      "hand": []
+    }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:dead_cat"
+    }
+  ],
+  "expect": {
+    "turnPlayerId": 0,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 0 },
+      { "playerId": 1, "position": 0, "handCount": 0 }
+    ]
+  }
+}

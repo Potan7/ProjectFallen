@@ -185,7 +185,19 @@ namespace Runtime.Game.Card
                         tileSelection.TileIndex);
                 }
 
-                int targetPlayerId = await _uiTargetSelector.SelectAsync(cancellationToken);
+                int excludedPlayerId = -1;
+                for (int i = 0; i < (cardData.useConditions?.Count ?? 0); i++)
+                {
+                    if (cardData.useConditions[i] is SelectedPlayerIsOtherCondition)
+                    {
+                        excludedPlayerId = localPlayerId;
+                        break;
+                    }
+                }
+
+                int targetPlayerId = await _uiTargetSelector.SelectAsync(
+                    excludedPlayerId,
+                    cancellationToken);
                 return new CardUseSelection(targetPlayerId);
             }
             catch (System.OperationCanceledException)
@@ -364,6 +376,9 @@ namespace Runtime.Game.Card
                 // 말이 함정 칸에 도착한 연출이 끝난 뒤 인디케이터를 제거합니다.
                 for (int i = 0; i < result.Output.ConsumedTraps.Count; i++)
                     gameStateBroadcaster.BroadcastTrapRemoval(result.Output.ConsumedTraps[i]);
+
+                for (int i = 0; i < result.Output.GameLogs.Count; i++)
+                    gameStateBroadcaster.BroadcastGameLog(result.Output.GameLogs[i]);
 
                 if (gameEnded)
                     gameStateBroadcaster.BroadcastVictory(winnerPlayerId);

@@ -72,6 +72,16 @@ namespace Runtime.Game.Card
                 return null;
             }
 
+            if (player.ServerHasAutoDraftPick() &&
+                player.ServerConsumeAutoDraftPick())
+            {
+                string automaticPick = pending.Candidates[
+                    Random.Range(0, pending.Candidates.Count)];
+                Debug.Log(
+                    $"[DraftService] Player {playerId} automatically picked a draft card.");
+                return automaticPick;
+            }
+
             var networkCardIds = new ulong[pending.Candidates.Count];
             for (int i = 0; i < pending.Candidates.Count; i++)
             {

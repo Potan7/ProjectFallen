@@ -13,6 +13,7 @@ namespace Runtime.Game.GameFlow
         private readonly IDiceService _diceService;
         private readonly IGameFlowService _gameFlowService;
         private readonly IPlayerMovementService _movementService;
+        private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly TurnFlowService _turnFlowService;
         private readonly TrapTriggerResolver _trapTriggerResolver;
@@ -25,6 +26,7 @@ namespace Runtime.Game.GameFlow
             IDiceService diceService,
             IGameFlowService gameFlowService,
             IPlayerMovementService movementService,
+            NetworkPlayerRegistry playerRegistry,
             IMovementPresentationDispatcher movementDispatcher,
             TurnFlowService turnFlowService,
             TrapTriggerResolver trapTriggerResolver,
@@ -35,6 +37,7 @@ namespace Runtime.Game.GameFlow
             _diceService = diceService;
             _gameFlowService = gameFlowService;
             _movementService = movementService;
+            _playerRegistry = playerRegistry;
             _movementDispatcher = movementDispatcher;
             _turnFlowService = turnFlowService;
             _trapTriggerResolver = trapTriggerResolver;
@@ -64,7 +67,8 @@ namespace Runtime.Game.GameFlow
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster,
-            bool advanceTurn)
+            bool advanceTurn,
+            bool triggerBoardSlot = true)
         {
             if (_isResolvingRoll || !_gameFlowService.IsPlayerTurn(playerId))
                 return;
@@ -86,6 +90,12 @@ namespace Runtime.Game.GameFlow
                         gameStateBroadcaster));
 
                 int diceResult = dicePayload.CurrentValue;
+                int movementAmount = diceResult;
+                if (_playerRegistry.TryGet(playerId, out NetworkPlayer player) &&
+                    player.ServerConsumeReverseNextDiceMovement())
+                {
+                    movementAmount = -diceResult;
+                }
                 gameStateBroadcaster.SetLastDiceResult(diceResult);
                 gameStateBroadcaster.BroadcastDiceRoll(
                     playerId,
@@ -94,14 +104,16 @@ namespace Runtime.Game.GameFlow
 
                 if (_movementService.TryMoveBy(
                         playerId,
-                        diceResult,
+                        movementAmount,
                         MovementType.WalkAndJump,
                         out PlayerMovementData movementData))
                 {
-                    movementData.TriggerBoardSlot = true;
+                    movementData.TriggerBoardSlot = triggerBoardSlot;
                     output.AddMovement(movementData);
                     UnityEngine.Debug.Log(
-                        $"[DiceTurnService] Player {playerId} rolled {rawDiceResult}, resolved to {diceResult}. Moved {movementData.FromIndex} -> {movementData.ToIndex}");
+                        $"[DiceTurnService] Player {playerId} rolled {rawDiceResult}, " +
+                        $"resolved movement {movementAmount}. " +
+                        $"Moved {movementData.FromIndex} -> {movementData.ToIndex}");
                 }
 
                 await _trapTriggerResolver.ResolveMovementCheckpointsAsync(

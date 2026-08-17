@@ -3,6 +3,7 @@
     "id": "draw_card",
     "name": "DrawCard",
     "description": "카드를 3장 새로 뽑습니다.",
+    "logDescription": "카드를 3장 새로 뽑습니다.",
     "type": "Normal",
     "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
@@ -23,6 +24,7 @@
     "id": "move_card",
     "name": "MoveCard",
     "description": "앞으로 2칸 전진합니다.",
+    "logDescription": "앞으로 2칸 전진합니다.",
     "type": "Normal",
     "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
@@ -42,6 +44,7 @@
     "id": "target_move_card",
     "name": "TargetMoveCard",
     "description": "대상을 2칸 뒤로 보냅니다.",
+    "logDescription": "대상을 2칸 뒤로 보냅니다.",
     "type": "Normal",
     "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
@@ -55,6 +58,78 @@
         "amount": -2,
         "movementType": "WalkAndJump"
       }
+    ]
+  },
+  {
+    "id": "kidnap",
+    "name": "너 납치된거야",
+    "description": "지정한 플레이어 1명을 자신의 위치로 즉시 소환합니다.",
+    "detailedDescription": "대상 플레이어를 내 위치로 강제 이동시킵니다. 도착 타일의 함정은 발동하지만 기본 발판 효과는 무시됩니다.",
+    "logDescription": "대상 플레이어를 내 위치로 강제 이동시킵니다. 도착 타일의 함정은 발동하지만 기본 발판 효과는 무시됩니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [
+      { "kind": "selectedPlayerIsOther" }
+    ],
+    "target": { "kind": "selectedPlayer" },
+    "effects": [
+      {
+        "kind": "teleportToCaster",
+        "triggerTraps": true,
+        "triggerTileAction": false
+      }
+    ]
+  },
+  {
+    "id": "reverse_direction",
+    "name": "리버스!",
+    "description": "대상의 다음 턴 주사위 이동 방향을 반대로 바꿉니다.",
+    "detailedDescription": "대상이 다음 주사위를 굴리면 나온 눈만큼 뒤로 이동한 뒤 효과가 사라집니다.",
+    "logDescription": "대상이 다음 주사위를 굴리면 나온 눈만큼 뒤로 이동한 뒤 효과가 사라집니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "selectedPlayer" },
+    "effects": [
+      { "kind": "reverseNextDiceMovement" }
+    ]
+  },
+  {
+    "id": "no_choice",
+    "name": "선택권 없음",
+    "description": "카드를 무작위로 2장 뽑고 다음 드래프트에서 자동 선택합니다.",
+    "detailedDescription": "effect_draw 풀에서 2장을 즉시 뽑습니다. 다음 드래프트 후보 중 1장이 서버에서 무작위로 자동 선택됩니다.",
+    "logDescription": "effect_draw 풀에서 2장을 즉시 뽑습니다. 다음 드래프트 후보 중 1장이 서버에서 무작위로 자동 선택됩니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "self" },
+    "effects": [
+      {
+        "kind": "drawCard",
+        "drawCount": 2,
+        "drawPool": "effect_draw",
+        "useDraft": false
+      },
+      { "kind": "enableAutoDraftPick" }
+    ]
+  },
+  {
+    "id": "dead_cat",
+    "name": "죽은 고양이!",
+    "description": "카드의 효과가 궁금하신가요?",
+    "detailedDescription": "사용 후 로그를 읽어보세요.",
+    "logDescription": "이걸 읽었다면 이걸 다 못 읽었다거나 효과가 너무 궁금한 나머지 참을 수 없었겠지만 우리는 호기심이 고양이를 죽인다는 것을 알고 있지.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "self" },
+    "effects": [
+      { "kind": "discardRandomCard", "count": 1 }
     ]
   }
 ]

@@ -1,0 +1,32 @@
+{
+  "name": "1단계 - 선택권 없음 드로우와 자동 드래프트",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 0,
+      "hand": ["core:no_choice"]
+    },
+    {
+      "playerId": 1,
+      "position": 0,
+      "hand": []
+    }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:no_choice"
+    },
+    { "type": "draft", "playerId": 0 }
+  ],
+  "expect": {
+    "turnPlayerId": 0,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 3 },
+      { "playerId": 1, "position": 0, "handCount": 0 }
+    ]
+  }
+}

@@ -8,10 +8,12 @@ namespace Runtime.Game.Card
         private readonly List<PlayerMovementData> _movements = new();
         private readonly List<ArmedTrapInstance> _armedTraps = new();
         private readonly List<ArmedTrapInstance> _consumedTraps = new();
+        private readonly List<string> _gameLogs = new();
 
         public IReadOnlyList<PlayerMovementData> Movements => _movements;
         public IReadOnlyList<ArmedTrapInstance> ArmedTraps => _armedTraps;
         public IReadOnlyList<ArmedTrapInstance> ConsumedTraps => _consumedTraps;
+        public IReadOnlyList<string> GameLogs => _gameLogs;
 
         public void AddMovement(in PlayerMovementData movement)
         {
@@ -28,6 +30,12 @@ namespace Runtime.Game.Card
         {
             if (trap != null)
                 _consumedTraps.Add(trap);
+        }
+
+        public void AddGameLog(string message)
+        {
+            if (!string.IsNullOrWhiteSpace(message))
+                _gameLogs.Add(message);
         }
     }
 }

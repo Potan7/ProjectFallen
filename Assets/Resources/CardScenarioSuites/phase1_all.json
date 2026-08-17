@@ -1,0 +1,9 @@
+{
+  "scenarios": [
+    "phase1_kidnap",
+    "phase1_classic_trap",
+    "phase1_reverse_direction",
+    "phase1_no_choice",
+    "phase1_dead_cat"
+  ]
+}

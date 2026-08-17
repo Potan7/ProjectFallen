@@ -12,6 +12,7 @@ namespace ProjectFallen.Editor.Card.Import
             return json.kind.ToLowerInvariant() switch
             {
                 "always" => new AlwaysCardCondition(),
+                "selectedplayerisother" => new SelectedPlayerIsOtherCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -35,6 +36,10 @@ namespace ProjectFallen.Editor.Card.Import
                 "drawcard" => new DrawCardEffect(),
                 "armtrap" => new ArmTrapEffect(),
                 "overridediceresult" => new OverrideDiceResultEffect(),
+                "teleporttocaster" => new TeleportToCasterEffect(),
+                "discardrandomcard" => new DiscardRandomCardEffect(),
+                "reversenextdicemovement" => new ReverseNextDiceMovementEffect(),
+                "enableautodraftpick" => new EnableAutoDraftPickEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -106,6 +111,15 @@ namespace ProjectFallen.Editor.Card.Import
 
             if (json.kind.Equals("overrideDiceResult", StringComparison.OrdinalIgnoreCase))
                 effectProperty.FindPropertyRelative("value").intValue = json.value;
+
+            if (json.kind.Equals("teleportToCaster", StringComparison.OrdinalIgnoreCase))
+            {
+                effectProperty.FindPropertyRelative("triggerTileAction").boolValue =
+                    json.triggerTileAction;
+            }
+
+            if (json.kind.Equals("discardRandomCard", StringComparison.OrdinalIgnoreCase))
+                effectProperty.FindPropertyRelative("count").intValue = json.count;
         }
 
         public static void ConfigureTrigger(

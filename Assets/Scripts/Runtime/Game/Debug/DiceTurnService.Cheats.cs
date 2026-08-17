@@ -42,7 +42,8 @@ namespace Runtime.Game.GameFlow
                 requiredClientCount,
                 gameStateBroadcaster,
                 movementBroadcaster,
-                advanceTurn: false);
+                advanceTurn: false,
+                triggerBoardSlot: false);
         }
     }
 }

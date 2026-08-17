@@ -17,6 +17,8 @@ namespace Runtime.Game.Network
 
         private readonly List<HandCard> _hand = new();
         private int _nextHandCardInstanceId = 1;
+        private bool _reverseNextDiceMovement;
+        private bool _autoDraftPick;
         private NetworkGameStateBridge _stateBridge;
 
         public int PlayerId => _playerId.Value;
@@ -76,6 +78,8 @@ namespace Runtime.Game.Network
         {
             _playerId.Value = playerId;
             CurrentPosition.Value = startPosition;
+            _reverseNextDiceMovement = false;
+            _autoDraftPick = false;
             HandCount.Value = _hand.Count;
         }
 
@@ -122,6 +126,60 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public int ServerDiscardRandomCards(int count)
+        {
+            int discardCount = Mathf.Min(Mathf.Max(0, count), _hand.Count);
+            for (int i = 0; i < discardCount; i++)
+                _hand.RemoveAt(Random.Range(0, _hand.Count));
+
+            if (discardCount > 0)
+            {
+                HandCount.Value = _hand.Count;
+                TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+            }
+
+            return discardCount;
+        }
+
+        [Server]
+        public void ServerSetReverseNextDiceMovement()
+        {
+            _reverseNextDiceMovement = true;
+        }
+
+        [Server]
+        public bool ServerConsumeReverseNextDiceMovement()
+        {
+            if (!_reverseNextDiceMovement)
+                return false;
+
+            _reverseNextDiceMovement = false;
+            return true;
+        }
+
+        [Server]
+        public void ServerSetAutoDraftPick()
+        {
+            _autoDraftPick = true;
+        }
+
+        [Server]
+        public bool ServerHasAutoDraftPick()
+        {
+            return _autoDraftPick;
+        }
+
+        [Server]
+        public bool ServerConsumeAutoDraftPick()
+        {
+            if (!_autoDraftPick)
+                return false;
+
+            _autoDraftPick = false;
+            return true;
+        }
+
+        [Server]
         public bool ServerTryGetHandCard(
             string namespaceId,
             out HandCard handCard)
@@ -149,6 +207,8 @@ namespace Runtime.Game.Network
         public void ServerDebugClearHand()
         {
             _hand.Clear();
+            _reverseNextDiceMovement = false;
+            _autoDraftPick = false;
             HandCount.Value = 0;
             TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
         }

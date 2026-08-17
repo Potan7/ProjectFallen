@@ -157,9 +157,11 @@ namespace Runtime.Game.GameFlow
                 .Append(" → ")
                 .Append(Target(root.Selection));
 
-            string effect = string.IsNullOrWhiteSpace(root.Card.cardDetailedDescription)
-                ? root.Card.cardDescription
-                : root.Card.cardDetailedDescription;
+            string effect = string.IsNullOrWhiteSpace(root.Card.cardLogDescription)
+                ? string.IsNullOrWhiteSpace(root.Card.cardDetailedDescription)
+                    ? root.Card.cardDescription
+                    : root.Card.cardDetailedDescription
+                : root.Card.cardLogDescription;
             if (!string.IsNullOrWhiteSpace(effect))
                 text.Append("\n효과: ").Append(effect);
 

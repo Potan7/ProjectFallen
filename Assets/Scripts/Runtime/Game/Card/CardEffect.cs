@@ -1,4 +1,6 @@
 using Cysharp.Threading.Tasks;
+using Runtime.Game.Serialization;
+using UnityEngine;
 
 namespace Runtime.Game.Card
 {
@@ -51,5 +53,78 @@ namespace Runtime.Game.Card
     public abstract class CardEffect
     {
         public abstract UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId);
+    }
+
+    [System.Serializable]
+    public sealed class TeleportToCasterEffect : CardEffect
+    {
+        [SerializeField] private bool triggerTileAction;
+
+        public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
+        {
+            if (!context.Services.Players.TryGet(
+                    context.OwnerPlayerId,
+                    out Network.NetworkPlayer owner))
+            {
+                return UniTask.CompletedTask;
+            }
+
+            if (context.Services.Movement.TryMoveTo(
+                    targetPlayerId,
+                    owner.CurrentPosition.Value,
+                    MovementType.Teleport,
+                    out PlayerMovementData movement))
+            {
+                // 모든 카드 이동은 함정을 검사하며, 기본 발판만 카드 설정으로 제어합니다.
+                movement.TriggerBoardSlot = triggerTileAction;
+                context.Output.AddMovement(movement);
+            }
+
+            return UniTask.CompletedTask;
+        }
+    }
+
+    [System.Serializable]
+    public sealed class DiscardRandomCardEffect : CardEffect
+    {
+        [Min(1)]
+        [SerializeField] private int count = 1;
+
+        public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
+        {
+            if (context.Services.Players.TryGet(targetPlayerId, out Network.NetworkPlayer player))
+            {
+                int discardedCount = player.ServerDiscardRandomCards(count);
+                context.Output.AddGameLog(discardedCount > 0
+                    ? $"[카드 버림] P{targetPlayerId + 1}이(가) 카드 {discardedCount}장을 버렸습니다."
+                    : $"[카드 버림] P{targetPlayerId + 1}에게 버릴 카드가 없었습니다.");
+            }
+
+            return UniTask.CompletedTask;
+        }
+    }
+
+    [System.Serializable]
+    public sealed class ReverseNextDiceMovementEffect : CardEffect
+    {
+        public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
+        {
+            if (context.Services.Players.TryGet(targetPlayerId, out Network.NetworkPlayer player))
+                player.ServerSetReverseNextDiceMovement();
+
+            return UniTask.CompletedTask;
+        }
+    }
+
+    [System.Serializable]
+    public sealed class EnableAutoDraftPickEffect : CardEffect
+    {
+        public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
+        {
+            if (context.Services.Players.TryGet(targetPlayerId, out Network.NetworkPlayer player))
+                player.ServerSetAutoDraftPick();
+
+            return UniTask.CompletedTask;
+        }
     }
 }

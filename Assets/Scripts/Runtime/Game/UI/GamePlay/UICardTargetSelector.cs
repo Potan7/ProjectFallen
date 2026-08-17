@@ -82,7 +82,9 @@ namespace Runtime.Game.UI.GamePlay
             _boardInteractionController?.UnregisterSelectionHandler(this);
         }
 
-        public async UniTask<int> SelectAsync(CancellationToken cancellationToken = default)
+        public async UniTask<int> SelectAsync(
+            int excludedPlayerId = -1,
+            CancellationToken cancellationToken = default)
         {
             if (_isSelectorActive)
             {
@@ -94,7 +96,8 @@ namespace Runtime.Game.UI.GamePlay
             var allPlayerBoardInfos = _boardGenerator.PlayerBoardInfos;
             foreach (var playerBoardInfo in allPlayerBoardInfos.Values)
             {
-                _playerPieces.Add(playerBoardInfo.PlayerPiece);
+                if (playerBoardInfo.PlayerPiece.PlayerId != excludedPlayerId)
+                    _playerPieces.Add(playerBoardInfo.PlayerPiece);
             }
             // _playerPieces.AddRange(_boardGenerator.GetPlayerPieces());
             _playerPieces.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));

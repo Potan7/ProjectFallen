@@ -325,6 +325,7 @@ namespace ProjectFallen.Editor.Card.Import
                 cardName = source.name,
                 cardDescription = source.description,
                 cardDetailedDescription = source.detailedDescription,
+                cardLogDescription = source.logDescription,
                 cardType = cardType,
                 actionCardLimitBehavior = actionCardLimitBehavior,
                 skipCounterResponse = source.skipCounterResponse,

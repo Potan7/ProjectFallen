@@ -16,6 +16,9 @@ namespace Runtime.Game.Debugging
 {
     public sealed class ServerCheatCommandService
     {
+        private static readonly TimeSpan ScenarioCardStepDelay =
+            TimeSpan.FromSeconds(0.6d);
+
         private readonly IGameFlowService _gameFlowService;
         private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly PlayerControlRegistry _playerControlRegistry;
@@ -73,6 +76,58 @@ namespace Runtime.Game.Debugging
             if (!IsSafeScenarioName(scenarioName))
                 return CardScenarioRunResult.Fail("Invalid scenario name.");
 
+            TextAsset suiteAsset = Resources.Load<TextAsset>(
+                $"CardScenarioSuites/{scenarioName}");
+            if (suiteAsset != null)
+            {
+                CardScenarioSuiteDefinition suite;
+                try
+                {
+                    suite = JsonUtility.FromJson<CardScenarioSuiteDefinition>(
+                        suiteAsset.text);
+                }
+                catch (Exception exception)
+                {
+                    return CardScenarioRunResult.Fail(
+                        $"Invalid scenario suite JSON: {exception.Message}");
+                }
+
+                if (suite?.scenarios == null || suite.scenarios.Length == 0)
+                    return CardScenarioRunResult.Fail("Scenario suite is empty.");
+
+                var suiteReports = new List<string>(suite.scenarios.Length);
+                bool allSucceeded = true;
+                for (int i = 0; i < suite.scenarios.Length; i++)
+                {
+                    string childName = suite.scenarios[i];
+                    if (!IsSafeScenarioName(childName) ||
+                        string.Equals(childName, scenarioName, StringComparison.Ordinal))
+                    {
+                        allSucceeded = false;
+                        suiteReports.Add($"[{i + 1}] Invalid child scenario: {childName}");
+                        continue;
+                    }
+
+                    CardScenarioRunResult child = await HandleRunCardScenarioAsync(
+                        caller,
+                        childName,
+                        requiredClientCount,
+                        gameStateBroadcaster,
+                        movementBroadcaster);
+                    allSucceeded &= child.Succeeded;
+                    suiteReports.Add(child.Message);
+                }
+
+                string report =
+                    $"=== Suite: {scenarioName} ===\n" +
+                    string.Join("\n\n", suiteReports) +
+                    $"\n\n{(allSucceeded ? "PASS" : "FAIL")}: " +
+                    $"{suite.scenarios.Length}개 시나리오 실행";
+                return allSucceeded
+                    ? CardScenarioRunResult.Pass(report)
+                    : CardScenarioRunResult.Fail(report);
+            }
+
             TextAsset asset = Resources.Load<TextAsset>(
                 $"CardScenarios/{scenarioName}");
             if (asset == null)
@@ -98,12 +153,18 @@ namespace Runtime.Game.Debugging
             if (_cardFlowService.IsCardUsePending)
                 return CardScenarioRunResult.Fail("A card is already resolving.");
 
+            var executionLog = new List<string>
+            {
+                $"시나리오 로드: {scenario.name}",
+            };
+
             _draftService.ServerDebugCancelAll();
             _trapRegistry.Clear();
             _cardFlowService.ServerResetActionCardLimit();
             gameStateBroadcaster.BroadcastActionCardLimitReached(false);
             if (gameStateBroadcaster is NetworkGameManager networkGameManager)
                 networkGameManager.DebugBroadcastScenarioReset();
+            executionLog.Add("기존 드래프트, 손패, 함정과 행동 카드 제한 초기화");
 
             List<int> registeredPlayerIds = _playerRegistry.GetSortedPlayerIds();
             for (int i = 0; i < registeredPlayerIds.Count; i++)
@@ -124,13 +185,20 @@ namespace Runtime.Game.Debugging
 
                 for (int cardIndex = 0; cardIndex < setup.hand.Length; cardIndex++)
                     player.ServerAddCard(setup.hand[cardIndex]);
+
+                executionLog.Add(
+                    $"P{setup.playerId} 설정: 위치 {setup.position}, " +
+                    $"손패 [{string.Join(", ", setup.hand)}]");
             }
 
             if (!TrySetTurn(scenario.turnPlayerId))
             {
-                return CardScenarioRunResult.Fail(
-                    $"Could not set turn player to {scenario.turnPlayerId}.");
+                return FailScenario(
+                    scenario,
+                    executionLog,
+                    $"턴 플레이어를 P{scenario.turnPlayerId}로 설정하지 못함");
             }
+            executionLog.Add($"현재 턴 설정: P{scenario.turnPlayerId}");
 
             for (int i = 0; i < scenario.actions.Length; i++)
             {
@@ -140,6 +208,8 @@ namespace Runtime.Game.Debugging
                 {
                     succeeded = await ExecuteUseCardAsync(
                         action,
+                        i,
+                        executionLog,
                         requiredClientCount,
                         gameStateBroadcaster,
                         movementBroadcaster);
@@ -148,25 +218,36 @@ namespace Runtime.Game.Debugging
                 {
                     succeeded = await ExecuteRollAsync(
                         action,
+                        i,
+                        executionLog,
                         requiredClientCount,
                         gameStateBroadcaster,
                         movementBroadcaster);
+                }
+                else if (string.Equals(action.type, "draft", StringComparison.Ordinal))
+                {
+                    succeeded = await ExecuteDraftAsync(action, i, executionLog);
                 }
                 else
                 {
                     _gameFlowService.MoveToNextTurn();
                     _cardFlowService.ServerResetActionCardLimit();
+                    executionLog.Add(
+                        $"액션 {i + 1}: 다음 턴 -> " +
+                        $"P{_gameFlowService.CurrentTurnPlayerId.CurrentValue}");
                     succeeded = true;
                 }
 
                 if (!succeeded)
                 {
-                    return CardScenarioRunResult.Fail(
-                        $"Action {i} failed ({action.type}).");
+                    return FailScenario(
+                        scenario,
+                        executionLog,
+                        $"액션 {i + 1} 실패 ({action.type})");
                 }
             }
 
-            return VerifyScenario(scenario);
+            return VerifyScenario(scenario, executionLog);
         }
 
         public UniTask HandleForcedRollAsync(
@@ -258,6 +339,8 @@ namespace Runtime.Game.Debugging
 
         private async UniTask<bool> ExecuteUseCardAsync(
             CardScenarioAction action,
+            int actionIndex,
+            List<string> executionLog,
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
@@ -279,6 +362,10 @@ namespace Runtime.Game.Debugging
                 return false;
             }
 
+            executionLog.Add(
+                $"액션 {actionIndex + 1}: P{action.playerId}가 " +
+                $"{action.card} 사용 -> {FormatSelection(selection)}");
+
             UniTask<bool> useTask = _cardFlowService.ServerTryUseCardAsync(
                 player,
                 handCard.InstanceId,
@@ -287,11 +374,13 @@ namespace Runtime.Game.Debugging
                 gameStateBroadcaster,
                 movementBroadcaster);
 
+            // 카드 발표와 대응 연출을 눈으로 확인할 최소 시간을 보장합니다.
+            await UniTask.Delay(ScenarioCardStepDelay, ignoreTimeScale: true);
+
             CardScenarioCounter[] counters =
                 action.counters ?? Array.Empty<CardScenarioCounter>();
             for (int i = 0; i < counters.Length; i++)
             {
-                await UniTask.Yield();
                 CardScenarioCounter counter = counters[i];
                 if (_cardFlowService.DebugPendingCardPlayId <= 0 ||
                     !_playerRegistry.TryGet(
@@ -320,30 +409,77 @@ namespace Runtime.Game.Debugging
                     await useTask;
                     return false;
                 }
+
+                executionLog.Add(
+                    $"액션 {actionIndex + 1}.{i + 1}: P{counter.playerId}가 " +
+                    $"{counter.card}로 대응 -> {FormatSelection(counterSelection)}");
+                await UniTask.Delay(ScenarioCardStepDelay, ignoreTimeScale: true);
             }
 
             PassCurrentResponseWindow();
-            return await useTask;
+            bool succeeded = await useTask;
+            executionLog.Add(
+                $"액션 {actionIndex + 1} 카드 해결: " +
+                (succeeded ? "성공" : "실패"));
+            return succeeded;
         }
 
         private async UniTask<bool> ExecuteRollAsync(
             CardScenarioAction action,
+            int actionIndex,
+            List<string> executionLog,
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
             if (!_gameFlowService.IsPlayerTurn(action.playerId) ||
+                !_playerRegistry.TryGet(action.playerId, out NetworkPlayer player) ||
                 action.dice is < 1 or > 6)
             {
                 return false;
             }
 
+            int startPosition = player.CurrentPosition.Value;
             await _diceTurnService.HandleScenarioRollDiceAsync(
                 action.playerId,
                 action.dice,
                 requiredClientCount,
                 gameStateBroadcaster,
                 movementBroadcaster);
+            int endPosition = player.CurrentPosition.Value;
+            string direction = endPosition < startPosition
+                ? "후퇴"
+                : endPosition > startPosition
+                    ? "전진"
+                    : "제자리";
+            executionLog.Add(
+                $"액션 {actionIndex + 1}: P{action.playerId} 주사위 {action.dice}, " +
+                $"위치 {startPosition} -> {endPosition} ({direction})");
+            return true;
+        }
+
+        private async UniTask<bool> ExecuteDraftAsync(
+            CardScenarioAction action,
+            int actionIndex,
+            List<string> executionLog)
+        {
+            if (!_playerRegistry.TryGet(action.playerId, out NetworkPlayer player) ||
+                !player.ServerHasAutoDraftPick())
+            {
+                return false;
+            }
+
+            string picked = await _draftService.SelectCardAsync(
+                action.playerId,
+                CardPoolIds.TurnDraft,
+                candidateCount: 3);
+            if (string.IsNullOrWhiteSpace(picked))
+                return false;
+
+            player.ServerAddCard(picked);
+            executionLog.Add(
+                $"액션 {actionIndex + 1}: P{action.playerId} 자동 드래프트 완료 " +
+                $"(손패 {player.HandCount.Value}장)");
             return true;
         }
 
@@ -434,6 +570,7 @@ namespace Runtime.Game.Debugging
                 bool knownType =
                     string.Equals(action.type, "useCard", StringComparison.Ordinal) ||
                     string.Equals(action.type, "roll", StringComparison.Ordinal) ||
+                    string.Equals(action.type, "draft", StringComparison.Ordinal) ||
                     string.Equals(action.type, "nextTurn", StringComparison.Ordinal);
                 if (!knownType)
                 {
@@ -468,7 +605,8 @@ namespace Runtime.Game.Debugging
         }
 
         private CardScenarioRunResult VerifyScenario(
-            CardScenarioDefinition scenario)
+            CardScenarioDefinition scenario,
+            List<string> executionLog)
         {
             var failures = new List<string>();
             if (_gameFlowService.CurrentTurnPlayerId.CurrentValue !=
@@ -497,6 +635,11 @@ namespace Runtime.Game.Debugging
                     continue;
                 }
 
+                executionLog.Add(
+                    $"검증 P{expected.playerId}: 위치 " +
+                    $"{player.CurrentPosition.Value}/{expected.position}, 손패 " +
+                    $"{player.HandCount.Value}/{expected.handCount}");
+
                 if (player.CurrentPosition.Value != expected.position)
                 {
                     failures.Add(
@@ -517,13 +660,48 @@ namespace Runtime.Game.Debugging
 
             if (failures.Count > 0)
             {
-                return CardScenarioRunResult.Fail(
-                    $"Scenario '{scenario.name}' failed:\n- " +
-                    string.Join("\n- ", failures));
+                return FailScenario(
+                    scenario,
+                    executionLog,
+                    "검증 실패:\n- " + string.Join("\n- ", failures));
             }
 
             return CardScenarioRunResult.Pass(
-                $"Scenario '{scenario.name}' passed ({scenario.actions.Length} actions).");
+                BuildScenarioReport(
+                    scenario,
+                    executionLog,
+                    $"PASS ({scenario.actions.Length}개 액션)"));
+        }
+
+        private static CardScenarioRunResult FailScenario(
+            CardScenarioDefinition scenario,
+            List<string> executionLog,
+            string reason)
+        {
+            return CardScenarioRunResult.Fail(
+                BuildScenarioReport(scenario, executionLog, $"FAIL: {reason}"));
+        }
+
+        private static string BuildScenarioReport(
+            CardScenarioDefinition scenario,
+            List<string> executionLog,
+            string result)
+        {
+            var lines = new List<string>(executionLog.Count + 2)
+            {
+                $"=== {scenario.name} ===",
+            };
+            for (int i = 0; i < executionLog.Count; i++)
+                lines.Add($"{i + 1}. {executionLog[i]}");
+            lines.Add(result);
+            return string.Join("\n", lines);
+        }
+
+        private static string FormatSelection(in CardUseSelection selection)
+        {
+            return selection.TileIndex >= 0
+                ? $"P{selection.PlayerId} 타일 {selection.TileIndex}"
+                : $"P{selection.PlayerId}";
         }
 
         private static void VerifyCards(
@@ -641,6 +819,12 @@ namespace Runtime.Game.Debugging
         public CardScenarioPlayer[] players;
         public CardScenarioAction[] actions;
         public CardScenarioExpectation expect;
+    }
+
+    [Serializable]
+    internal sealed class CardScenarioSuiteDefinition
+    {
+        public string[] scenarios;
     }
 
     [Serializable]

@@ -12,7 +12,10 @@ namespace ProjectFallen.Editor.Card.Import
         public const int CurrentSchemaVersion = 1;
 
         private static readonly HashSet<string> ConditionKinds =
-            new(StringComparer.OrdinalIgnoreCase) { "always" };
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "always", "selectedPlayerIsOther",
+            };
         private static readonly HashSet<string> TargetKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -22,6 +25,8 @@ namespace ProjectFallen.Editor.Card.Import
             new(StringComparer.OrdinalIgnoreCase)
             {
                 "move", "drawCard", "armTrap", "overrideDiceResult",
+                "teleportToCaster", "discardRandomCard",
+                "reverseNextDiceMovement", "enableAutoDraftPick",
             };
         private static readonly HashSet<string> ResponseConditionKinds =
             new(StringComparer.OrdinalIgnoreCase)
@@ -174,6 +179,8 @@ namespace ProjectFallen.Editor.Card.Import
                 report.AddError($"{location}: 카테고리 폴더명 형식이 잘못되었습니다.");
             if (string.IsNullOrWhiteSpace(card.name))
                 report.AddError($"{location}: name이 필요합니다.");
+            if (string.IsNullOrWhiteSpace(card.logDescription))
+                report.AddError($"{location}: logDescription이 필요합니다.");
 
             var uniquePools = new HashSet<string>(StringComparer.Ordinal);
             if (card.pools != null)
@@ -305,6 +312,24 @@ namespace ProjectFallen.Editor.Card.Import
 
                 if (effect.kind.Equals("drawCard", StringComparison.OrdinalIgnoreCase))
                     ValidateDrawEffect(effect, i, location, report);
+
+                if (effect.kind.Equals(
+                        "discardRandomCard",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    effect.count < 1)
+                {
+                    report.AddError(
+                        $"{location} effects[{i}]: count는 1 이상이어야 합니다.");
+                }
+
+                if (effect.kind.Equals(
+                        "teleportToCaster",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !effect.triggerTraps)
+                {
+                    report.AddError(
+                        $"{location} effects[{i}]: 순간이동은 triggerTraps=true만 지원합니다.");
+                }
 
                 if (effect.kind.Equals(
                         "overrideDiceResult",

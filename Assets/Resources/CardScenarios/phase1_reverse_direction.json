@@ -1,0 +1,35 @@
+{
+  "name": "1단계 - 리버스 1회 후 소모 확인",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 0,
+      "hand": ["core:reverse_direction"]
+    },
+    {
+      "playerId": 1,
+      "position": 10,
+      "hand": []
+    }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:reverse_direction",
+      "selection": { "playerId": 1 }
+    },
+    { "type": "nextTurn" },
+    { "type": "roll", "playerId": 1, "dice": 4 },
+    { "type": "roll", "playerId": 1, "dice": 2 }
+  ],
+  "expect": {
+    "turnPlayerId": 1,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 0 },
+      { "playerId": 1, "position": 8, "handCount": 0 }
+    ]
+  }
+}
