@@ -88,8 +88,13 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (id, p) =>
                 {
                     p._diceRolled = false;
+                    p.RefreshHandCardFilter();
                     p.RefreshRollDiceAvailability();
                 })
+                .AddTo(ref _disposableBag);
+
+            _state.ActionCardLimitReached
+                .Subscribe(this, (_, presenter) => presenter.RefreshHandCardFilter())
                 .AddTo(ref _disposableBag);
             
             _state.LastDiceResult
@@ -99,23 +104,17 @@ namespace Runtime.Game.UI.GamePlay
             _state.OnCardUseAnnounced
                 .Subscribe(this, (announcement, presenter) =>
                 {
-                    presenter._view.ShowAllHandCards();
                     if (announcement.WaitsForCounter)
                     {
                         presenter._localResponseSubmitted = false;
                         presenter.StartResponseCountdown(
                             announcement.ResponseTimeoutSeconds);
-                        int localPlayerId = presenter._localPlayerContext.CurrentPlayerId;
-                        presenter._view.SetHandCardFilter(instanceId =>
-                            presenter._cardFlowService.ClientCanUseCounter(
-                                instanceId,
-                                localPlayerId,
-                                announcement));
                     }
                     else
                     {
                         presenter.StopResponseCountdown(notifyReset: true);
                     }
+                    presenter.RefreshHandCardFilter();
 
                     if (presenter._cardDatabase.TryGetCardData(
                             announcement.NamespaceId,
@@ -224,7 +223,7 @@ namespace Runtime.Game.UI.GamePlay
                 {
                     presenter._localResponseSubmitted = false;
                     presenter.StopResponseCountdown(notifyReset: true);
-                    presenter._view.ShowAllHandCards();
+                    presenter.RefreshHandCardFilter();
                     presenter._view.CardUseWindow.Hide(cardPlayId);
                     presenter.RefreshRollDiceAvailability();
                 })
@@ -387,6 +386,23 @@ namespace Runtime.Game.UI.GamePlay
 
             if (notifyReset)
                 _view.CardUseWindow.UpdateNoResponseButtonText(0);
+        }
+
+        private void RefreshHandCardFilter()
+        {
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            if (_state.PendingCardUse is { } pending)
+            {
+                _view.SetHandCardFilter(instanceId =>
+                    _cardFlowService.ClientCanUseCounter(
+                        instanceId,
+                        localPlayerId,
+                        pending));
+                return;
+            }
+
+            _view.SetHandCardFilter(instanceId =>
+                _cardFlowService.ClientCanUseTurnCard(instanceId, localPlayerId));
         }
 
         private async UniTaskVoid RunResponseCountdownAsync(
@@ -565,6 +581,7 @@ namespace Runtime.Game.UI.GamePlay
         private void ApplyActivePlayer(int playerId)
         {
             _view.SetPlayerId(playerId);
+            RefreshHandCardFilter();
             RefreshRollDiceAvailability();
 
             // InstanceId 충돌과 이전 손패 연출 잔류를 막기 위해 전환 시 즉시 비웁니다.

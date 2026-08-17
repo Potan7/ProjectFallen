@@ -19,6 +19,13 @@ namespace Runtime.Game.Card
         Wild,
     }
 
+    public enum ActionCardLimitBehavior
+    {
+        Consume,
+        Ignore,
+        DisableForTurn,
+    }
+
     public enum CardResponseTarget
     {
         CurrentCard,
@@ -43,6 +50,7 @@ namespace Runtime.Game.Card
         
         [Header("Card Settings")]
         public CardType cardType;
+        public ActionCardLimitBehavior actionCardLimitBehavior;
         public bool skipCounterResponse;
         
         [Header("Use Rule")]

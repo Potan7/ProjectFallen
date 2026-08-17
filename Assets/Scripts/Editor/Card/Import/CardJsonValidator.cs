@@ -190,6 +190,13 @@ namespace ProjectFallen.Editor.Card.Import
 
             if (!TryParseEnum(card.type, out CardType cardType))
                 report.AddError($"{location}: 지원하지 않는 type '{card.type}'입니다.");
+            if (!TryParseEnum(
+                    card.actionCardLimitBehavior,
+                    out ActionCardLimitBehavior _))
+            {
+                report.AddError(
+                    $"{location}: actionCardLimitBehavior이 잘못되었습니다.");
+            }
             if (!string.IsNullOrWhiteSpace(card.imageAssetPath) &&
                 AssetDatabase.LoadAssetAtPath<Sprite>(card.imageAssetPath) == null)
             {

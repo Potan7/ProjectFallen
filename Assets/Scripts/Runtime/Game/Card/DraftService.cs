@@ -117,5 +117,24 @@ namespace Runtime.Game.Card
             pending.Completion.TrySetResult(selectedNamespaceId);
             return true;
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public void ServerDebugCancelAll()
+        {
+            foreach (KeyValuePair<int, PendingDraft> pair in _pendingByPlayerId)
+            {
+                if (_playerRegistry.TryGet(pair.Key, out NetworkPlayer player))
+                {
+                    player.TargetCompleteDraft(
+                        player.Owner,
+                        pair.Value.DraftId);
+                }
+
+                pair.Value.Completion.TrySetResult(null);
+            }
+
+            _pendingByPlayerId.Clear();
+        }
+#endif
     }
 }

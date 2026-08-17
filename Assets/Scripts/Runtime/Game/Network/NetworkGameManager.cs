@@ -419,6 +419,12 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public void BroadcastActionCardLimitReached(bool reached)
+        {
+            RpcActionCardLimitReached(reached);
+        }
+
+        [Server]
         public void BroadcastGameLog(string message)
         {
             RpcGameLog(message);
@@ -590,6 +596,12 @@ namespace Runtime.Game.Network
         private void RpcCardUseResolved(int cardPlayId)
         {
             _stateBridge.ApplyCardUseResolved(cardPlayId);
+        }
+
+        [ObserversRpc]
+        private void RpcActionCardLimitReached(bool reached)
+        {
+            _stateBridge.ApplyActionCardLimitReached(reached);
         }
 
         [ObserversRpc]

@@ -20,6 +20,7 @@ namespace Runtime.Game.Network
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds);
         void BroadcastCardUseResolved(int cardPlayId);
+        void BroadcastActionCardLimitReached(bool reached);
         void BroadcastGameLog(string message);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);

@@ -80,6 +80,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly ReactiveProperty<int> LastDiceResult = new(-1);
 
         public readonly ReactiveProperty<int> WinnerPlayerId = new(-1);
+        public readonly ReactiveProperty<bool> ActionCardLimitReached = new(false);
 
         public readonly ObservableDictionary<int, int> PlayerPositions = new();
         public readonly ObservableDictionary<int, int> GlobalTrapCounts = new();

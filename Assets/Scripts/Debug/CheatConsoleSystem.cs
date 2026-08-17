@@ -83,6 +83,7 @@ namespace Debugging
             _cheatCommands["give"] = GiveCardCheat;
             _cheatCommands["player"] = SwitchPlayerCheat;
             _cheatCommands["move"] = MovePlayerCheat;
+            _cheatCommands["scenario"] = RunCardScenarioCheat;
             _cheatCommands["list"] = ListPlayersCheat;
             _cheatCommands["help"] = HelpCheat;
         }
@@ -310,6 +311,40 @@ namespace Debugging
             }
 
             SetResultText(builder.ToString(), Color.white);
+        }
+
+        private void RunCardScenarioCheat(string args)
+        {
+            string scenarioName = args.Trim();
+            if (string.IsNullOrWhiteSpace(scenarioName) ||
+                scenarioName.Contains(' '))
+            {
+                SetResultText("Usage: scenario <name>", Color.red);
+                return;
+            }
+
+            if (!TryGetGameManager(out NetworkGameManager gameManager))
+                return;
+
+            void OnCompleted(bool succeeded, string message)
+            {
+                gameManager.DebugScenarioCompleted -= OnCompleted;
+                SetResultText(message, succeeded ? Color.green : Color.red);
+            }
+
+            gameManager.DebugScenarioCompleted += OnCompleted;
+            if (!gameManager.RequestDebugRunCardScenario(scenarioName))
+            {
+                gameManager.DebugScenarioCompleted -= OnCompleted;
+                SetResultText(
+                    "Card scenarios can only be run by the local host.",
+                    Color.red);
+                return;
+            }
+
+            SetResultText(
+                ZString.Format("Running scenario: {0}...", scenarioName),
+                Color.white);
         }
 
         private void HelpCheat(string args)

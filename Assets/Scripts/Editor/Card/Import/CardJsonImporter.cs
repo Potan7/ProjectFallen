@@ -312,6 +312,9 @@ namespace ProjectFallen.Editor.Card.Import
         {
             CardJson source = loaded.Data;
             CardJsonValidator.TryParseEnum(source.type, out CardType cardType);
+            CardJsonValidator.TryParseEnum(
+                source.actionCardLimitBehavior,
+                out ActionCardLimitBehavior actionCardLimitBehavior);
             var card = new CardData
             {
                 namespaceId = loaded.NamespaceId,
@@ -323,6 +326,7 @@ namespace ProjectFallen.Editor.Card.Import
                 cardDescription = source.description,
                 cardDetailedDescription = source.detailedDescription,
                 cardType = cardType,
+                actionCardLimitBehavior = actionCardLimitBehavior,
                 skipCounterResponse = source.skipCounterResponse,
                 cardImage = string.IsNullOrWhiteSpace(source.imageAssetPath)
                     ? null

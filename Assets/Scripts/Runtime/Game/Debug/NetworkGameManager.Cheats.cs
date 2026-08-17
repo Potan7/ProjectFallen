@@ -17,6 +17,8 @@ namespace Runtime.Game.Network
         private ServerCheatCommandService _serverCheatCommandService;
         private NetworkSession _cheatNetworkSession;
 
+        public event Action<bool, string> DebugScenarioCompleted;
+
         [Inject]
         public void ConstructCheats(
             ServerCheatCommandService serverCheatCommandService,
@@ -68,6 +70,15 @@ namespace Runtime.Game.Network
             return true;
         }
 
+        public bool RequestDebugRunCardScenario(string scenarioName)
+        {
+            if (!IsLocalHost || string.IsNullOrWhiteSpace(scenarioName))
+                return false;
+
+            CmdRequestDebugRunCardScenario(scenarioName.Trim());
+            return true;
+        }
+
         public bool TryDebugSwitchLocalPlayer(int playerId)
         {
             return IsClientInitialized &&
@@ -86,6 +97,12 @@ namespace Runtime.Game.Network
         public bool CanDebugControlPlayer(int playerId)
         {
             return _localPlayerContext.CanControl(playerId);
+        }
+
+        [Server]
+        public void DebugBroadcastScenarioReset()
+        {
+            RpcDebugResetScenarioState();
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -132,6 +149,52 @@ namespace Runtime.Game.Network
                     this,
                     this)
                 .Forget();
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestDebugRunCardScenario(
+            string scenarioName,
+            NetworkConnection caller = null)
+        {
+            RunCardScenarioAsync(caller, scenarioName).Forget();
+        }
+
+        private async UniTask RunCardScenarioAsync(
+            NetworkConnection caller,
+            string scenarioName)
+        {
+            CardScenarioRunResult result =
+                await _serverCheatCommandService.HandleRunCardScenarioAsync(
+                    caller,
+                    scenarioName,
+                    ServerManager.Clients.Count,
+                    this,
+                    this);
+
+            TargetCardScenarioCompleted(
+                caller,
+                result.Succeeded,
+                result.Message);
+        }
+
+        [TargetRpc]
+        private void TargetCardScenarioCompleted(
+            NetworkConnection connection,
+            bool succeeded,
+            string message)
+        {
+            if (succeeded)
+                UnityEngine.Debug.Log($"[CardScenario] {message}");
+            else
+                UnityEngine.Debug.LogError($"[CardScenario] {message}");
+
+            DebugScenarioCompleted?.Invoke(succeeded, message);
+        }
+
+        [ObserversRpc]
+        private void RpcDebugResetScenarioState()
+        {
+            _stateBridge.DebugResetScenarioState();
         }
 #endif
     }

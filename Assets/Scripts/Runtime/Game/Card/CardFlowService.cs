@@ -47,6 +47,8 @@ namespace Runtime.Game.Card
         private UniTaskCompletionSource<bool> _allResponsesTcs;
         private int _nextCardPlayId = 1;
         private int _nextEntryId = 1;
+        private bool _actionCardUsedThisTurn;
+        private bool _actionCardLimitDisabledThisTurn;
         private int _pendingCardPlayId;
         private int _pendingEntryId;
         private int _requiredClientCount;
@@ -57,6 +59,11 @@ namespace Runtime.Game.Card
         private bool _isResolvingCardUse;
 
         public bool IsCardUsePending => _isResolvingCardUse || _pendingCardPlayId > 0;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public int DebugPendingCardPlayId => _pendingCardPlayId;
+        public int DebugPendingEntryId => _pendingEntryId;
+#endif
 
         public CardFlowService(
             IGameFlowService gameFlowService,
@@ -208,6 +215,9 @@ namespace Runtime.Game.Card
             if (!_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData card))
                 return false;
 
+            if (!ServerCanUseActionCard(card))
+                return false;
+
             if (!IsSelectionValid(player.PlayerId, selection, card))
                 return false;
 
@@ -301,6 +311,13 @@ namespace Runtime.Game.Card
                     return false;
                 }
 
+                if (card.cardType == CardType.Normal &&
+                    card.actionCardLimitBehavior == ActionCardLimitBehavior.Consume)
+                {
+                    _actionCardUsedThisTurn = true;
+                    gameStateBroadcaster.BroadcastActionCardLimitReached(true);
+                }
+
                 _gameLogService.BroadcastResolved(
                     cardPlayId,
                     responseResolution,
@@ -316,6 +333,12 @@ namespace Runtime.Game.Card
 
                 if (!result.Succeeded)
                     return false;
+
+                if (card.actionCardLimitBehavior == ActionCardLimitBehavior.DisableForTurn)
+                {
+                    _actionCardLimitDisabledThisTurn = true;
+                    gameStateBroadcaster.BroadcastActionCardLimitReached(false);
+                }
 
                 await _trapTriggerResolver.ResolveMovementCheckpointsAsync(
                     result.Output,
@@ -356,6 +379,48 @@ namespace Runtime.Game.Card
                 _gameLogService.Discard(cardPlayId);
                 _isResolvingCardUse = false;
             }
+        }
+
+        public void ServerResetActionCardLimit()
+        {
+            _actionCardUsedThisTurn = false;
+            _actionCardLimitDisabledThisTurn = false;
+        }
+
+        private bool ServerCanUseActionCard(CardData card)
+        {
+            if (card.cardType != CardType.Normal ||
+                card.actionCardLimitBehavior != ActionCardLimitBehavior.Consume)
+            {
+                return true;
+            }
+
+            return !_actionCardUsedThisTurn || _actionCardLimitDisabledThisTurn;
+        }
+
+        public bool ClientCanUseTurnCard(int handCardInstanceId, int playerId)
+        {
+            if (!_playerHandStore.TryGetHand(playerId, out var hand))
+                return false;
+
+            for (int i = 0; i < hand.Count; i++)
+            {
+                HandCard handCard = hand[i];
+                if (handCard.InstanceId != handCardInstanceId ||
+                    !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData card))
+                {
+                    continue;
+                }
+
+                if (card.cardType == CardType.Counter)
+                    return false;
+
+                return card.cardType != CardType.Normal ||
+                       card.actionCardLimitBehavior != ActionCardLimitBehavior.Consume ||
+                       !_uiState.ActionCardLimitReached.CurrentValue;
+            }
+
+            return false;
         }
 
         public async UniTask<bool> ServerConfirmTrapActivationAsync(

@@ -37,7 +37,13 @@ namespace Runtime.Game.Network
         public void ApplyCurrentTurnPlayer(int playerId)
         {
             _gameUIState.CurrentTurnPlayerId.Value = playerId;
+            _gameUIState.ActionCardLimitReached.Value = false;
             _localPlayerContext.ApplyCurrentTurn(playerId);
+        }
+
+        public void ApplyActionCardLimitReached(bool reached)
+        {
+            _gameUIState.ActionCardLimitReached.Value = reached;
         }
 
         public void ApplyLastDiceResult(int diceResult)
@@ -310,5 +316,32 @@ namespace Runtime.Game.Network
             _gameUIState.GlobalTrapCounts[ownerPlayerId] =
                 UnityEngine.Mathf.Max(0, currentCount + delta);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public void DebugResetScenarioState()
+        {
+            _gameUIState.GlobalTrapCounts.Clear();
+
+            PlayerInfo[] players = _networkSession.PlayerInfos;
+            if (players == null)
+                return;
+
+            for (int playerIndex = 0; playerIndex < players.Length; playerIndex++)
+            {
+                PlayerBoardInfo boardInfo =
+                    _boardGeneratorView.GetPlayerBoardInfo(players[playerIndex].PlayerId);
+                if (boardInfo.IsEmpty)
+                    continue;
+
+                for (int tileIndex = 0; tileIndex < boardInfo.TileSpan.Length; tileIndex++)
+                {
+                    boardInfo.TileSpan[tileIndex]
+                        .SetTrapIndicatorVisible(false, isSecret: false);
+                    boardInfo.TileSpan[tileIndex]
+                        .SetTrapIndicatorVisible(false, isSecret: true);
+                }
+            }
+        }
+#endif
     }
 }

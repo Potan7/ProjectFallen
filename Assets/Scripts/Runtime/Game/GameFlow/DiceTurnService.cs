@@ -54,7 +54,8 @@ namespace Runtime.Game.GameFlow
                 null,
                 requiredClientCount,
                 gameStateBroadcaster,
-                movementBroadcaster);
+                movementBroadcaster,
+                advanceTurn: true);
         }
 
         private async UniTask ResolveRollAsync(
@@ -62,7 +63,8 @@ namespace Runtime.Game.GameFlow
             int? suppliedDiceResult,
             int requiredClientCount,
             INetworkGameStateBroadcaster gameStateBroadcaster,
-            INetworkMovementBroadcaster movementBroadcaster)
+            INetworkMovementBroadcaster movementBroadcaster,
+            bool advanceTurn)
         {
             if (_isResolvingRoll || !_gameFlowService.IsPlayerTurn(playerId))
                 return;
@@ -133,7 +135,8 @@ namespace Runtime.Game.GameFlow
                     return;
                 }
 
-                await _turnFlowService.AdvanceToNextTurnAsync();
+                if (advanceTurn)
+                    await _turnFlowService.AdvanceToNextTurnAsync();
             }
             finally
             {

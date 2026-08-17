@@ -1,0 +1,51 @@
+{
+  "name": "Landing on a backward trap moves the target back",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 0,
+      "hand": ["core:backward_tile_trap"]
+    },
+    {
+      "playerId": 1,
+      "position": 3,
+      "hand": ["core:move_card"]
+    }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:backward_tile_trap",
+      "selection": {
+        "playerId": 1,
+        "tileIndex": 5
+      }
+    },
+    {
+      "type": "nextTurn"
+    },
+    {
+      "type": "useCard",
+      "playerId": 1,
+      "card": "core:move_card"
+    }
+  ],
+  "expect": {
+    "turnPlayerId": 1,
+    "winnerPlayerId": -1,
+    "players": [
+      {
+        "playerId": 0,
+        "position": 0,
+        "handCount": 0
+      },
+      {
+        "playerId": 1,
+        "position": 2,
+        "handCount": 0
+      }
+    ]
+  }
+}

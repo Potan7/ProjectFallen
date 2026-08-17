@@ -122,6 +122,39 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public bool ServerTryGetHandCard(
+            string namespaceId,
+            out HandCard handCard)
+        {
+            for (int i = 0; i < _hand.Count; i++)
+            {
+                if (!string.Equals(
+                        _hand[i].NamespaceId,
+                        namespaceId,
+                        System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                handCard = _hand[i];
+                return true;
+            }
+
+            handCard = default;
+            return false;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [Server]
+        public void ServerDebugClearHand()
+        {
+            _hand.Clear();
+            HandCount.Value = 0;
+            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+        }
+#endif
+
+        [Server]
         public bool ServerTryGetHandCard(int instanceId, out HandCard handCard)
         {
             foreach (var card in _hand)
