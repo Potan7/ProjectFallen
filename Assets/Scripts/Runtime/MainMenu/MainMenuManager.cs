@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using Eflatun.SceneReference;
+using System.Net;
 using FishNet;
 using FishNet.Managing.Scened;
 using FishNet.Transporting;
@@ -74,11 +75,25 @@ namespace Runtime.MainMenu
 
         public void ActionStartClient()
         {
+            ActionStartClient(uiManager.ServerAddress);
+        }
+
+        public void ActionStartClient(string serverAddress)
+        {
+            if (string.IsNullOrWhiteSpace(serverAddress))
+                serverAddress = "localhost";
+
+            if (serverAddress != "localhost" && !IPAddress.TryParse(serverAddress, out _))
+            {
+                Debug.LogError($"[MainMenuManager] Invalid server IP address: {serverAddress}");
+                return;
+            }
+
             if (!TryBeginConnectionAttempt(ConnectionAttempt.Client))
                 return;
             
             // 클라이언트 접속 (서버 연결 완료 시 서버가 지정한 글로벌 씬으로 자동 이동함)
-            bool startAccepted = InstanceFinder.ClientManager.StartConnection();
+            bool startAccepted = InstanceFinder.ClientManager.StartConnection(serverAddress);
             if (!startAccepted && _connectionAttempt == ConnectionAttempt.Client)
                 FailClientStart("Client start request was rejected.");
         }
@@ -97,7 +112,7 @@ namespace Runtime.MainMenu
                         break;
 
                     Debug.Log("[MainMenuManager] Server started. Starting local host client.");
-                    bool clientStartAccepted = InstanceFinder.ClientManager.StartConnection();
+                    bool clientStartAccepted = InstanceFinder.ClientManager.StartConnection("localhost");
                     if (!clientStartAccepted && _connectionAttempt == ConnectionAttempt.Host)
                     {
                         FailHostStart(
