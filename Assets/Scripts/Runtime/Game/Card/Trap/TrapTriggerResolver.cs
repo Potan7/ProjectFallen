@@ -30,6 +30,17 @@ namespace Runtime.Game.Card
 
             var candidates = new List<ArmedTrapInstance>();
             _registry.CollectCandidates(payload, candidates);
+            if (payload is PlayerLandedTriggerPayload landed)
+            {
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    if (candidates[i].Binding.Kind == TrapBindingKind.BoardTile)
+                    {
+                        landed.LandedTileTrap = candidates[i];
+                        break;
+                    }
+                }
+            }
             candidates.Sort(CompareActivationOrder);
 
             int activationCount = 0;
@@ -74,6 +85,29 @@ namespace Runtime.Game.Card
                     if (effect != null)
                         await effect.ExecuteAsync(context, payload.SubjectPlayerId);
                 }
+            }
+        }
+
+        public async UniTask ResolveDiscardCheckpointsAsync(
+            GameplayResolutionOutput output,
+            Func<ArmedTrapInstance, int, UniTask<bool>> confirmActivation = null)
+        {
+            if (output == null)
+                return;
+
+            int discardIndex = 0;
+            while (discardIndex < output.DiscardEvents.Count)
+            {
+                if (discardIndex >= MaxMovementCheckpoints)
+                {
+                    Debug.LogError("[TrapTriggerResolver] Discard trap chain limit reached.");
+                    break;
+                }
+
+                await ResolveAsync(
+                    output.DiscardEvents[discardIndex++],
+                    output,
+                    confirmActivation);
             }
         }
 

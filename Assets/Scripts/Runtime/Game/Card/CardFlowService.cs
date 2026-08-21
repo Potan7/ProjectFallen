@@ -22,6 +22,7 @@ namespace Runtime.Game.Card
         private readonly ICardEffectResolver _cardEffectResolver;
         private readonly IBoardService _boardService;
         private readonly TrapTriggerResolver _trapTriggerResolver;
+        private readonly ITrapRegistry _trapRegistry;
         private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly VictoryService _victoryService;
@@ -71,6 +72,7 @@ namespace Runtime.Game.Card
             ICardEffectResolver cardEffectResolver,
             IBoardService boardService,
             TrapTriggerResolver trapTriggerResolver,
+            ITrapRegistry trapRegistry,
             NetworkPlayerRegistry playerRegistry,
             IMovementPresentationDispatcher movementDispatcher,
             VictoryService victoryService,
@@ -86,6 +88,7 @@ namespace Runtime.Game.Card
             _cardEffectResolver = cardEffectResolver;
             _boardService = boardService;
             _trapTriggerResolver = trapTriggerResolver;
+            _trapRegistry = trapRegistry;
             _playerRegistry = playerRegistry;
             _movementDispatcher = movementDispatcher;
             _victoryService = victoryService;
@@ -174,6 +177,15 @@ namespace Runtime.Game.Card
             {
                 if (selectionMode == CardTargetSelector.CardTargetSelectionMode.Self)
                     return new CardUseSelection(localPlayerId);
+
+                if (selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectNumber)
+                {
+                    int number = await _uiTargetSelector.SelectNumberAsync(
+                        1,
+                        6,
+                        cancellationToken);
+                    return new CardUseSelection(localPlayerId, number);
+                }
 
                 if (selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectBoardTile)
                 {
@@ -365,6 +377,14 @@ namespace Runtime.Game.Card
                         movementBroadcaster),
                     movement => _boardSlotResolver.Resolve(movement, result.Output));
 
+                await _trapTriggerResolver.ResolveDiscardCheckpointsAsync(
+                    result.Output,
+                    (trap, subjectPlayerId) => ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameStateBroadcaster));
+
                 // 카드와 연쇄 함정까지 반영된 최종 서버 위치로 승리를 판정합니다.
                 bool gameEnded = _victoryService.TryResolve(
                     result.Output,
@@ -505,7 +525,19 @@ namespace Runtime.Game.Card
                     cardPlayId,
                     resolution,
                     gameStateBroadcaster);
-                return !resolution.IsCancelled(rootEntry.EntryId);
+                bool cancelled = resolution.IsCancelled(rootEntry.EntryId);
+                if (cancelled && TryFindRootCanceller(
+                        rootEntry.EntryId,
+                        resolution,
+                        out int neutralizerPlayerId))
+                {
+                    _trapRegistry.RecordNeutralized(
+                        trap.OwnerPlayerId,
+                        trap.SourceCard,
+                        neutralizerPlayerId);
+                }
+
+                return !cancelled;
             }
             finally
             {
@@ -513,6 +545,37 @@ namespace Runtime.Game.Card
                 EndPendingCardUse();
                 _gameLogService.Discard(cardPlayId);
             }
+        }
+
+        private bool TryFindRootCanceller(
+            int rootEntryId,
+            CardResponseResolution resolution,
+            out int playerId)
+        {
+            for (int i = _pendingStack.Count - 1; i > 0; i--)
+            {
+                PendingCardEntry entry = _pendingStack[i];
+                if (entry.ResponseTargetEntryId != rootEntryId ||
+                    resolution.IsCancelled(entry.EntryId) ||
+                    entry.Card?.responseEffects == null)
+                {
+                    continue;
+                }
+
+                for (int effectIndex = 0;
+                     effectIndex < entry.Card.responseEffects.Count;
+                     effectIndex++)
+                {
+                    if (entry.Card.responseEffects[effectIndex] is CancelCardResponseEffect)
+                    {
+                        playerId = entry.PlayerId;
+                        return true;
+                    }
+                }
+            }
+
+            playerId = -1;
+            return false;
         }
 
         public bool ClientCanUseCounter(
@@ -893,6 +956,12 @@ namespace Runtime.Game.Card
 
             if (mode == CardTargetSelector.CardTargetSelectionMode.Self)
                 return selection.PlayerId == ownerPlayerId && selection.TileIndex < 0;
+
+            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectNumber)
+            {
+                return selection.PlayerId == ownerPlayerId &&
+                       selection.TileIndex is >= 1 and <= 6;
+            }
 
             if (!_playerRegistry.TryGet(selection.PlayerId, out _))
                 return false;

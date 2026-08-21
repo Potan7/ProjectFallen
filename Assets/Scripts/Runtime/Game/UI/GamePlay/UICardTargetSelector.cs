@@ -31,6 +31,7 @@ namespace Runtime.Game.UI.GamePlay
         private int _currentTargetIndex = 0;
         private int _selectionItemCount;
         private int _selectedTrackPlayerId;
+        private int _minimumNumber;
         private bool _isSelectorActive = false;
         private SelectionMode _selectionMode;
         private Transform _tileSelectionFocus;
@@ -43,6 +44,7 @@ namespace Runtime.Game.UI.GamePlay
         {
             Player,
             Tile,
+            Number,
         }
         
         [Inject]
@@ -179,6 +181,39 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
+        public async UniTask<int> SelectNumberAsync(
+            int minimum,
+            int maximum,
+            CancellationToken cancellationToken = default)
+        {
+            if (_isSelectorActive)
+                Cancel();
+            if (minimum > maximum)
+                throw new ArgumentOutOfRangeException(nameof(minimum));
+
+            _isSelectorActive = true;
+            _selectionMode = SelectionMode.Number;
+            _minimumNumber = minimum;
+            _selectionItemCount = maximum - minimum + 1;
+            _currentTargetIndex = 0;
+            _selectionTcs = new UniTaskCompletionSource<int>();
+            _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                destroyCancellationToken);
+            selectorPanel.SetActive(true);
+            UpdateNumber();
+
+            try
+            {
+                await using (_selectionCts.Token.RegisterWithoutCaptureExecutionContext(Cancel))
+                    return await _selectionTcs.Task;
+            }
+            finally
+            {
+                EndSelection();
+            }
+        }
+
         public void Cancel()
         {
             if (!_isSelectorActive)
@@ -288,6 +323,12 @@ namespace Runtime.Game.UI.GamePlay
                 return;
             }
 
+            if (_selectionMode == SelectionMode.Number)
+            {
+                UpdateNumber();
+                return;
+            }
+
             UpdatePlayer();
         }
 
@@ -326,6 +367,13 @@ namespace Runtime.Game.UI.GamePlay
             _uiState.CameraTargetTransform.Value = _tileSelectionFocus;
         }
 
+        private void UpdateNumber()
+        {
+            targetPlayerNameText.SetText(ZString.Format(
+                "주사위 예측: {0}",
+                _minimumNumber + _currentTargetIndex));
+        }
+
         private void OnConfirmButtonClicked()
         {
             if (!_isSelectorActive)
@@ -345,6 +393,12 @@ namespace Runtime.Game.UI.GamePlay
                     new BoardTileSelection(
                         _selectedTrackPlayerId,
                         _currentTargetIndex));
+                return;
+            }
+
+            if (_selectionMode == SelectionMode.Number)
+            {
+                _selectionTcs?.TrySetResult(_minimumNumber + _currentTargetIndex);
                 return;
             }
 

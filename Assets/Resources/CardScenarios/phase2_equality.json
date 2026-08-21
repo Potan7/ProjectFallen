@@ -1,0 +1,28 @@
+{
+  "name": "2단계 - 평등 동일 수량 카드 버리기",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 0,
+      "hand": ["core:equality", "core:dead_cat", "core:draw_card"]
+    },
+    {
+      "playerId": 1,
+      "position": 0,
+      "hand": ["core:draw_card", "core:move_card"]
+    }
+  ],
+  "actions": [
+    { "type": "useCard", "playerId": 0, "card": "core:equality" },
+    { "type": "useCard", "playerId": 0, "card": "core:dead_cat" }
+  ],
+  "expect": {
+    "turnPlayerId": 0,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 0 },
+      { "playerId": 1, "position": 0, "handCount": 1 }
+    ]
+  }
+}

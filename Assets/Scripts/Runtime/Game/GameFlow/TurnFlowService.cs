@@ -1,11 +1,13 @@
 ﻿using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
+using Runtime.Game.Network;
 
 namespace Runtime.Game.GameFlow
 {
     public class TurnFlowService
     {
+        private const int MaxConsecutiveSkippedTurns = 32;
         private readonly IGameFlowService _gameFlowService;
         private readonly TurnStartService _turnStartService;
         private readonly CardFlowService _cardFlowService;
@@ -25,17 +27,35 @@ namespace Runtime.Game.GameFlow
             _gameFlowService.StartGame(playerIds);
             _cardFlowService.ServerResetActionCardLimit();
 
-            int firstPlayerId = _gameFlowService.CurrentTurnPlayerId.CurrentValue;
-            await _turnStartService.HandleTurnStartedAsync(firstPlayerId);
+            await StartNextAvailableTurnAsync();
         }
 
-        public async UniTask AdvanceToNextTurnAsync()
+        public async UniTask AdvanceToNextTurnAsync(
+            INetworkGameStateBroadcaster gameBroadcaster,
+            INetworkMovementBroadcaster movementBroadcaster)
         {
             _gameFlowService.MoveToNextTurn();
             _cardFlowService.ServerResetActionCardLimit();
 
-            int nextPlayerId = _gameFlowService.CurrentTurnPlayerId.CurrentValue;
-            await _turnStartService.HandleTurnStartedAsync(nextPlayerId);
+            await StartNextAvailableTurnAsync(gameBroadcaster, movementBroadcaster);
+        }
+
+        private async UniTask StartNextAvailableTurnAsync(
+            INetworkGameStateBroadcaster gameBroadcaster = null,
+            INetworkMovementBroadcaster movementBroadcaster = null)
+        {
+            for (int i = 0; i < MaxConsecutiveSkippedTurns; i++)
+            {
+                int playerId = _gameFlowService.CurrentTurnPlayerId.CurrentValue;
+                if (!await _turnStartService.HandleTurnStartedAsync(
+                        playerId,
+                        gameBroadcaster,
+                        movementBroadcaster))
+                    return;
+
+                _gameFlowService.MoveToNextTurn();
+                _cardFlowService.ServerResetActionCardLimit();
+            }
         }
     }
 }

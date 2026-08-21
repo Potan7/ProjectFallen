@@ -1,0 +1,36 @@
+{
+  "name": "2단계 - 수난이대 함정 유지와 복사",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 5,
+      "hand": ["core:two_times_tribulation", "core:classic_trap", "core:draw_card"]
+    },
+    {
+      "playerId": 1,
+      "position": 0,
+      "hand": ["core:draw_card", "core:move_card"]
+    }
+  ],
+  "actions": [
+    { "type": "useCard", "playerId": 0, "card": "core:two_times_tribulation" },
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:classic_trap",
+      "selection": { "playerId": 0, "tileIndex": 6 }
+    },
+    { "type": "roll", "playerId": 0, "dice": 1 },
+    { "type": "nextTurn" },
+    { "type": "roll", "playerId": 1, "dice": 1 }
+  ],
+  "expect": {
+    "turnPlayerId": 1,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 6, "handCount": 0 },
+      { "playerId": 1, "position": 1, "handCount": 1 }
+    ]
+  }
+}

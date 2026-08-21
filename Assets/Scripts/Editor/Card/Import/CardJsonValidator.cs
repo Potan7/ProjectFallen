@@ -19,7 +19,7 @@ namespace ProjectFallen.Editor.Card.Import
         private static readonly HashSet<string> TargetKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                "self", "selectedPlayer", "selectedBoardTile",
+                "self", "selectedPlayer", "selectedBoardTile", "dicePrediction",
             };
         private static readonly HashSet<string> EffectKinds =
             new(StringComparer.OrdinalIgnoreCase)
@@ -27,6 +27,8 @@ namespace ProjectFallen.Editor.Card.Import
                 "move", "drawCard", "armTrap", "overrideDiceResult",
                 "teleportToCaster", "discardRandomCard",
                 "reverseNextDiceMovement", "enableAutoDraftPick",
+                "armCantGo", "armGamble", "reactivateLastNeutralizedTrap",
+                "preserveAndDuplicateLandedTrap", "discardMatchingAllOthers",
             };
         private static readonly HashSet<string> ResponseConditionKinds =
             new(StringComparer.OrdinalIgnoreCase)
@@ -44,6 +46,7 @@ namespace ProjectFallen.Editor.Card.Import
             new(StringComparer.OrdinalIgnoreCase)
             {
                 "playerLandedOnBoundTile", "diceRollRange",
+                "playerLandedOnArmedTileTrap", "cardDiscarded",
             };
 
         public static void Validate(

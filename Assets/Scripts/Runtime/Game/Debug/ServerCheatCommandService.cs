@@ -31,6 +31,8 @@ namespace Runtime.Game.Debugging
         private readonly IPlayerMovementService _playerMovementService;
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly VictoryService _victoryService;
+        private readonly Phase2CardStateService _phase2State;
+        private readonly TurnStartService _turnStartService;
 
         public ServerCheatCommandService(
             IGameFlowService gameFlowService,
@@ -44,7 +46,9 @@ namespace Runtime.Game.Debugging
             IBoardService boardService,
             IPlayerMovementService playerMovementService,
             IMovementPresentationDispatcher movementDispatcher,
-            VictoryService victoryService)
+            VictoryService victoryService,
+            Phase2CardStateService phase2State,
+            TurnStartService turnStartService)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
@@ -58,6 +62,8 @@ namespace Runtime.Game.Debugging
             _playerMovementService = playerMovementService;
             _movementDispatcher = movementDispatcher;
             _victoryService = victoryService;
+            _phase2State = phase2State;
+            _turnStartService = turnStartService;
         }
 
         public async UniTask<CardScenarioRunResult> HandleRunCardScenarioAsync(
@@ -160,6 +166,7 @@ namespace Runtime.Game.Debugging
 
             _draftService.ServerDebugCancelAll();
             _trapRegistry.Clear();
+            _phase2State.Clear();
             _cardFlowService.ServerResetActionCardLimit();
             gameStateBroadcaster.BroadcastActionCardLimitReached(false);
             if (gameStateBroadcaster is NetworkGameManager networkGameManager)
@@ -228,15 +235,24 @@ namespace Runtime.Game.Debugging
                 {
                     succeeded = await ExecuteDraftAsync(action, i, executionLog);
                 }
-                else
+                else if (string.Equals(
+                             action.type,
+                             "recordNeutralizedTrap",
+                             StringComparison.Ordinal))
                 {
-                    _gameFlowService.MoveToNextTurn();
-                    _cardFlowService.ServerResetActionCardLimit();
-                    executionLog.Add(
-                        $"액션 {i + 1}: 다음 턴 -> " +
-                        $"P{_gameFlowService.CurrentTurnPlayerId.CurrentValue}");
-                    succeeded = true;
+                    succeeded = ExecuteRecordNeutralizedTrap(action, i, executionLog);
                 }
+                else if (string.Equals(action.type, "nextTurn", StringComparison.Ordinal))
+                {
+                    succeeded = await ExecuteNextTurnAsync(
+                        action,
+                        i,
+                        executionLog,
+                        gameStateBroadcaster,
+                        movementBroadcaster);
+                }
+                else
+                    succeeded = false;
 
                 if (!succeeded)
                 {
@@ -364,7 +380,7 @@ namespace Runtime.Game.Debugging
 
             executionLog.Add(
                 $"액션 {actionIndex + 1}: P{action.playerId}가 " +
-                $"{action.card} 사용 -> {FormatSelection(selection)}");
+                    $"{action.card} 사용 -> {FormatSelection(selection, card)}");
 
             UniTask<bool> useTask = _cardFlowService.ServerTryUseCardAsync(
                 player,
@@ -412,7 +428,7 @@ namespace Runtime.Game.Debugging
 
                 executionLog.Add(
                     $"액션 {actionIndex + 1}.{i + 1}: P{counter.playerId}가 " +
-                    $"{counter.card}로 대응 -> {FormatSelection(counterSelection)}");
+                    $"{counter.card}로 대응 -> {FormatSelection(counterSelection, counterCard)}");
                 await UniTask.Delay(ScenarioCardStepDelay, ignoreTimeScale: true);
             }
 
@@ -480,6 +496,63 @@ namespace Runtime.Game.Debugging
             executionLog.Add(
                 $"액션 {actionIndex + 1}: P{action.playerId} 자동 드래프트 완료 " +
                 $"(손패 {player.HandCount.Value}장)");
+            return true;
+        }
+
+        private async UniTask<bool> ExecuteNextTurnAsync(
+            CardScenarioAction action,
+            int actionIndex,
+            List<string> executionLog,
+            INetworkGameStateBroadcaster gameStateBroadcaster,
+            INetworkMovementBroadcaster movementBroadcaster)
+        {
+            _gameFlowService.MoveToNextTurn();
+            _cardFlowService.ServerResetActionCardLimit();
+
+            for (int i = 0; i < 32; i++)
+            {
+                int playerId = _gameFlowService.CurrentTurnPlayerId.CurrentValue;
+                bool skipped = await _turnStartService.HandleScenarioTurnStartedAsync(
+                    playerId,
+                    action.dice > 0 ? action.dice : null,
+                    gameStateBroadcaster,
+                    movementBroadcaster);
+                if (!skipped)
+                {
+                    executionLog.Add(
+                        $"액션 {actionIndex + 1}: 다음 턴 -> P{playerId}");
+                    return true;
+                }
+
+                executionLog.Add(
+                    $"액션 {actionIndex + 1}: P{playerId} 턴 스킵");
+                _gameFlowService.MoveToNextTurn();
+                _cardFlowService.ServerResetActionCardLimit();
+            }
+
+            return false;
+        }
+
+        private bool ExecuteRecordNeutralizedTrap(
+            CardScenarioAction action,
+            int actionIndex,
+            List<string> executionLog)
+        {
+            int neutralizerPlayerId = action.selection?.playerId ?? -1;
+            if (neutralizerPlayerId < 0 ||
+                !_cardDatabase.TryGetCardData(action.card, out CardData card) ||
+                card.cardType != CardType.Trap)
+            {
+                return false;
+            }
+
+            _trapRegistry.RecordNeutralized(
+                action.playerId,
+                card,
+                neutralizerPlayerId);
+            executionLog.Add(
+                $"액션 {actionIndex + 1}: P{action.playerId}의 {action.card}이(가) " +
+                $"P{neutralizerPlayerId}에게 무효화된 이력 설정");
             return true;
         }
 
@@ -571,6 +644,7 @@ namespace Runtime.Game.Debugging
                     string.Equals(action.type, "useCard", StringComparison.Ordinal) ||
                     string.Equals(action.type, "roll", StringComparison.Ordinal) ||
                     string.Equals(action.type, "draft", StringComparison.Ordinal) ||
+                    string.Equals(action.type, "recordNeutralizedTrap", StringComparison.Ordinal) ||
                     string.Equals(action.type, "nextTurn", StringComparison.Ordinal);
                 if (!knownType)
                 {
@@ -697,8 +771,16 @@ namespace Runtime.Game.Debugging
             return string.Join("\n", lines);
         }
 
-        private static string FormatSelection(in CardUseSelection selection)
+        private static string FormatSelection(
+            in CardUseSelection selection,
+            CardData card)
         {
+            if (card?.targetSelector?.SelectionMode ==
+                CardTargetSelector.CardTargetSelectionMode.SelectNumber)
+            {
+                return $"예측 {selection.TileIndex}";
+            }
+
             return selection.TileIndex >= 0
                 ? $"P{selection.PlayerId} 타일 {selection.TileIndex}"
                 : $"P{selection.PlayerId}";
@@ -739,6 +821,13 @@ namespace Runtime.Game.Debugging
             {
                 selection = new CardUseSelection(ownerPlayerId);
                 return true;
+            }
+
+            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectNumber)
+            {
+                int number = configured?.number ?? 0;
+                selection = new CardUseSelection(ownerPlayerId, number);
+                return number is >= 1 and <= 6;
             }
 
             if (configured == null || configured.playerId < 0)
@@ -859,6 +948,7 @@ namespace Runtime.Game.Debugging
     {
         public int playerId;
         public int tileIndex;
+        public int number;
     }
 
     [Serializable]

@@ -43,6 +43,7 @@ namespace Runtime.Game.Card
             Self,
             SelectPlayer,
             SelectBoardTile,
+            SelectNumber,
         }
         
         public abstract CardTargetSelectionMode SelectionMode { get; }
@@ -95,6 +96,7 @@ namespace Runtime.Game.Card
             if (context.Services.Players.TryGet(targetPlayerId, out Network.NetworkPlayer player))
             {
                 int discardedCount = player.ServerDiscardRandomCards(count);
+                context.Output.AddDiscardEvent(targetPlayerId, discardedCount);
                 context.Output.AddGameLog(discardedCount > 0
                     ? $"[카드 버림] P{targetPlayerId + 1}이(가) 카드 {discardedCount}장을 버렸습니다."
                     : $"[카드 버림] P{targetPlayerId + 1}에게 버릴 카드가 없었습니다.");

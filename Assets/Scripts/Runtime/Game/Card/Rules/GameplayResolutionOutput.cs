@@ -9,11 +9,13 @@ namespace Runtime.Game.Card
         private readonly List<ArmedTrapInstance> _armedTraps = new();
         private readonly List<ArmedTrapInstance> _consumedTraps = new();
         private readonly List<string> _gameLogs = new();
+        private readonly List<CardDiscardedTriggerPayload> _discardEvents = new();
 
         public IReadOnlyList<PlayerMovementData> Movements => _movements;
         public IReadOnlyList<ArmedTrapInstance> ArmedTraps => _armedTraps;
         public IReadOnlyList<ArmedTrapInstance> ConsumedTraps => _consumedTraps;
         public IReadOnlyList<string> GameLogs => _gameLogs;
+        public IReadOnlyList<CardDiscardedTriggerPayload> DiscardEvents => _discardEvents;
 
         public void AddMovement(in PlayerMovementData movement)
         {
@@ -36,6 +38,12 @@ namespace Runtime.Game.Card
         {
             if (!string.IsNullOrWhiteSpace(message))
                 _gameLogs.Add(message);
+        }
+
+        public void AddDiscardEvent(int playerId, int count)
+        {
+            if (count > 0)
+                _discardEvents.Add(new CardDiscardedTriggerPayload(playerId, count));
         }
     }
 }

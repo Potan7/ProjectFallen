@@ -1,6 +1,9 @@
 ﻿using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 using Runtime.Game.Network;
+using Runtime.Game.Board;
+using Runtime.Game.Presentation;
+using Runtime.Game.Serialization;
 
 namespace Runtime.Game.GameFlow
 {
@@ -10,19 +13,52 @@ namespace Runtime.Game.GameFlow
 
         private readonly DraftService _draftService;
         private readonly NetworkPlayerRegistry _players;
-
+        private readonly Phase2CardStateService _phase2State;
+        private readonly IDiceService _diceService;
+        private readonly IPlayerMovementService _movement;
+        private readonly TrapTriggerResolver _trapResolver;
+        private readonly CardFlowService _cardFlow;
+        private readonly IMovementPresentationDispatcher _movementDispatcher;
+        private readonly BoardSlotResolver _boardSlotResolver;
+        private readonly VictoryService _victory;
         public TurnStartService(
             DraftService draftService,
-            NetworkPlayerRegistry players)
+            NetworkPlayerRegistry players,
+            Phase2CardStateService phase2State,
+            IDiceService diceService,
+            IPlayerMovementService movement,
+            TrapTriggerResolver trapResolver,
+            CardFlowService cardFlow,
+            IMovementPresentationDispatcher movementDispatcher,
+            BoardSlotResolver boardSlotResolver,
+            VictoryService victory)
         {
             _draftService = draftService;
             _players = players;
+            _phase2State = phase2State;
+            _diceService = diceService;
+            _movement = movement;
+            _trapResolver = trapResolver;
+            _cardFlow = cardFlow;
+            _movementDispatcher = movementDispatcher;
+            _boardSlotResolver = boardSlotResolver;
+            _victory = victory;
         }
 
-        public async UniTask HandleTurnStartedAsync(int playerId)
+        public async UniTask<bool> HandleTurnStartedAsync(
+            int playerId,
+            INetworkGameStateBroadcaster gameBroadcaster = null,
+            INetworkMovementBroadcaster movementBroadcaster = null)
         {
             if (!_players.TryGet(playerId, out NetworkPlayer player))
-                return;
+                return false;
+
+            if (await ResolveCantGoAsync(
+                    playerId,
+                    null,
+                    gameBroadcaster,
+                    movementBroadcaster))
+                return true;
 
             string namespaceId = await _draftService.SelectCardAsync(
                 playerId,
@@ -30,6 +66,97 @@ namespace Runtime.Game.GameFlow
                 TurnDraftCandidateCount);
             if (!string.IsNullOrWhiteSpace(namespaceId))
                 player.ServerAddCard(namespaceId);
+            return false;
+        }
+
+        public UniTask<bool> HandleScenarioTurnStartedAsync(
+            int playerId,
+            int? forcedDiceSum,
+            INetworkGameStateBroadcaster gameBroadcaster,
+            INetworkMovementBroadcaster movementBroadcaster)
+        {
+            return ResolveCantGoAsync(
+                playerId,
+                forcedDiceSum,
+                gameBroadcaster,
+                movementBroadcaster);
+        }
+
+        private async UniTask<bool> ResolveCantGoAsync(
+            int playerId,
+            int? forcedDiceSum,
+            INetworkGameStateBroadcaster gameBroadcaster,
+            INetworkMovementBroadcaster movementBroadcaster)
+        {
+            CantGoTurnResult result = _phase2State.ProcessTurnStart(
+                playerId,
+                out int targetPlayerId);
+            if (result == CantGoTurnResult.None)
+                return false;
+
+            if (result == CantGoTurnResult.Skip)
+            {
+                gameBroadcaster?.BroadcastGameLog(
+                    $"[히히 못가] P{playerId + 1}의 턴이 건너뛰어졌습니다.");
+                return true;
+            }
+
+            int diceSum = forcedDiceSum ??
+                          (_diceService.RollDice() +
+                           _diceService.RollDice() +
+                           _diceService.RollDice());
+            var output = new GameplayResolutionOutput();
+            if (_movement.TryMoveBy(
+                    targetPlayerId,
+                    -diceSum,
+                    MovementType.WalkAndJump,
+                    out PlayerMovementData movement))
+            {
+                movement.TriggerBoardSlot = false;
+                output.AddMovement(movement);
+            }
+
+            output.AddGameLog(
+                $"[히히 못가] 주사위 3개 합 {diceSum}, " +
+                $"P{targetPlayerId + 1}이(가) {diceSum}칸 후퇴합니다.");
+            int requiredClientCount = _players.Count;
+            await _trapResolver.ResolveMovementCheckpointsAsync(
+                output,
+                gameBroadcaster == null
+                    ? null
+                    : (trap, subjectPlayerId) => _cardFlow.ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameBroadcaster),
+                movementBroadcaster == null
+                    ? null
+                    : value => _movementDispatcher.DispatchAsync(
+                        value,
+                        requiredClientCount,
+                        movementBroadcaster),
+                value => _boardSlotResolver.Resolve(value, output));
+            await _trapResolver.ResolveDiscardCheckpointsAsync(
+                output,
+                gameBroadcaster == null
+                    ? null
+                    : (trap, subjectPlayerId) => _cardFlow.ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameBroadcaster));
+
+            bool gameEnded = _victory.TryResolve(output, out int winnerPlayerId);
+            for (int i = 0; i < output.ArmedTraps.Count; i++)
+                gameBroadcaster?.BroadcastTrapPlacement(output.ArmedTraps[i]);
+            for (int i = 0; i < output.ConsumedTraps.Count; i++)
+                gameBroadcaster?.BroadcastTrapRemoval(output.ConsumedTraps[i]);
+            for (int i = 0; i < output.GameLogs.Count; i++)
+                gameBroadcaster?.BroadcastGameLog(output.GameLogs[i]);
+            if (gameEnded)
+                gameBroadcaster?.BroadcastVictory(winnerPlayerId);
+
+            return false;
         }
     }
 }

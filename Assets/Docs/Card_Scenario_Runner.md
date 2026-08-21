@@ -7,6 +7,7 @@ scenario move_card_basic
 scenario target_move_cancelled
 scenario backward_trap_trigger
 scenario phase1_all
+scenario phase2_all
 ```
 
 시나리오는 `Assets/Resources/CardScenarios/<name>.json`에 둔다. 실행 시 서버가 진행 중인 드래프트를 닫고, 모든 손패와 함정을 초기화한 뒤 JSON 상태를 적용한다. 실제 `CardFlowService`와 네트워크 브로드캐스트를 사용하므로 카드 소비, 카운터, 이동 연출, 함정과 승리 판정까지 기존 게임 경로를 통과한다.
@@ -14,6 +15,8 @@ scenario phase1_all
 완료 후 치트 콘솔에는 상태 초기화, 플레이어별 초기값, 카드와 카운터 사용, 주사위 결과, 최종 위치·손패 검증 과정이 순서대로 출력된다. 카드와 카운터 사이에는 연출 확인을 위한 0.6초 대기가 적용되며 일반 게임 속도에는 영향을 주지 않는다.
 
 `phase1_all`은 1단계 카드 5종의 독립 시나리오를 차례로 초기화·실행하고 마지막에 전체 PASS/FAIL을 출력한다. 개별 확인은 `phase1_kidnap`, `phase1_classic_trap`, `phase1_reverse_direction`, `phase1_no_choice`, `phase1_dead_cat`을 실행한다.
+
+`phase2_all`은 2단계 카드 5종의 독립 시나리오 6개(도박 적중/실패 분리)를 실행한다. 히히 못가의 `nextTurn.dice`는 3개 주사위 합을 고정하고, 도박의 `selection.number`는 예측값을 지정한다.
 
 ## 형식
 

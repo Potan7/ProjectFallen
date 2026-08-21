@@ -8,6 +8,7 @@ namespace Runtime.Game.Card
         private readonly Dictionary<TileKey, List<ArmedTrapInstance>> _trapsByTile = new();
         private readonly Dictionary<int, List<ArmedTrapInstance>> _trapsByPlayer = new();
         private readonly List<ArmedTrapInstance> _globalTraps = new();
+        private readonly Dictionary<int, TrapNeutralizationRecord> _lastNeutralizedByOwner = new();
 
         private int _nextInstanceId = 1;
         private long _nextArmedOrder = 1;
@@ -73,11 +74,36 @@ namespace Runtime.Game.Card
                 RemoveBucket(trap.Binding);
         }
 
+        public void PreserveNextActivation(ArmedTrapInstance trap)
+        {
+            trap?.PreserveNextActivation();
+        }
+
+        public void RecordNeutralized(
+            int ownerPlayerId,
+            CardData trapCard,
+            int neutralizedByPlayerId)
+        {
+            if (trapCard != null && neutralizedByPlayerId >= 0)
+            {
+                _lastNeutralizedByOwner[ownerPlayerId] =
+                    new TrapNeutralizationRecord(trapCard, neutralizedByPlayerId);
+            }
+        }
+
+        public bool TryGetLastNeutralized(
+            int ownerPlayerId,
+            out TrapNeutralizationRecord record)
+        {
+            return _lastNeutralizedByOwner.TryGetValue(ownerPlayerId, out record);
+        }
+
         public void Clear()
         {
             _trapsByTile.Clear();
             _trapsByPlayer.Clear();
             _globalTraps.Clear();
+            _lastNeutralizedByOwner.Clear();
             _nextInstanceId = 1;
             _nextArmedOrder = 1;
         }

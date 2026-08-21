@@ -9,6 +9,7 @@ namespace Runtime.Game.Card
         public CardData SourceCard { get; }
         public TrapBinding Binding { get; }
         public int RemainingActivations { get; private set; }
+        private bool _preserveNextActivation;
 
         public TrapDefinition Definition => SourceCard.trapDefinition;
 
@@ -31,11 +32,22 @@ namespace Runtime.Game.Card
 
         public bool ConsumeActivation()
         {
+            if (_preserveNextActivation)
+            {
+                _preserveNextActivation = false;
+                return false;
+            }
+
             if (Definition.consumePolicy == TrapConsumePolicy.Never)
                 return false;
 
             RemainingActivations--;
             return RemainingActivations <= 0;
+        }
+
+        public void PreserveNextActivation()
+        {
+            _preserveNextActivation = true;
         }
     }
 }

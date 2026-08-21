@@ -24,6 +24,7 @@ namespace ProjectFallen.Editor.Card.Import
                 "self" => new SelfTargetSelector(),
                 "selectedplayer" => new SelectedPlayerTargetSelector(),
                 "selectedboardtile" => new SelectedBoardTileTargetSelector(),
+                "diceprediction" => new DicePredictionTargetSelector(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -40,6 +41,11 @@ namespace ProjectFallen.Editor.Card.Import
                 "discardrandomcard" => new DiscardRandomCardEffect(),
                 "reversenextdicemovement" => new ReverseNextDiceMovementEffect(),
                 "enableautodraftpick" => new EnableAutoDraftPickEffect(),
+                "armcantgo" => new ArmCantGoEffect(),
+                "armgamble" => new ArmGambleEffect(),
+                "reactivatelastneutralizedtrap" => new ReactivateLastNeutralizedTrapEffect(),
+                "preserveandduplicatelandedtrap" => new PreserveAndDuplicateLandedTrapEffect(),
+                "discardmatchingallothers" => new DiscardMatchingAllOthersEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -82,6 +88,8 @@ namespace ProjectFallen.Editor.Card.Import
             {
                 "playerlandedonboundtile" => new PlayerLandedOnBoundTileCondition(),
                 "dicerollrange" => new DiceRollRangeCondition(),
+                "playerlandedonarmedtiletrap" => new PlayerLandedOnArmedTileTrapCondition(),
+                "carddiscarded" => new CardDiscardedCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }

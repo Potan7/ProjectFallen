@@ -13,11 +13,23 @@ namespace Runtime.Game.Card
     public sealed class PlayerLandedTriggerPayload : TrapTriggerPayload
     {
         public int TileIndex { get; }
+        public ArmedTrapInstance LandedTileTrap { get; internal set; }
 
         public PlayerLandedTriggerPayload(int playerId, int tileIndex)
             : base(playerId)
         {
             TileIndex = tileIndex;
+        }
+    }
+
+    public sealed class CardDiscardedTriggerPayload : TrapTriggerPayload
+    {
+        public int DiscardCount { get; }
+
+        public CardDiscardedTriggerPayload(int playerId, int discardCount)
+            : base(playerId)
+        {
+            DiscardCount = discardCount;
         }
     }
 

@@ -131,5 +131,52 @@
     "effects": [
       { "kind": "discardRandomCard", "count": 1 }
     ]
+  },
+  {
+    "id": "cant_go_lol",
+    "name": "히히 못가",
+    "description": "대상을 지정하고 두 턴 뒤 주사위 3개의 합만큼 후퇴시킵니다.",
+    "detailedDescription": "이 카드를 사용한 뒤 내 턴을 2번 건너뜁니다. 3번째 턴 시작에 주사위 3개를 굴려 지정한 대상을 합계만큼 뒤로 보냅니다.",
+    "logDescription": "대상을 지정하고 두 턴을 쉽니다. 3번째 턴 시작에 주사위 3개의 합만큼 대상을 후퇴시킵니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [
+      { "kind": "selectedPlayerIsOther" }
+    ],
+    "target": { "kind": "selectedPlayer" },
+    "effects": [
+      { "kind": "armCantGo" }
+    ]
+  },
+  {
+    "id": "come_out_screaming",
+    "name": "으아악 나오라고",
+    "description": "최근 무효화된 내 함정을 무효화한 플레이어에게 다시 발동합니다.",
+    "detailedDescription": "이번 게임에서 가장 최근에 무효화된 내 함정의 효과를 무효화한 플레이어에게 즉시 적용합니다. 이력이 없으면 불발합니다.",
+    "logDescription": "가장 최근에 무효화된 내 함정을 무효화한 플레이어에게 즉시 다시 발동합니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "self" },
+    "effects": [
+      { "kind": "reactivateLastNeutralizedTrap" }
+    ]
+  },
+  {
+    "id": "gamble_of_lifetime",
+    "name": "일생일대의 도박",
+    "description": "다음 플레이어의 주사위 눈을 예측합니다.",
+    "detailedDescription": "1~6을 예측합니다. 적중하면 나는 5칸 전진하고 나머지는 5칸 후퇴합니다. 실패하면 내 카드 3장을 버립니다.",
+    "logDescription": "다음 플레이어의 주사위 눈을 예측합니다. 적중 시 본인 +5칸, 나머지 -5칸. 실패 시 카드 3장을 버립니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "dicePrediction" },
+    "effects": [
+      { "kind": "armGamble" }
+    ]
   }
 ]

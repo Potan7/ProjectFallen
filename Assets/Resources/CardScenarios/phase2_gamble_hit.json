@@ -1,0 +1,26 @@
+{
+  "name": "2단계 - 일생일대의 도박 예측 적중",
+  "turnPlayerId": 0,
+  "players": [
+    { "playerId": 0, "position": 10, "hand": ["core:gamble_of_lifetime"] },
+    { "playerId": 1, "position": 10, "hand": [] }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:gamble_of_lifetime",
+      "selection": { "number": 4 }
+    },
+    { "type": "nextTurn" },
+    { "type": "roll", "playerId": 1, "dice": 4 }
+  ],
+  "expect": {
+    "turnPlayerId": 1,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 15, "handCount": 0 },
+      { "playerId": 1, "position": 9, "handCount": 0 }
+    ]
+  }
+}

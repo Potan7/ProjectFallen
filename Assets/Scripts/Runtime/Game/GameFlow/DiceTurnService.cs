@@ -20,6 +20,7 @@ namespace Runtime.Game.GameFlow
         private readonly CardFlowService _cardFlowService;
         private readonly VictoryService _victoryService;
         private readonly BoardSlotResolver _boardSlotResolver;
+        private readonly Phase2CardStateService _phase2State;
         private bool _isResolvingRoll;
 
         public DiceTurnService(
@@ -32,7 +33,8 @@ namespace Runtime.Game.GameFlow
             TrapTriggerResolver trapTriggerResolver,
             CardFlowService cardFlowService,
             VictoryService victoryService,
-            BoardSlotResolver boardSlotResolver)
+            BoardSlotResolver boardSlotResolver,
+            Phase2CardStateService phase2State)
         {
             _diceService = diceService;
             _gameFlowService = gameFlowService;
@@ -44,6 +46,7 @@ namespace Runtime.Game.GameFlow
             _cardFlowService = cardFlowService;
             _victoryService = victoryService;
             _boardSlotResolver = boardSlotResolver;
+            _phase2State = phase2State;
         }
 
         public async UniTask HandleRollDiceAsync(
@@ -102,6 +105,45 @@ namespace Runtime.Game.GameFlow
                     rawDiceResult,
                     diceResult);
 
+                var gambles = new System.Collections.Generic.List<GambleState>();
+                _phase2State.CollectGamblesForRoll(playerId, gambles);
+                for (int gambleIndex = 0; gambleIndex < gambles.Count; gambleIndex++)
+                {
+                    GambleState gamble = gambles[gambleIndex];
+                    if (gamble.Prediction == diceResult)
+                    {
+                        System.Collections.Generic.List<int> playerIds =
+                            _playerRegistry.GetSortedPlayerIds();
+                        for (int i = 0; i < playerIds.Count; i++)
+                        {
+                            int affectedPlayerId = playerIds[i];
+                            int amount = affectedPlayerId == gamble.OwnerPlayerId ? 5 : -5;
+                            if (_movementService.TryMoveBy(
+                                    affectedPlayerId,
+                                    amount,
+                                    MovementType.WalkAndJump,
+                                    out PlayerMovementData gambleMovement))
+                            {
+                                gambleMovement.TriggerBoardSlot = false;
+                                output.AddMovement(gambleMovement);
+                            }
+                        }
+
+                        output.AddGameLog(
+                            $"[일생일대의 도박] P{gamble.OwnerPlayerId + 1} 예측 적중 ({diceResult})");
+                    }
+                    else if (_playerRegistry.TryGet(
+                                 gamble.OwnerPlayerId,
+                                 out NetworkPlayer gambleOwner))
+                    {
+                        int discarded = gambleOwner.ServerDiscardRandomCards(3);
+                        output.AddDiscardEvent(gamble.OwnerPlayerId, discarded);
+                        output.AddGameLog(
+                            $"[일생일대의 도박] P{gamble.OwnerPlayerId + 1} 예측 실패 " +
+                            $"({gamble.Prediction} ≠ {diceResult}), 카드 {discarded}장 버림");
+                    }
+                }
+
                 if (_movementService.TryMoveBy(
                         playerId,
                         movementAmount,
@@ -129,6 +171,14 @@ namespace Runtime.Game.GameFlow
                         movementBroadcaster),
                     movement => _boardSlotResolver.Resolve(movement, output));
 
+                await _trapTriggerResolver.ResolveDiscardCheckpointsAsync(
+                    output,
+                    (trap, subjectPlayerId) => _cardFlowService.ServerConfirmTrapActivationAsync(
+                        trap,
+                        subjectPlayerId,
+                        requiredClientCount,
+                        gameStateBroadcaster));
+
                 // 서버 승리 상태는 연출 전에 잠가 추가 명령을 차단합니다.
                 bool gameEnded = _victoryService.TryResolve(
                     output,
@@ -141,6 +191,9 @@ namespace Runtime.Game.GameFlow
                 for (int i = 0; i < output.ConsumedTraps.Count; i++)
                     gameStateBroadcaster.BroadcastTrapRemoval(output.ConsumedTraps[i]);
 
+                for (int i = 0; i < output.GameLogs.Count; i++)
+                    gameStateBroadcaster.BroadcastGameLog(output.GameLogs[i]);
+
                 if (gameEnded)
                 {
                     gameStateBroadcaster.BroadcastVictory(winnerPlayerId);
@@ -148,7 +201,11 @@ namespace Runtime.Game.GameFlow
                 }
 
                 if (advanceTurn)
-                    await _turnFlowService.AdvanceToNextTurnAsync();
+                {
+                    await _turnFlowService.AdvanceToNextTurnAsync(
+                        gameStateBroadcaster,
+                        movementBroadcaster);
+                }
             }
             finally
             {

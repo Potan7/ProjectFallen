@@ -1,0 +1,25 @@
+{
+  "name": "수난이대",
+  "description": "다음으로 밟는 함정을 유지하고 다른 레일에 2개 복사합니다.",
+  "detailedDescription": "내가 다음으로 밟는 설치 함정을 소멸시키지 않습니다. 무작위 타인 1명의 앞쪽 레일에 같은 함정을 최대 2개 복사합니다.",
+  "logDescription": "다음으로 밟는 설치 함정을 유지하고 무작위 타인의 앞쪽 레일에 같은 함정을 복사합니다.",
+  "type": "Trap",
+  "pools": ["turn_draft", "effect_draw"],
+  "imageAssetPath": "",
+  "conditions": [],
+  "target": { "kind": "self" },
+  "effects": [
+    { "kind": "armTrap" }
+  ],
+  "trap": {
+    "binding": { "kind": "selectedPlayer" },
+    "trigger": { "kind": "playerLandedOnArmedTileTrap" },
+    "activationEffects": [
+      { "kind": "preserveAndDuplicateLandedTrap" }
+    ],
+    "consumePolicy": "OnActivation",
+    "visibility": "OwnerOnly",
+    "activationCount": 1,
+    "priority": 100
+  }
+}

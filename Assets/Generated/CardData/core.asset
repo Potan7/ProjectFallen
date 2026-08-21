@@ -25,25 +25,26 @@ MonoBehaviour:
     cardDescription: "\uB300\uC0C1\uC744 \uBC1F\uC73C\uBA74 3\uCE78 \uB4A4\uB85C
       \uC774\uB3D9\uC2DC\uD0B5\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "대상을 밟으면 3칸 뒤로 이동시킵니다."
+    cardLogDescription: "\uB300\uC0C1\uC744 \uBC1F\uC73C\uBA74 3\uCE78 \uB4A4\uB85C
+      \uC774\uB3D9\uC2DC\uD0B5\uB2C8\uB2E4."
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265052
+      rid: 1758943064366776322
     useEffects:
-    - rid: 1758943018776265053
+    - rid: 1758943064366776323
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265054
+        rid: 1758943064366776324
       triggerCondition:
-        rid: 1758943018776265055
+        rid: 1758943064366776325
       activationEffects:
-      - rid: 1758943018776265056
+      - rid: 1758943064366776326
       consumePolicy: 1
       visibility: 0
       activationCount: 1
@@ -58,22 +59,23 @@ MonoBehaviour:
     cardDescription: "\uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uAC00 \uC0AC\uC6A9\uD55C
       \uCE74\uB4DC\uC758 \uD6A8\uACFC\uB97C \uCDE8\uC18C\uD569\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "다른 플레이어가 사용한 카드의 효과를 취소합니다."
+    cardLogDescription: "\uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uAC00 \uC0AC\uC6A9\uD55C
+      \uCE74\uB4DC\uC758 \uD6A8\uACFC\uB97C \uCDE8\uC18C\uD569\uB2C8\uB2E4."
     cardType: 2
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265057
+      rid: 1758943064366776327
     useEffects: []
     responseTarget: 0
     responseConditions:
-    - rid: 1758943018776265058
+    - rid: 1758943064366776328
     responseEffects:
-    - rid: 1758943018776265059
+    - rid: 1758943064366776329
     trapDefinition:
       binding:
-        rid: 1758943018776265060
+        rid: 1758943064366776330
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -91,22 +93,23 @@ MonoBehaviour:
     cardDescription: "\uB098\uB97C \uB300\uC0C1\uC73C\uB85C \uD55C \uD589\uB3D9 \uCE74\uB4DC\uC758
       \uD6A8\uACFC\uB97C \uCDE8\uC18C\uD569\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "나를 대상으로 한 행동 카드의 효과를 취소합니다."
+    cardLogDescription: "\uB098\uB97C \uB300\uC0C1\uC73C\uB85C \uD55C \uD589\uB3D9
+      \uCE74\uB4DC\uC758 \uD6A8\uACFC\uB97C \uCDE8\uC18C\uD569\uB2C8\uB2E4."
     cardType: 2
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265061
+      rid: 1758943064366776331
     useEffects: []
     responseTarget: 1
     responseConditions:
-    - rid: 1758943018776265062
+    - rid: 1758943064366776332
     responseEffects:
-    - rid: 1758943018776265063
+    - rid: 1758943064366776333
     trapDefinition:
       binding:
-        rid: 1758943018776265064
+        rid: 1758943064366776334
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -124,23 +127,62 @@ MonoBehaviour:
     cardDescription: "\uB098\uC5D0\uAC8C \uBC1C\uB3D9\uD55C \uD568\uC815 \uD6A8\uACFC\uB97C
       \uBB34\uD6A8\uD654\uD569\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "나에게 발동한 함정 효과를 무효화합니다."
+    cardLogDescription: "\uB098\uC5D0\uAC8C \uBC1C\uB3D9\uD55C \uD568\uC815 \uD6A8\uACFC\uB97C
+      \uBB34\uD6A8\uD654\uD569\uB2C8\uB2E4."
     cardType: 2
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265065
+      rid: 1758943064366776335
     useEffects: []
     responseTarget: 1
     responseConditions:
-    - rid: 1758943018776265066
-    - rid: 1758943018776265067
+    - rid: 1758943064366776336
+    - rid: 1758943064366776337
     responseEffects:
-    - rid: 1758943018776265068
+    - rid: 1758943064366776338
     trapDefinition:
       binding:
-        rid: 1758943018776265069
+        rid: 1758943064366776339
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      visibility: 0
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:cant_go_lol
+    category: normal
+    pools:
+    - turn_draft
+    - effect_draw
+    cardName: "\uD788\uD788 \uBABB\uAC00"
+    cardImage: {fileID: 0}
+    cardDescription: "\uB300\uC0C1\uC744 \uC9C0\uC815\uD558\uACE0 \uB450 \uD134 \uB4A4
+      \uC8FC\uC0AC\uC704 3\uAC1C\uC758 \uD569\uB9CC\uD07C \uD6C4\uD1F4\uC2DC\uD0B5\uB2C8\uB2E4."
+    cardDetailedDescription: "\uC774 \uCE74\uB4DC\uB97C \uC0AC\uC6A9\uD55C \uB4A4
+      \uB0B4 \uD134\uC744 2\uBC88 \uAC74\uB108\uB701\uB2C8\uB2E4. 3\uBC88\uC9F8 \uD134
+      \uC2DC\uC791\uC5D0 \uC8FC\uC0AC\uC704 3\uAC1C\uB97C \uAD74\uB824 \uC9C0\uC815\uD55C
+      \uB300\uC0C1\uC744 \uD569\uACC4\uB9CC\uD07C \uB4A4\uB85C \uBCF4\uB0C5\uB2C8\uB2E4."
+    cardLogDescription: "\uB300\uC0C1\uC744 \uC9C0\uC815\uD558\uACE0 \uB450 \uD134\uC744
+      \uC27D\uB2C8\uB2E4. 3\uBC88\uC9F8 \uD134 \uC2DC\uC791\uC5D0 \uC8FC\uC0AC\uC704
+      3\uAC1C\uC758 \uD569\uB9CC\uD07C \uB300\uC0C1\uC744 \uD6C4\uD1F4\uC2DC\uD0B5\uB2C8\uB2E4."
+    cardType: 0
+    actionCardLimitBehavior: 0
+    skipCounterResponse: 0
+    useConditions:
+    - rid: 1758943064366776340
+    targetSelector:
+      rid: 1758943064366776341
+    useEffects:
+    - rid: 1758943064366776342
+    responseTarget: 0
+    responseConditions: []
+    responseEffects: []
+    trapDefinition:
+      binding:
+        rid: 1758943064366776343
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -161,25 +203,66 @@ MonoBehaviour:
       \uD568\uC815\uC744 \uC124\uCE58\uD569\uB2C8\uB2E4. \uCC98\uC74C \uBC1F\uC740
       \uD50C\uB808\uC774\uC5B4\uB294 \uC190\uD328\uC5D0\uC11C \uCE74\uB4DC 1\uC7A5\uC744
       \uBB34\uC791\uC704\uB85C \uBC84\uB9BD\uB2C8\uB2E4."
-    cardLogDescription: "지정한 타일에 바나나 함정을 설치합니다. 처음 밟은 플레이어는 손패에서 카드 1장을 무작위로 버립니다."
+    cardLogDescription: "\uC9C0\uC815\uD55C \uD0C0\uC77C\uC5D0 \uBC14\uB098\uB098
+      \uD568\uC815\uC744 \uC124\uCE58\uD569\uB2C8\uB2E4. \uCC98\uC74C \uBC1F\uC740
+      \uD50C\uB808\uC774\uC5B4\uB294 \uC190\uD328\uC5D0\uC11C \uCE74\uB4DC 1\uC7A5\uC744
+      \uBB34\uC791\uC704\uB85C \uBC84\uB9BD\uB2C8\uB2E4."
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265070
+      rid: 1758943064366776344
     useEffects:
-    - rid: 1758943018776265071
+    - rid: 1758943064366776345
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265072
+        rid: 1758943064366776346
       triggerCondition:
-        rid: 1758943018776265073
+        rid: 1758943064366776347
       activationEffects:
-      - rid: 1758943018776265074
+      - rid: 1758943064366776348
+      consumePolicy: 1
+      visibility: 0
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:come_out_screaming
+    category: normal
+    pools:
+    - turn_draft
+    - effect_draw
+    cardName: "\uC73C\uC544\uC545 \uB098\uC624\uB77C\uACE0"
+    cardImage: {fileID: 0}
+    cardDescription: "\uCD5C\uADFC \uBB34\uD6A8\uD654\uB41C \uB0B4 \uD568\uC815\uC744
+      \uBB34\uD6A8\uD654\uD55C \uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C \uB2E4\uC2DC
+      \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: "\uC774\uBC88 \uAC8C\uC784\uC5D0\uC11C \uAC00\uC7A5
+      \uCD5C\uADFC\uC5D0 \uBB34\uD6A8\uD654\uB41C \uB0B4 \uD568\uC815\uC758 \uD6A8\uACFC\uB97C
+      \uBB34\uD6A8\uD654\uD55C \uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C \uC989\uC2DC
+      \uC801\uC6A9\uD569\uB2C8\uB2E4. \uC774\uB825\uC774 \uC5C6\uC73C\uBA74 \uBD88\uBC1C\uD569\uB2C8\uB2E4."
+    cardLogDescription: "\uAC00\uC7A5 \uCD5C\uADFC\uC5D0 \uBB34\uD6A8\uD654\uB41C
+      \uB0B4 \uD568\uC815\uC744 \uBB34\uD6A8\uD654\uD55C \uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C
+      \uC989\uC2DC \uB2E4\uC2DC \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
+    cardType: 0
+    actionCardLimitBehavior: 0
+    skipCounterResponse: 0
+    useConditions: []
+    targetSelector:
+      rid: 1758943064366776349
+    useEffects:
+    - rid: 1758943064366776350
+    responseTarget: 0
+    responseConditions: []
+    responseEffects: []
+    trapDefinition:
+      binding:
+        rid: 1758943064366776351
+      triggerCondition:
+        rid: -2
+      activationEffects: []
       consumePolicy: 1
       visibility: 0
       activationCount: 1
@@ -193,21 +276,25 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uCE74\uB4DC\uC758 \uD6A8\uACFC\uAC00 \uAD81\uAE08\uD558\uC2E0\uAC00\uC694?"
     cardDetailedDescription: "\uC0AC\uC6A9 \uD6C4 \uB85C\uADF8\uB97C \uC77D\uC5B4\uBCF4\uC138\uC694."
-    cardLogDescription: "이걸 읽었다면 이걸 다 못 읽었다거나 효과가 너무 궁금한 나머지 참을 수 없었겠지만 우리는 호기심이 고양이를 죽인다는 것을 알고 있지."
+    cardLogDescription: "\uC774\uAC78 \uC77D\uC5C8\uB2E4\uBA74 \uC774\uAC78 \uB2E4
+      \uBABB \uC77D\uC5C8\uB2E4\uAC70\uB098 \uD6A8\uACFC\uAC00 \uB108\uBB34 \uAD81\uAE08\uD55C
+      \uB098\uBA38\uC9C0 \uCC38\uC744 \uC218 \uC5C6\uC5C8\uACA0\uC9C0\uB9CC \uC6B0\uB9AC\uB294
+      \uD638\uAE30\uC2EC\uC774 \uACE0\uC591\uC774\uB97C \uC8FD\uC778\uB2E4\uB294
+      \uAC83\uC744 \uC54C\uACE0 \uC788\uC9C0."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265075
+      rid: 1758943064366776352
     useEffects:
-    - rid: 1758943018776265076
+    - rid: 1758943064366776353
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265077
+        rid: 1758943064366776354
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -225,25 +312,26 @@ MonoBehaviour:
     cardDescription: "\uB300\uC0C1\uC774 4~6\uC744 \uAD74\uB9AC\uBA74 \uACB0\uACFC\uB97C
       1\uB85C \uBC14\uAFC9\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "대상이 4~6을 굴리면 결과를 1로 바꿉니다."
+    cardLogDescription: "\uB300\uC0C1\uC774 4~6\uC744 \uAD74\uB9AC\uBA74 \uACB0\uACFC\uB97C
+      1\uB85C \uBC14\uAFC9\uB2C8\uB2E4."
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265078
+      rid: 1758943064366776355
     useEffects:
-    - rid: 1758943018776265079
+    - rid: 1758943064366776356
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265080
+        rid: 1758943064366776357
       triggerCondition:
-        rid: 1758943018776265081
+        rid: 1758943064366776358
       activationEffects:
-      - rid: 1758943018776265082
+      - rid: 1758943064366776359
       consumePolicy: 1
       visibility: 0
       activationCount: 1
@@ -257,21 +345,97 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uCE74\uB4DC\uB97C 3\uC7A5 \uC0C8\uB85C \uBF51\uC2B5\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "카드를 3장 새로 뽑습니다."
+    cardLogDescription: "\uCE74\uB4DC\uB97C 3\uC7A5 \uC0C8\uB85C \uBF51\uC2B5\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265083
+      rid: 1758943064366776360
     useEffects:
-    - rid: 1758943018776265084
+    - rid: 1758943064366776361
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265085
+        rid: 1758943064366776362
+      triggerCondition:
+        rid: -2
+      activationEffects: []
+      consumePolicy: 1
+      visibility: 0
+      activationCount: 1
+      priority: 0
+  - namespaceId: core:equality
+    category: trap
+    pools:
+    - turn_draft
+    - effect_draw
+    cardName: "\uD3C9\uB4F1"
+    cardImage: {fileID: 0}
+    cardDescription: "\uB0B4\uAC00 \uCE74\uB4DC\uB97C \uBC84\uB9B4 \uB54C \uBAA8\uB450\uAC00
+      \uAC19\uC740 \uC218\uB9CC\uD07C \uBC84\uB9BD\uB2C8\uB2E4."
+    cardDetailedDescription: "\uB0B4\uAC00 \uB2E4\uC74C\uC73C\uB85C \uCE74\uB4DC
+      K\uC7A5\uC744 \uBC84\uB9AC\uBA74 \uB2E4\uB978 \uBAA8\uB4E0 \uD50C\uB808\uC774\uC5B4\uB3C4
+      K\uC7A5\uC529 \uBB34\uC791\uC704\uB85C \uBC84\uB9BD\uB2C8\uB2E4. \uC190\uD328\uAC00
+      \uBD80\uC871\uD558\uBA74 \uC804\uBD80 \uBC84\uB9BD\uB2C8\uB2E4."
+    cardLogDescription: "\uB0B4\uAC00 \uCE74\uB4DC\uB97C \uBC84\uB9AC\uB294 \uC21C\uAC04
+      \uB2E4\uB978 \uBAA8\uB4E0 \uD50C\uB808\uC774\uC5B4\uB3C4 \uAC19\uC740 \uC218\uB9CC\uD07C
+      \uCE74\uB4DC\uB97C \uBC84\uB9BD\uB2C8\uB2E4."
+    cardType: 1
+    actionCardLimitBehavior: 0
+    skipCounterResponse: 0
+    useConditions: []
+    targetSelector:
+      rid: 1758943064366776363
+    useEffects:
+    - rid: 1758943064366776364
+    responseTarget: 0
+    responseConditions: []
+    responseEffects: []
+    trapDefinition:
+      binding:
+        rid: 1758943064366776365
+      triggerCondition:
+        rid: 1758943064366776366
+      activationEffects:
+      - rid: 1758943064366776367
+      consumePolicy: 1
+      visibility: 0
+      activationCount: 1
+      priority: 100
+  - namespaceId: core:gamble_of_lifetime
+    category: normal
+    pools:
+    - turn_draft
+    - effect_draw
+    cardName: "\uC77C\uC0DD\uC77C\uB300\uC758 \uB3C4\uBC15"
+    cardImage: {fileID: 0}
+    cardDescription: "\uB2E4\uC74C \uD50C\uB808\uC774\uC5B4\uC758 \uC8FC\uC0AC\uC704
+      \uB208\uC744 \uC608\uCE21\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: "1~6\uC744 \uC608\uCE21\uD569\uB2C8\uB2E4. \uC801\uC911\uD558\uBA74
+      \uB098\uB294 5\uCE78 \uC804\uC9C4\uD558\uACE0 \uB098\uBA38\uC9C0\uB294 5\uCE78
+      \uD6C4\uD1F4\uD569\uB2C8\uB2E4. \uC2E4\uD328\uD558\uBA74 \uB0B4 \uCE74\uB4DC
+      3\uC7A5\uC744 \uBC84\uB9BD\uB2C8\uB2E4."
+    cardLogDescription: "\uB2E4\uC74C \uD50C\uB808\uC774\uC5B4\uC758 \uC8FC\uC0AC\uC704
+      \uB208\uC744 \uC608\uCE21\uD569\uB2C8\uB2E4. \uC801\uC911 \uC2DC \uBCF8\uC778
+      +5\uCE78, \uB098\uBA38\uC9C0 -5\uCE78. \uC2E4\uD328 \uC2DC \uCE74\uB4DC 3\uC7A5\uC744
+      \uBC84\uB9BD\uB2C8\uB2E4."
+    cardType: 0
+    actionCardLimitBehavior: 0
+    skipCounterResponse: 0
+    useConditions: []
+    targetSelector:
+      rid: 1758943064366776368
+    useEffects:
+    - rid: 1758943064366776369
+    responseTarget: 0
+    responseConditions: []
+    responseEffects: []
+    trapDefinition:
+      binding:
+        rid: 1758943064366776370
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -292,22 +456,25 @@ MonoBehaviour:
       \uC704\uCE58\uB85C \uAC15\uC81C \uC774\uB3D9\uC2DC\uD0B5\uB2C8\uB2E4. \uB3C4\uCC29
       \uD0C0\uC77C\uC758 \uD568\uC815\uC740 \uBC1C\uB3D9\uD558\uC9C0\uB9CC \uAE30\uBCF8
       \uBC1C\uD310 \uD6A8\uACFC\uB294 \uBB34\uC2DC\uB429\uB2C8\uB2E4."
-    cardLogDescription: "대상 플레이어를 내 위치로 강제 이동시킵니다. 도착 타일의 함정은 발동하지만 기본 발판 효과는 무시됩니다."
+    cardLogDescription: "\uB300\uC0C1 \uD50C\uB808\uC774\uC5B4\uB97C \uB0B4 \uC704\uCE58\uB85C
+      \uAC15\uC81C \uC774\uB3D9\uC2DC\uD0B5\uB2C8\uB2E4. \uB3C4\uCC29 \uD0C0\uC77C\uC758
+      \uD568\uC815\uC740 \uBC1C\uB3D9\uD558\uC9C0\uB9CC \uAE30\uBCF8 \uBC1C\uD310
+      \uD6A8\uACFC\uB294 \uBB34\uC2DC\uB429\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions:
-    - rid: 1758943018776265086
+    - rid: 1758943064366776371
     targetSelector:
-      rid: 1758943018776265087
+      rid: 1758943064366776372
     useEffects:
-    - rid: 1758943018776265088
+    - rid: 1758943064366776373
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265089
+        rid: 1758943064366776374
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -324,21 +491,21 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uC55E\uC73C\uB85C 2\uCE78 \uC804\uC9C4\uD569\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "앞으로 2칸 전진합니다."
+    cardLogDescription: "\uC55E\uC73C\uB85C 2\uCE78 \uC804\uC9C4\uD569\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265090
+      rid: 1758943064366776375
     useEffects:
-    - rid: 1758943018776265091
+    - rid: 1758943064366776376
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265092
+        rid: 1758943064366776377
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -359,22 +526,25 @@ MonoBehaviour:
       \uBF51\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uB4DC\uB798\uD504\uD2B8 \uD6C4\uBCF4
       \uC911 1\uC7A5\uC774 \uC11C\uBC84\uC5D0\uC11C \uBB34\uC791\uC704\uB85C \uC790\uB3D9
       \uC120\uD0DD\uB429\uB2C8\uB2E4."
-    cardLogDescription: "effect_draw 풀에서 2장을 즉시 뽑습니다. 다음 드래프트 후보 중 1장이 서버에서 무작위로 자동 선택됩니다."
+    cardLogDescription: "effect_draw \uD480\uC5D0\uC11C 2\uC7A5\uC744 \uC989\uC2DC
+      \uBF51\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uB4DC\uB798\uD504\uD2B8 \uD6C4\uBCF4
+      \uC911 1\uC7A5\uC774 \uC11C\uBC84\uC5D0\uC11C \uBB34\uC791\uC704\uB85C \uC790\uB3D9
+      \uC120\uD0DD\uB429\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265093
+      rid: 1758943064366776378
     useEffects:
-    - rid: 1758943018776265094
-    - rid: 1758943018776265095
+    - rid: 1758943064366776379
+    - rid: 1758943064366776380
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265096
+        rid: 1758943064366776381
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -392,22 +562,23 @@ MonoBehaviour:
     cardDescription: "\uB098\uB97C \uB300\uC0C1\uC73C\uB85C \uD55C \uCE74\uB4DC\uC758
       \uB300\uC0C1\uC744 \uC120\uD0DD\uD55C \uD50C\uB808\uC774\uC5B4\uB85C \uBCC0\uACBD\uD569\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "나를 대상으로 한 카드의 대상을 선택한 플레이어로 변경합니다."
+    cardLogDescription: "\uB098\uB97C \uB300\uC0C1\uC73C\uB85C \uD55C \uCE74\uB4DC\uC758
+      \uB300\uC0C1\uC744 \uC120\uD0DD\uD55C \uD50C\uB808\uC774\uC5B4\uB85C \uBCC0\uACBD\uD569\uB2C8\uB2E4."
     cardType: 2
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265097
+      rid: 1758943064366776382
     useEffects: []
     responseTarget: 1
     responseConditions:
-    - rid: 1758943018776265098
+    - rid: 1758943064366776383
     responseEffects:
-    - rid: 1758943018776265099
+    - rid: 1758943064366776384
     trapDefinition:
       binding:
-        rid: 1758943018776265100
+        rid: 1758943064366776385
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -427,21 +598,23 @@ MonoBehaviour:
     cardDetailedDescription: "\uB300\uC0C1\uC774 \uB2E4\uC74C \uC8FC\uC0AC\uC704\uB97C
       \uAD74\uB9AC\uBA74 \uB098\uC628 \uB208\uB9CC\uD07C \uB4A4\uB85C \uC774\uB3D9\uD55C
       \uB4A4 \uD6A8\uACFC\uAC00 \uC0AC\uB77C\uC9D1\uB2C8\uB2E4."
-    cardLogDescription: "대상이 다음 주사위를 굴리면 나온 눈만큼 뒤로 이동한 뒤 효과가 사라집니다."
+    cardLogDescription: "\uB300\uC0C1\uC774 \uB2E4\uC74C \uC8FC\uC0AC\uC704\uB97C
+      \uAD74\uB9AC\uBA74 \uB098\uC628 \uB208\uB9CC\uD07C \uB4A4\uB85C \uC774\uB3D9\uD55C
+      \uB4A4 \uD6A8\uACFC\uAC00 \uC0AC\uB77C\uC9D1\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265101
+      rid: 1758943064366776386
     useEffects:
-    - rid: 1758943018776265102
+    - rid: 1758943064366776387
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265103
+        rid: 1758943064366776388
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -458,21 +631,21 @@ MonoBehaviour:
     cardImage: {fileID: 0}
     cardDescription: "\uB300\uC0C1\uC744 2\uCE78 \uB4A4\uB85C \uBCF4\uB0C5\uB2C8\uB2E4."
     cardDetailedDescription: 
-    cardLogDescription: "대상을 2칸 뒤로 보냅니다."
+    cardLogDescription: "\uB300\uC0C1\uC744 2\uCE78 \uB4A4\uB85C \uBCF4\uB0C5\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
     useConditions: []
     targetSelector:
-      rid: 1758943018776265104
+      rid: 1758943064366776389
     useEffects:
-    - rid: 1758943018776265105
+    - rid: 1758943064366776390
     responseTarget: 0
     responseConditions: []
     responseEffects: []
     trapDefinition:
       binding:
-        rid: 1758943018776265106
+        rid: 1758943064366776391
       triggerCondition:
         rid: -2
       activationEffects: []
@@ -480,197 +653,295 @@ MonoBehaviour:
       visibility: 0
       activationCount: 1
       priority: 0
+  - namespaceId: core:two_times_tribulation
+    category: trap
+    pools:
+    - turn_draft
+    - effect_draw
+    cardName: "\uC218\uB09C\uC774\uB300"
+    cardImage: {fileID: 0}
+    cardDescription: "\uB2E4\uC74C\uC73C\uB85C \uBC1F\uB294 \uD568\uC815\uC744 \uC720\uC9C0\uD558\uACE0
+      \uB2E4\uB978 \uB808\uC77C\uC5D0 2\uAC1C \uBCF5\uC0AC\uD569\uB2C8\uB2E4."
+    cardDetailedDescription: "\uB0B4\uAC00 \uB2E4\uC74C\uC73C\uB85C \uBC1F\uB294
+      \uC124\uCE58 \uD568\uC815\uC744 \uC18C\uBA78\uC2DC\uD0A4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.
+      \uBB34\uC791\uC704 \uD0C0\uC778 1\uBA85\uC758 \uC55E\uCABD \uB808\uC77C\uC5D0
+      \uAC19\uC740 \uD568\uC815\uC744 \uCD5C\uB300 2\uAC1C \uBCF5\uC0AC\uD569\uB2C8\uB2E4."
+    cardLogDescription: "\uB2E4\uC74C\uC73C\uB85C \uBC1F\uB294 \uC124\uCE58 \uD568\uC815\uC744
+      \uC720\uC9C0\uD558\uACE0 \uBB34\uC791\uC704 \uD0C0\uC778\uC758 \uC55E\uCABD
+      \uB808\uC77C\uC5D0 \uAC19\uC740 \uD568\uC815\uC744 \uBCF5\uC0AC\uD569\uB2C8\uB2E4."
+    cardType: 1
+    actionCardLimitBehavior: 0
+    skipCounterResponse: 0
+    useConditions: []
+    targetSelector:
+      rid: 1758943064366776392
+    useEffects:
+    - rid: 1758943064366776393
+    responseTarget: 0
+    responseConditions: []
+    responseEffects: []
+    trapDefinition:
+      binding:
+        rid: 1758943064366776394
+      triggerCondition:
+        rid: 1758943064366776395
+      activationEffects:
+      - rid: 1758943064366776396
+      consumePolicy: 1
+      visibility: 0
+      activationCount: 1
+      priority: 100
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 1758943018776265052
+    - rid: 1758943064366776322
       type: {class: SelectedBoardTileTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265053
+    - rid: 1758943064366776323
       type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265054
+    - rid: 1758943064366776324
       type: {class: SelectedBoardTileTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265055
+    - rid: 1758943064366776325
       type: {class: PlayerLandedOnBoundTileCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265056
+    - rid: 1758943064366776326
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         moveCount: -3
         movementType: 2
         triggerLandingSlot: 0
-    - rid: 1758943018776265057
+    - rid: 1758943064366776327
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265058
+    - rid: 1758943064366776328
       type: {class: AnyCardResponseCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265059
+    - rid: 1758943064366776329
       type: {class: CancelCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265060
+    - rid: 1758943064366776330
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265061
+    - rid: 1758943064366776331
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265062
+    - rid: 1758943064366776332
       type: {class: RootCardTargetsResponderCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265063
+    - rid: 1758943064366776333
       type: {class: CancelCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265064
+    - rid: 1758943064366776334
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265065
+    - rid: 1758943064366776335
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265066
+    - rid: 1758943064366776336
       type: {class: RootIsTrapTriggerCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265067
+    - rid: 1758943064366776337
       type: {class: RootCardTargetsResponderCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265068
+    - rid: 1758943064366776338
       type: {class: CancelCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265069
+    - rid: 1758943064366776339
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265070
+    - rid: 1758943064366776340
+      type: {class: SelectedPlayerIsOtherCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776341
+      type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776342
+      type: {class: ArmCantGoEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776343
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776344
       type: {class: SelectedBoardTileTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265071
+    - rid: 1758943064366776345
       type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265072
+    - rid: 1758943064366776346
       type: {class: SelectedBoardTileTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265073
+    - rid: 1758943064366776347
       type: {class: PlayerLandedOnBoundTileCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265074
+    - rid: 1758943064366776348
       type: {class: DiscardRandomCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         count: 1
-    - rid: 1758943018776265075
+    - rid: 1758943064366776349
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265076
-      type: {class: DiscardRandomCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
-      data:
-        count: 1
-    - rid: 1758943018776265077
+    - rid: 1758943064366776350
+      type: {class: ReactivateLastNeutralizedTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776351
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265078
+    - rid: 1758943064366776352
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265079
+    - rid: 1758943064366776353
+      type: {class: DiscardRandomCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data:
+        count: 1
+    - rid: 1758943064366776354
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776355
+      type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776356
       type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265080
+    - rid: 1758943064366776357
       type: {class: GlobalTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         includeOwner: 0
-    - rid: 1758943018776265081
+    - rid: 1758943064366776358
       type: {class: DiceRollRangeCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         minimum: 4
         maximum: 6
-    - rid: 1758943018776265082
+    - rid: 1758943064366776359
       type: {class: OverrideDiceResultEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         value: 1
-    - rid: 1758943018776265083
+    - rid: 1758943064366776360
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265084
+    - rid: 1758943064366776361
       type: {class: DrawCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         drawCount: 3
         drawPoolId: effect_draw
         useDraft: 0
         draftCandidateCount: 3
-    - rid: 1758943018776265085
+    - rid: 1758943064366776362
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265086
+    - rid: 1758943064366776363
+      type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776364
+      type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776365
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776366
+      type: {class: CardDiscardedCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776367
+      type: {class: DiscardMatchingAllOthersEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776368
+      type: {class: DicePredictionTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776369
+      type: {class: ArmGambleEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776370
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776371
       type: {class: SelectedPlayerIsOtherCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265087
+    - rid: 1758943064366776372
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265088
+    - rid: 1758943064366776373
       type: {class: TeleportToCasterEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         triggerTileAction: 0
-    - rid: 1758943018776265089
+    - rid: 1758943064366776374
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265090
+    - rid: 1758943064366776375
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265091
+    - rid: 1758943064366776376
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         moveCount: 2
         movementType: 1
         triggerLandingSlot: 0
-    - rid: 1758943018776265092
+    - rid: 1758943064366776377
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265093
+    - rid: 1758943064366776378
       type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265094
+    - rid: 1758943064366776379
       type: {class: DrawCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         drawCount: 2
         drawPoolId: effect_draw
         useDraft: 0
         draftCandidateCount: 3
-    - rid: 1758943018776265095
+    - rid: 1758943064366776380
       type: {class: EnableAutoDraftPickEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265096
+    - rid: 1758943064366776381
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265097
+    - rid: 1758943064366776382
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265098
+    - rid: 1758943064366776383
       type: {class: RootCardTargetsResponderCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265099
+    - rid: 1758943064366776384
       type: {class: RedirectCardResponseEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265100
+    - rid: 1758943064366776385
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265101
+    - rid: 1758943064366776386
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265102
+    - rid: 1758943064366776387
       type: {class: ReverseNextDiceMovementEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265103
+    - rid: 1758943064366776388
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265104
+    - rid: 1758943064366776389
       type: {class: SelectedPlayerTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
-    - rid: 1758943018776265105
+    - rid: 1758943064366776390
       type: {class: MoveCardEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data:
         moveCount: -2
         movementType: 0
         triggerLandingSlot: 0
-    - rid: 1758943018776265106
+    - rid: 1758943064366776391
       type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776392
+      type: {class: SelfTargetSelector, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776393
+      type: {class: ArmTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776394
+      type: {class: SelectedPlayerTrapBinding, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776395
+      type: {class: PlayerLandedOnArmedTileTrapCondition, ns: Runtime.Game.Card, asm: Assembly-CSharp}
+      data: 
+    - rid: 1758943064366776396
+      type: {class: PreserveAndDuplicateLandedTrapEffect, ns: Runtime.Game.Card, asm: Assembly-CSharp}
       data: 
