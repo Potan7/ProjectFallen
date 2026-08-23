@@ -10,6 +10,7 @@ namespace Runtime.Game.Card
     // 서버가 후보와 선택 상태를 보관하므로 클라이언트는 후보 인덱스만 요청합니다.
     public sealed class DraftService
     {
+        private const string HostExcludedCardId = "core:this_game_is_boring";
         private sealed class PendingDraft
         {
             public int DraftId;
@@ -56,12 +57,22 @@ namespace Runtime.Game.Card
             {
                 DraftId = _nextDraftId++,
             };
+            bool excludeHostCard =
+                _playerRegistry.TryGetHostPlayer(out NetworkPlayer host) &&
+                host.PlayerId == playerId;
             if (!_cardService.TryDrawCards(
                     poolId,
-                    candidateCount,
+                    candidateCount + (excludeHostCard ? 1 : 0),
                     pending.Candidates))
             {
                 return null;
+            }
+
+            if (excludeHostCard)
+            {
+                pending.Candidates.Remove(HostExcludedCardId);
+                if (pending.Candidates.Count > candidateCount)
+                    pending.Candidates.RemoveAt(pending.Candidates.Count - 1);
             }
 
             if (pending.Candidates.Count != candidateCount)

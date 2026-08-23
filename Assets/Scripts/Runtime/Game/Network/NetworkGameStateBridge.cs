@@ -156,6 +156,11 @@ namespace Runtime.Game.Network
             _gameUIState.OnEmoteShown.OnNext(playerId);
         }
 
+        public void ApplyToiletGhostTriggered(int ownerPlayerId)
+        {
+            _gameUIState.OnToiletGhostTriggered.OnNext(ownerPlayerId);
+        }
+
         private bool TrySelectCounterPlayer(
             int localClientId,
             int currentEntryId,

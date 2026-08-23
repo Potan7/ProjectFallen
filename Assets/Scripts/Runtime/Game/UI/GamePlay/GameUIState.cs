@@ -98,6 +98,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly Subject<DraftOffer> OnDraftStarted = new();
         public readonly Subject<int> OnDraftCompleted = new();
         public readonly Subject<int> OnEmoteShown = new();
+        public readonly Subject<int> OnToiletGhostTriggered = new();
         
     }
 }

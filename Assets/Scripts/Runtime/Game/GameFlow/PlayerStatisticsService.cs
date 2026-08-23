@@ -91,5 +91,10 @@ namespace Runtime.Game.GameFlow
             else if (distance < 0)
                 Increment(playerId, PlayerStatistic.BackwardDistance, -distance);
         }
+
+        public void Clear()
+        {
+            _values.Clear();
+        }
     }
 }

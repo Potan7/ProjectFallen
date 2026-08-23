@@ -1,0 +1,21 @@
+{
+  "name": "3단계 - 우리가 일하는 방식 패 몰수와 균등 분배",
+  "turnPlayerId": 0,
+  "players": [
+    { "playerId": 0, "position": 0, "hand": ["core:how_we_work"] },
+    { "playerId": 1, "position": 0, "hand": ["core:how_we_work"] },
+    { "playerId": 2, "position": 0, "hand": ["core:draw_card", "core:move_card"] }
+  ],
+  "actions": [
+    { "type": "useCard", "playerId": 0, "card": "core:how_we_work" }
+  ],
+  "expect": {
+    "turnPlayerId": 0,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 1, "hasCards": ["core:draw_card"] },
+      { "playerId": 1, "position": 0, "handCount": 1, "hasCards": ["core:move_card"], "missingCards": ["core:how_we_work"] },
+      { "playerId": 2, "position": 0, "handCount": 0 }
+    ]
+  }
+}

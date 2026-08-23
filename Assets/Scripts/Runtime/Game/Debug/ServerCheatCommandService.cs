@@ -32,6 +32,8 @@ namespace Runtime.Game.Debugging
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly VictoryService _victoryService;
         private readonly Phase2CardStateService _phase2State;
+        private readonly Phase3CardStateService _phase3State;
+        private readonly PlayerStatisticsService _statistics;
         private readonly TurnStartService _turnStartService;
 
         public ServerCheatCommandService(
@@ -48,6 +50,8 @@ namespace Runtime.Game.Debugging
             IMovementPresentationDispatcher movementDispatcher,
             VictoryService victoryService,
             Phase2CardStateService phase2State,
+            Phase3CardStateService phase3State,
+            PlayerStatisticsService statistics,
             TurnStartService turnStartService)
         {
             _gameFlowService = gameFlowService;
@@ -63,6 +67,8 @@ namespace Runtime.Game.Debugging
             _movementDispatcher = movementDispatcher;
             _victoryService = victoryService;
             _phase2State = phase2State;
+            _phase3State = phase3State;
+            _statistics = statistics;
             _turnStartService = turnStartService;
         }
 
@@ -167,6 +173,8 @@ namespace Runtime.Game.Debugging
             _draftService.ServerDebugCancelAll();
             _trapRegistry.Clear();
             _phase2State.Clear();
+            _phase3State.Clear();
+            _statistics.Clear();
             _cardFlowService.ServerResetActionCardLimit();
             gameStateBroadcaster.BroadcastActionCardLimitReached(false);
             if (gameStateBroadcaster is NetworkGameManager networkGameManager)
@@ -250,6 +258,17 @@ namespace Runtime.Game.Debugging
                         executionLog,
                         gameStateBroadcaster,
                         movementBroadcaster);
+                }
+                else if (string.Equals(action.type, "emote", StringComparison.Ordinal))
+                {
+                    succeeded = ExecuteEmote(action, i, executionLog);
+                }
+                else if (string.Equals(action.type, "pause", StringComparison.Ordinal))
+                {
+                    succeeded = gameStateBroadcaster is NetworkGameManager manager &&
+                                manager.ServerTriggerToiletGhost();
+                    if (succeeded)
+                        executionLog.Add($"액션 {i + 1}: 메뉴 열기 -> 화장실 귀신 발동");
                 }
                 else
                     succeeded = false;
@@ -556,6 +575,21 @@ namespace Runtime.Game.Debugging
             return true;
         }
 
+        private bool ExecuteEmote(
+            CardScenarioAction action,
+            int actionIndex,
+            List<string> executionLog)
+        {
+            if (!_playerRegistry.TryGet(action.playerId, out _))
+                return false;
+
+            int count = Mathf.Max(1, action.count);
+            _statistics.Increment(action.playerId, PlayerStatistic.EmotesUsed, count);
+            executionLog.Add(
+                $"액션 {actionIndex + 1}: P{action.playerId} 감정표현 {count}회 누적");
+            return true;
+        }
+
         private void PassCurrentResponseWindow()
         {
             int cardPlayId = _cardFlowService.DebugPendingCardPlayId;
@@ -608,6 +642,12 @@ namespace Runtime.Game.Debugging
             }
 
             var configuredPlayerIds = new HashSet<int>();
+            if (scenario.players.Length != _playerRegistry.Count)
+            {
+                error = $"Scenario requires exactly {scenario.players.Length} registered players.";
+                return false;
+            }
+
             for (int i = 0; i < scenario.players.Length; i++)
             {
                 CardScenarioPlayer player = scenario.players[i];
@@ -645,7 +685,9 @@ namespace Runtime.Game.Debugging
                     string.Equals(action.type, "roll", StringComparison.Ordinal) ||
                     string.Equals(action.type, "draft", StringComparison.Ordinal) ||
                     string.Equals(action.type, "recordNeutralizedTrap", StringComparison.Ordinal) ||
-                    string.Equals(action.type, "nextTurn", StringComparison.Ordinal);
+                    string.Equals(action.type, "nextTurn", StringComparison.Ordinal) ||
+                    string.Equals(action.type, "emote", StringComparison.Ordinal) ||
+                    string.Equals(action.type, "pause", StringComparison.Ordinal);
                 if (!knownType)
                 {
                     error = $"Unknown action type at index {i}: {action.type}.";
@@ -696,6 +738,24 @@ namespace Runtime.Game.Debugging
                 failures.Add(
                     $"winner expected {scenario.expect.winnerPlayerId}, " +
                     $"actual {_gameFlowService.WinnerPlayerId}");
+            }
+
+            if (scenario.expect.activePopstarCount >= 0 &&
+                _phase3State.ActivePopstarCount != scenario.expect.activePopstarCount)
+            {
+                failures.Add(
+                    $"active popstar expected {scenario.expect.activePopstarCount}, " +
+                    $"actual {_phase3State.ActivePopstarCount}");
+            }
+
+            if (scenario.expect.toiletGhostTriggerCount >= 0 &&
+                _phase3State.ToiletGhostTriggerCount !=
+                scenario.expect.toiletGhostTriggerCount)
+            {
+                failures.Add(
+                    $"toilet ghost triggers expected " +
+                    $"{scenario.expect.toiletGhostTriggerCount}, actual " +
+                    $"{_phase3State.ToiletGhostTriggerCount}");
             }
 
             CardScenarioExpectedPlayer[] players =
@@ -931,6 +991,7 @@ namespace Runtime.Game.Debugging
         public int playerId;
         public string card;
         public int dice;
+        public int count;
         public CardScenarioSelection selection;
         public CardScenarioCounter[] counters;
     }
@@ -957,6 +1018,8 @@ namespace Runtime.Game.Debugging
         public int turnPlayerId;
         public int winnerPlayerId;
         public CardScenarioExpectedPlayer[] players;
+        public int activePopstarCount = -1;
+        public int toiletGhostTriggerCount = -1;
     }
 
     [Serializable]

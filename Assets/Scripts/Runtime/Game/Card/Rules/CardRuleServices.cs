@@ -15,6 +15,7 @@ namespace Runtime.Game.Card
         public ITrapRegistry Traps { get; }
         public PlayerStatisticsService Statistics { get; }
         public Phase2CardStateService Phase2State { get; }
+        public Phase3CardStateService Phase3State { get; }
 
         public CardRuleServices(
             IPlayerMovementService movement,
@@ -25,7 +26,8 @@ namespace Runtime.Game.Card
             IGameFlowService gameFlow,
             ITrapRegistry traps,
             PlayerStatisticsService statistics,
-            Phase2CardStateService phase2State)
+            Phase2CardStateService phase2State,
+            Phase3CardStateService phase3State)
         {
             Movement = movement;
             Cards = cards;
@@ -36,6 +38,7 @@ namespace Runtime.Game.Card
             Traps = traps;
             Statistics = statistics;
             Phase2State = phase2State;
+            Phase3State = phase3State;
         }
     }
 }

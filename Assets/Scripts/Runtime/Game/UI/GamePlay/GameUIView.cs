@@ -19,6 +19,10 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private CardUseWindowView cardUseWindow;
         [SerializeField] private GameLogWindowView gameLogWindow;
 
+        [Header("Toilet Ghost")]
+        [SerializeField] private GameObject toiletGhostOverlay;
+        [SerializeField] private AudioSource toiletGhostAudio;
+
         [Header("Card")]
         [SerializeField] private HandCardContainerView handCards;
         [SerializeField] private CardDetailView cardDetailView;
@@ -40,6 +44,26 @@ namespace Runtime.Game.UI.GamePlay
         {
             _cachedCardClickHandler = OnClickCard;
             handCards.SetDragUseCallback(_onCardDragUseSubject.OnNext);
+            if (toiletGhostOverlay != null)
+                toiletGhostOverlay.SetActive(false);
+        }
+
+        public void ShowToiletGhost()
+        {
+            if (toiletGhostOverlay != null)
+            {
+                toiletGhostOverlay.SetActive(true);
+                CancelInvoke(nameof(HideToiletGhost));
+                Invoke(nameof(HideToiletGhost), 1.5f);
+            }
+
+            toiletGhostAudio?.Play();
+        }
+
+        private void HideToiletGhost()
+        {
+            if (toiletGhostOverlay != null)
+                toiletGhostOverlay.SetActive(false);
         }
 
         public void UpdateCurrentPlayer(int playerId)

@@ -13,6 +13,7 @@ namespace ProjectFallen.Editor.Card.Import
             {
                 "always" => new AlwaysCardCondition(),
                 "selectedplayerisother" => new SelectedPlayerIsOtherCondition(),
+                "cooperationready" => new CooperationReadyCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -46,6 +47,11 @@ namespace ProjectFallen.Editor.Card.Import
                 "reactivatelastneutralizedtrap" => new ReactivateLastNeutralizedTrapEffect(),
                 "preserveandduplicatelandedtrap" => new PreserveAndDuplicateLandedTrapEffect(),
                 "discardmatchingallothers" => new DiscardMatchingAllOthersEffect(),
+                "resolvecooperation" => new ResolveCooperationEffect(),
+                "armpopstar" => new ArmPopstarEffect(),
+                "retreatbyemotecount" => new RetreatByEmoteCountEffect(),
+                "stealrandomhostcard" => new StealRandomHostCardEffect(),
+                "armtoiletghost" => new ArmToiletGhostEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }

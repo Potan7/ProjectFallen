@@ -178,5 +178,67 @@
     "effects": [
       { "kind": "armGamble" }
     ]
+  },
+  {
+    "id": "how_we_work",
+    "name": "우리가 일하는 방식",
+    "description": "한 명을 제외한 전원이 이 카드를 가지면 그 한 명의 패를 나눕니다.",
+    "detailedDescription": "3인 이상에서 한 명을 제외한 전원이 소지해야 사용합니다. 미소지자의 패를 소지자들이 균등 분배하고 나머지는 버립니다.",
+    "logDescription": "미소지자 한 명의 패를 소지자들이 균등하게 나눕니다.",
+    "type": "Normal",
+    "pools": ["turn_draft"],
+    "imageAssetPath": "",
+    "conditions": [
+      { "kind": "cooperationReady" }
+    ],
+    "target": { "kind": "self" },
+    "effects": [
+      { "kind": "resolveCooperation" }
+    ]
+  },
+  {
+    "id": "popstar",
+    "name": "팝스타!",
+    "description": "2턴 동안 다른 플레이어는 내 주변 3칸 밖으로 이동할 수 없습니다.",
+    "detailedDescription": "시전자 턴 기준 2턴 동안 모든 다른 플레이어의 이동 목적지를 시전자 주변 3칸 경계로 제한합니다.",
+    "logDescription": "2턴 동안 다른 플레이어의 이동을 내 주변 3칸으로 제한합니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "self" },
+    "effects": [
+      { "kind": "armPopstar" }
+    ]
+  },
+  {
+    "id": "this_game_is_boring",
+    "name": "이 게임 재미없어",
+    "description": "방장의 손패에서 카드 1장을 무작위로 빼앗습니다.",
+    "detailedDescription": "비방장 전용 카드입니다. 방장의 손패가 비어 있으면 아무 효과도 없습니다.",
+    "logDescription": "방장의 손패에서 카드 1장을 무작위로 빼앗습니다.",
+    "type": "Normal",
+    "pools": ["turn_draft"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "self" },
+    "effects": [
+      { "kind": "stealRandomHostCard" }
+    ]
+  },
+  {
+    "id": "toilet_ghost",
+    "name": "화장실 귀신",
+    "description": "다음에 누군가 메뉴를 열면 깜짝 연출을 재생합니다.",
+    "detailedDescription": "누군가 ESC로 메뉴를 여는 순간 모든 플레이어에게 점프스케어와 사운드를 한 번 재생합니다.",
+    "logDescription": "누군가 메뉴를 열기를 기다립니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "self" },
+    "effects": [
+      { "kind": "armToiletGhost" }
+    ]
   }
 ]

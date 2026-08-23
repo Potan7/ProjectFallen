@@ -1,0 +1,25 @@
+{
+  "name": "인과응보",
+  "description": "밟은 플레이어가 사용한 감정표현 횟수만큼 후퇴합니다.",
+  "detailedDescription": "지정한 타일에 설치합니다. 밟은 플레이어는 이번 게임의 감정표현 누적 횟수만큼 상한 없이 후퇴합니다.",
+  "logDescription": "밟은 플레이어를 감정표현 누적 횟수만큼 후퇴시킵니다.",
+  "type": "Trap",
+  "pools": ["turn_draft", "effect_draw"],
+  "imageAssetPath": "",
+  "conditions": [],
+  "target": { "kind": "selectedBoardTile" },
+  "effects": [
+    { "kind": "armTrap" }
+  ],
+  "trap": {
+    "binding": { "kind": "selectedBoardTile" },
+    "trigger": { "kind": "playerLandedOnBoundTile" },
+    "activationEffects": [
+      { "kind": "retreatByEmoteCount" }
+    ],
+    "consumePolicy": "OnActivation",
+    "visibility": "OwnerOnly",
+    "activationCount": 1,
+    "priority": 0
+  }
+}

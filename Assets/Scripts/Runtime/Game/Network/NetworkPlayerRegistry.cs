@@ -57,5 +57,21 @@ namespace Runtime.Game.Network
             playerIds.Sort();
             return playerIds;
         }
+
+        public bool TryGetHostPlayer(out NetworkPlayer hostPlayer)
+        {
+            List<int> playerIds = GetSortedPlayerIds();
+            for (int i = 0; i < playerIds.Count; i++)
+            {
+                if (_players[playerIds[i]].Owner.IsLocalClient)
+                {
+                    hostPlayer = _players[playerIds[i]];
+                    return true;
+                }
+            }
+
+            hostPlayer = null;
+            return false;
+        }
     }
 }

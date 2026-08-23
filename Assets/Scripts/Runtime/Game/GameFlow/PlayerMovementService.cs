@@ -1,6 +1,7 @@
 using Runtime.Game.Board;
 using Runtime.Game.Network;
 using Runtime.Game.Serialization;
+using Runtime.Game.Card;
 
 namespace Runtime.Game.GameFlow
 {
@@ -9,15 +10,18 @@ namespace Runtime.Game.GameFlow
         private readonly IBoardService _boardService;
         private readonly NetworkPlayerRegistry _players;
         private readonly PlayerStatisticsService _statistics;
+        private readonly Phase3CardStateService _phase3State;
 
         public PlayerMovementService(
             IBoardService boardService,
             NetworkPlayerRegistry players,
-            PlayerStatisticsService statistics)
+            PlayerStatisticsService statistics,
+            Phase3CardStateService phase3State)
         {
             _boardService = boardService;
             _players = players;
             _statistics = statistics;
+            _phase3State = phase3State;
         }
 
         public bool TryMoveBy(int playerId, int amount, MovementType moveType, out PlayerMovementData movement)
@@ -27,6 +31,11 @@ namespace Runtime.Game.GameFlow
                 return false;
 
             int destination = _boardService.CalculateMovedPosition(player.CurrentPosition.Value, amount);
+            destination = _phase3State.ClampDestination(
+                playerId,
+                player.CurrentPosition.Value,
+                destination,
+                _players);
             return TryMove(player, destination, moveType, out movement);
         }
 
@@ -37,6 +46,11 @@ namespace Runtime.Game.GameFlow
                 return false;
 
             int clampedDestination = _boardService.CalculateMovedPosition(0, destination);
+            clampedDestination = _phase3State.ClampDestination(
+                playerId,
+                player.CurrentPosition.Value,
+                clampedDestination,
+                _players);
             return TryMove(player, clampedDestination, moveType, out movement);
         }
 

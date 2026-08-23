@@ -142,6 +142,57 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public int ServerRemoveCards(string namespaceId, int count)
+        {
+            int removed = 0;
+            for (int i = _hand.Count - 1; i >= 0 && removed < count; i--)
+            {
+                if (!string.Equals(
+                        _hand[i].NamespaceId,
+                        namespaceId,
+                        System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                _hand.RemoveAt(i);
+                removed++;
+            }
+
+            if (removed > 0)
+                ServerSyncHand();
+            return removed;
+        }
+
+        [Server]
+        public void ServerTakeAllCards(List<string> destination)
+        {
+            for (int i = 0; i < _hand.Count; i++)
+                destination.Add(_hand[i].NamespaceId);
+
+            if (_hand.Count == 0)
+                return;
+            _hand.Clear();
+            ServerSyncHand();
+        }
+
+        [Server]
+        public bool ServerTakeRandomCard(out string namespaceId)
+        {
+            if (_hand.Count == 0)
+            {
+                namespaceId = null;
+                return false;
+            }
+
+            int index = Random.Range(0, _hand.Count);
+            namespaceId = _hand[index].NamespaceId;
+            _hand.RemoveAt(index);
+            ServerSyncHand();
+            return true;
+        }
+
+        [Server]
         public void ServerSetReverseNextDiceMovement()
         {
             _reverseNextDiceMovement = true;
@@ -286,6 +337,13 @@ namespace Runtime.Game.Network
                 payload[i] = new NetworkHandCard(_hand[i]);
 
             return payload;
+        }
+
+        [Server]
+        private void ServerSyncHand()
+        {
+            HandCount.Value = _hand.Count;
+            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
         }
 
         private void OnGameManagerChanged(

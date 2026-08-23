@@ -101,6 +101,10 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (result, p) => p._view.UpdateDiceResultText(result))
                 .AddTo(ref _disposableBag);
 
+            _state.OnToiletGhostTriggered
+                .Subscribe(this, (_, presenter) => presenter._view.ShowToiletGhost())
+                .AddTo(ref _disposableBag);
+
             _state.OnCardUseAnnounced
                 .Subscribe(this, (announcement, presenter) =>
                 {

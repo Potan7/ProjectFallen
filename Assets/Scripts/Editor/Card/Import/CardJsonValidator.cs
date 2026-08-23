@@ -14,7 +14,7 @@ namespace ProjectFallen.Editor.Card.Import
         private static readonly HashSet<string> ConditionKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                "always", "selectedPlayerIsOther",
+                "always", "selectedPlayerIsOther", "cooperationReady",
             };
         private static readonly HashSet<string> TargetKinds =
             new(StringComparer.OrdinalIgnoreCase)
@@ -29,6 +29,8 @@ namespace ProjectFallen.Editor.Card.Import
                 "reverseNextDiceMovement", "enableAutoDraftPick",
                 "armCantGo", "armGamble", "reactivateLastNeutralizedTrap",
                 "preserveAndDuplicateLandedTrap", "discardMatchingAllOthers",
+                "resolveCooperation", "armPopstar", "retreatByEmoteCount",
+                "stealRandomHostCard", "armToiletGhost",
             };
         private static readonly HashSet<string> ResponseConditionKinds =
             new(StringComparer.OrdinalIgnoreCase)
