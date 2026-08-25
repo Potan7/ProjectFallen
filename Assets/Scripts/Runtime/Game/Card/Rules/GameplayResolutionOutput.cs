@@ -19,7 +19,17 @@ namespace Runtime.Game.Card
 
         public void AddMovement(in PlayerMovementData movement)
         {
-            _movements.Add(movement);
+            PlayerMovementData primary = movement;
+            PlayerMovementData[] additional = primary.AdditionalMovements;
+            primary.AdditionalMovements = null;
+            _movements.Add(primary);
+
+            for (int i = 0; i < (additional?.Length ?? 0); i++)
+            {
+                PlayerMovementData follower = additional[i];
+                follower.AdditionalMovements = null;
+                _movements.Add(follower);
+            }
         }
 
         public void AddArmedTrap(ArmedTrapInstance trap)

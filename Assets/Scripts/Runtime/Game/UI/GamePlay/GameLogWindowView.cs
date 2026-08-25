@@ -39,7 +39,7 @@ namespace Runtime.Game.UI.GamePlay
                 ScrollToLatest();
         }
 
-        private void Open()
+        public void Open()
         {
             window.SetActive(true);
             ScrollToLatest();

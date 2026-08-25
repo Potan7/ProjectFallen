@@ -10,6 +10,7 @@ using R3;
 using Runtime.Game.Card;
 using Runtime.Game.UI.Player;
 using Runtime.Shared;
+using Runtime.Shared.Input;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -18,7 +19,18 @@ namespace Runtime.Game.UI.GamePlay
 {
     public class GameUIPresenter : IAsyncStartable, IDisposable
     {
+        private static readonly CardData ConcealedAnnouncementCard = new()
+        {
+            namespaceId = "concealed",
+            cardName = "???",
+            cardDescription = "???",
+            cardDetailedDescription = "???",
+            cardLogDescription = "???",
+            skipCounterResponse = true,
+        };
+
         private readonly GameUIView _view;
+        private readonly GameMenuView _menuView;
         private readonly DraftWindowView _draftWindow;
         private readonly GameResultView _resultView;
         private readonly GameUIState _state;
@@ -30,6 +42,7 @@ namespace Runtime.Game.UI.GamePlay
         private readonly PlayerProfileContainerView _playerProfileContainer;
         private readonly BoardGeneratorView _boardGenerator;
         private readonly NetworkSession _networkSession;
+        private readonly InputSystemManager _inputSystem;
 
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
@@ -40,6 +53,7 @@ namespace Runtime.Game.UI.GamePlay
         private bool _localResponseSubmitted;
         private bool _draftSelectionSubmitted;
         private bool _cardPresentationActive;
+        private bool _menuOpenRequested;
         private int _pendingLocalCardInstanceId;
         
         // R3 구독 취소용
@@ -49,6 +63,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public GameUIPresenter(
             GameUIView view,
+            GameMenuView menuView,
             DraftWindowView draftWindow,
             GameResultView resultView,
             GameUIState state, 
@@ -59,9 +74,11 @@ namespace Runtime.Game.UI.GamePlay
             ClientPlayerHandStore playerHandStore,
             PlayerProfileContainerView playerProfileContainer,
             BoardGeneratorView boardGenerator,
-            NetworkSession networkSession)
+            NetworkSession networkSession,
+            InputSystemManager inputSystem)
         {
             _view = view;
+            _menuView = menuView;
             _draftWindow = draftWindow;
             _resultView = resultView;
             _state = state;
@@ -73,6 +90,7 @@ namespace Runtime.Game.UI.GamePlay
             _playerProfileContainer = playerProfileContainer;
             _boardGenerator = boardGenerator;
             _networkSession = networkSession;
+            _inputSystem = inputSystem;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
@@ -82,6 +100,8 @@ namespace Runtime.Game.UI.GamePlay
 
             await UniTask.WaitUntil(this, (t) => t._networkGameManager.IsClientInitialized, 
                 cancellationToken: cancellation);
+
+            _networkGameManager.MenuOpenApproved += HandleMenuOpenApproved;
             
             // Model(상태)의 변화를 감지하여 View를 갱신하도록 R3 바인딩
             _state.CurrentTurnPlayerId
@@ -102,7 +122,25 @@ namespace Runtime.Game.UI.GamePlay
                 .AddTo(ref _disposableBag);
 
             _state.OnToiletGhostTriggered
-                .Subscribe(this, (_, presenter) => presenter._view.ShowToiletGhost())
+                .Subscribe(this, (_, presenter) =>
+                    presenter.HandleToiletGhostTriggered())
+                .AddTo(ref _disposableBag);
+
+            _inputSystem.OnMenuPressed
+                .Where(this, (_, presenter) =>
+                    presenter._state.WinnerPlayerId.CurrentValue < 0)
+                .Subscribe(this, (_, presenter) =>
+                {
+                    if (presenter._menuView.IsOpen)
+                    {
+                        presenter._menuView.Close();
+                        return;
+                    }
+
+                    if (!presenter._menuOpenRequested)
+                        presenter._menuOpenRequested =
+                            presenter._networkGameManager.RequestMenuOpen();
+                })
                 .AddTo(ref _disposableBag);
 
             _state.OnCardUseAnnounced
@@ -120,9 +158,11 @@ namespace Runtime.Game.UI.GamePlay
                     }
                     presenter.RefreshHandCardFilter();
 
-                    if (presenter._cardDatabase.TryGetCardData(
+                    CardData card = ConcealedAnnouncementCard;
+                    if (string.IsNullOrEmpty(announcement.NamespaceId) ||
+                        presenter._cardDatabase.TryGetCardData(
                             announcement.NamespaceId,
-                            out CardData card))
+                            out card))
                     {
                         presenter._cardPresentationActive = true;
                         presenter._view.DisableGameInput();
@@ -359,16 +399,37 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (_, presenter) =>
                     presenter._networkGameManager.LeaveRoom())
                 .AddTo(ref _disposableBag);
+
+            _menuView.OnLeaveGameClicked
+                .ThrottleFirst(TimeSpan.FromSeconds(1))
+                .Subscribe(this, (_, presenter) =>
+                    presenter._networkGameManager.LeaveRoom())
+                .AddTo(ref _disposableBag);
             
         }
 
         public void Dispose()
         {
+            _networkGameManager.MenuOpenApproved -= HandleMenuOpenApproved;
+            _inputSystem.SetInputEnabled(true);
             _disposableBag.Dispose();
             StopResponseCountdown(notifyReset: false);
             _presenterCts?.Cancel();
             _presenterCts?.Dispose();
             _presenterCts = null;
+        }
+
+        private void HandleMenuOpenApproved()
+        {
+            _menuOpenRequested = false;
+            _menuView.Open(_networkSession.PlayerInfos);
+        }
+
+        private void HandleToiletGhostTriggered()
+        {
+            _menuOpenRequested = false;
+            _inputSystem.SetInputEnabled(false);
+            _view.ShowToiletGhost(() => _inputSystem.SetInputEnabled(true));
         }
 
         private void StartResponseCountdown(float timeoutSeconds)

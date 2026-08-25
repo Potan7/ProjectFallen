@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Cysharp.Text;
+using Cysharp.Threading.Tasks;
 using Potan.CoreUtils;
 using Runtime.Game.Network;
 using Runtime.Game.Card;
@@ -323,9 +324,55 @@ namespace Debugging
                 return;
             }
 
-            if (!TryGetGameManager(out NetworkGameManager gameManager))
+            NetworkGameManager gameManager =
+                FindFirstObjectByType<NetworkGameManager>();
+            if (gameManager != null)
+            {
+                SubmitCardScenario(gameManager, scenarioName);
                 return;
+            }
 
+            LobbyNetworkManager lobbyManager =
+                FindFirstObjectByType<LobbyNetworkManager>();
+            if (lobbyManager == null)
+            {
+                SetResultText(
+                    "Scenario command can only be used in the lobby or during a game.",
+                    Color.red);
+                return;
+            }
+
+            if (!lobbyManager.IsServerInitialized)
+            {
+                SetResultText("Only the host can start a scenario.", Color.red);
+                return;
+            }
+
+            if (Resources.Load<TextAsset>($"CardScenarios/{scenarioName}") == null &&
+                Resources.Load<TextAsset>($"CardScenarioSuites/{scenarioName}") == null)
+            {
+                SetResultText($"Scenario not found: {scenarioName}", Color.red);
+                return;
+            }
+
+            if (!lobbyManager.LoadGameSceneForScenario())
+            {
+                SetResultText(
+                    "Failed to start the scenario game. Check connections and card catalogs.",
+                    Color.red);
+                return;
+            }
+
+            SetResultText(
+                ZString.Format("Starting scenario from lobby: {0}...", scenarioName),
+                Color.white);
+            RunCardScenarioAfterLaunchAsync(scenarioName).Forget();
+        }
+
+        private void SubmitCardScenario(
+            NetworkGameManager gameManager,
+            string scenarioName)
+        {
             void OnCompleted(bool succeeded, string message)
             {
                 gameManager.DebugScenarioCompleted -= OnCompleted;
@@ -345,6 +392,29 @@ namespace Debugging
             SetResultText(
                 ZString.Format("Running scenario: {0}...", scenarioName),
                 Color.white);
+        }
+
+        private async UniTask RunCardScenarioAfterLaunchAsync(string scenarioName)
+        {
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                NetworkGameManager gameManager =
+                    FindFirstObjectByType<NetworkGameManager>();
+                if (gameManager != null &&
+                    gameManager.IsLocalHost &&
+                    gameManager.DebugCurrentTurnPlayerId >= 0)
+                {
+                    SubmitCardScenario(gameManager, scenarioName);
+                    return;
+                }
+
+                await UniTask.Yield();
+            }
+
+            SetResultText(
+                $"Timed out waiting to run scenario: {scenarioName}",
+                Color.red);
         }
 
         private void HelpCheat(string args)

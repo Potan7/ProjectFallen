@@ -55,6 +55,8 @@ namespace Runtime.Game.Card
         public CardType cardType;
         public ActionCardLimitBehavior actionCardLimitBehavior;
         public bool skipCounterResponse;
+        [Tooltip("사용 발표와 로그에서 실제 카드 정보를 ???로 숨깁니다.")]
+        public bool concealUseAnnouncement;
         
         [Header("Use Rule")]
         [SerializeReference]
@@ -198,7 +200,13 @@ namespace Runtime.Game.Card
 
     public static class CardResponseRules
     {
-        public static bool CanRespond(CardData counterCard, in CardResponseContext context)
+        private static readonly CardData ConcealedContextCard = new();
+
+        public static bool CanRespond(
+            CardData counterCard,
+            in CardResponseContext context,
+            bool currentCardConcealed = false,
+            bool rootCardConcealed = false)
         {
             if (counterCard == null ||
                 counterCard.cardType != CardType.Counter ||
@@ -210,14 +218,49 @@ namespace Runtime.Game.Card
                 return false;
             }
 
+            bool targetConcealed = counterCard.responseTarget == CardResponseTarget.RootCard
+                ? rootCardConcealed
+                : currentCardConcealed;
+            if (targetConcealed && !CancelsCard(counterCard))
+                return false;
+
+            CardResponseContext evaluatedContext = context;
+            if (currentCardConcealed || rootCardConcealed)
+            {
+                evaluatedContext = new CardResponseContext(
+                    context.ResponderPlayerId,
+                    context.CurrentEntryId,
+                    context.CurrentPlayerId,
+                    currentCardConcealed ? ConcealedContextCard : context.CurrentCard,
+                    context.CurrentSelection,
+                    context.RootEntryId,
+                    context.RootPlayerId,
+                    rootCardConcealed ? ConcealedContextCard : context.RootCard,
+                    context.RootSelection,
+                    context.ResponseTargetEntryId,
+                    context.CounterSelection,
+                    context.RootIsTrapTrigger);
+            }
+
             for (int i = 0; i < counterCard.responseConditions.Count; i++)
             {
                 CardResponseCondition condition = counterCard.responseConditions[i];
-                if (condition == null || !condition.IsSatisfied(context))
+                if (condition == null || !condition.IsSatisfied(evaluatedContext))
                     return false;
             }
 
             return true;
+        }
+
+        private static bool CancelsCard(CardData card)
+        {
+            for (int i = 0; i < card.responseEffects.Count; i++)
+            {
+                if (card.responseEffects[i] is CancelCardResponseEffect)
+                    return true;
+            }
+
+            return false;
         }
 
         public static int GetResponseTargetEntryId(

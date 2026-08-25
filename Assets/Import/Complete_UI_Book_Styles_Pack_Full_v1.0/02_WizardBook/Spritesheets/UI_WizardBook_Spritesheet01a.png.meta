@@ -95,12 +95,4126 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites: []
+    sprites:
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_0
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 566
+        width: 320
+        height: 219
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06b7800461e4a75468243e8e9346c85b
+      internalID: 680149153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_1
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 591
+        width: 147
+        height: 193
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45ad46fb31a662a4abdb6565fa781784
+      internalID: -2109661902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_2
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 591
+        width: 147
+        height: 193
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77b921e2270f12b4a82b89f987b5ae0c
+      internalID: -103872229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_3
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 518
+        width: 168
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 83a4024c73f95c645a04a2805b9bbc30
+      internalID: -1066988549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_4
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 533
+        width: 57
+        height: 22
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 6, y: 6, z: 6, w: 6}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 304d82b596a2d42429ef613f47540a71
+      internalID: 1506097632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_5
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 491
+        width: 41
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de5d0cbba4280fb4997ce96bc35c9c08
+      internalID: 1268632026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_6
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 491
+        width: 41
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1ed05f1e45ebfb40bc38333370b5d9b
+      internalID: -727949446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_7
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e20952af5837b3b44b46c71c167a84f9
+      internalID: 1546213702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_8
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c823cefd184798b489196da2357f1202
+      internalID: 1114663102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_9
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24ee2b066906c0a449fdc9cb64926d22
+      internalID: 213837934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_10
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a6d28a6a89375f54e9801439d86fe7a1
+      internalID: -1201068111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_11
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0e75f7e1af2a7b4ca65c7e2dc2b1f90
+      internalID: 550295548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_12
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 155d418d70d1aea479718f124e1e7255
+      internalID: 1447433445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_13
+      rect:
+        serializedVersion: 2
+        x: 228
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ed10a9115315af4b9dc4fbaa4a47f6e
+      internalID: -1064892030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_14
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c2ef7c1898ac00e4bac2a2e3bdd0420a
+      internalID: -2088148599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_15
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0d2d48f9c8d7114fa9c18c086ab45fa
+      internalID: 1245325419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_16
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 805149cd4f6704b4cafd77e32e0c2748
+      internalID: 55858850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_17
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab0e0eeb10f86ee42a4f1dd3e42f23b0
+      internalID: 1193933503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_18
+      rect:
+        serializedVersion: 2
+        x: 388
+        y: 452
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 87750a9c812ab304eb03b2a91ee13d44
+      internalID: -51016889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_19
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 401
+        width: 30
+        height: 46
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae6530ed035175449bba9b03ec4d967b
+      internalID: -258327879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_20
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 401
+        width: 30
+        height: 46
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3bebc5654366bc438f868bfefd8a731
+      internalID: 1533013661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_21
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 401
+        width: 62
+        height: 46
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b8954eb8dc965444ba8a4418398cd21
+      internalID: -2147258639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_22
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 401
+        width: 62
+        height: 46
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8869a2736179552448e896b2ef8ec7f3
+      internalID: -1113870076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_23
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 419
+        width: 60
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 185f97f2227bdfb4da95598b543d9a72
+      internalID: -1301372749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_24
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 419
+        width: 60
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 142d985eeca26124bbdcbcbaba022935
+      internalID: -2130862905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_25
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 419
+        width: 60
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8d8203ee1888d54c9fb29ad3faae2e0
+      internalID: 1395813181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_26
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 424
+        width: 46
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e77317253a3cd944bd1f135e544f405
+      internalID: 1715856127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_27
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 436
+        width: 30
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69fc2aeb92f0b3143840e559622aa09d
+      internalID: -1260438386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_28
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 419
+        width: 30
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 491d903ad7fb3284eaa4125677b06ab2
+      internalID: -920584200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_29
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 402
+        width: 60
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ec50fbf620d9a64189307a8e0718237
+      internalID: -370106937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_30
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 402
+        width: 60
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b21a7b5b90c1f7e4a92107a144d1e161
+      internalID: 196911392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_31
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 402
+        width: 60
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8f869f89fc73a54fb954dcd81bbfa38
+      internalID: 1777682133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_32
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 401
+        width: 62
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fb9ba90196039a94cbeaaac7515bb122
+      internalID: -159253437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_33
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 388
+        width: 46
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2bc7446fa0877f54e932f490b5afe86e
+      internalID: -1147916707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_34
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 388
+        width: 43
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8bf52b02da554e49b4660f6b796ff54
+      internalID: -1558286670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_35
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 388
+        width: 46
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23c973e5c2549cd4eacb307a5c4479ac
+      internalID: -1510759931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_36
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 390
+        width: 44
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3881b4e70b9a34d40a9d075497948d87
+      internalID: 1947918838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_37
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 386
+        width: 60
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c89da9f1b095d1149b3181ac1b3b8af4
+      internalID: -1595992229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_38
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 386
+        width: 60
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 46715e36540cc454984451ab839458ec
+      internalID: -551408836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_39
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 386
+        width: 60
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7aec9c91c74e0747b429af8a4b4227b
+      internalID: 760456854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_40
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 385
+        width: 62
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b87d518b0c71251409fe0d9ef2e02838
+      internalID: -1730838696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_41
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 373
+        width: 46
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3420e2639c8d0441a13a48eef078068
+      internalID: -2140795789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_42
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 358
+        width: 9
+        height: 4
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea7fabc74f38fd74082c4f86206ad919
+      internalID: -428125968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_43
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 356
+        width: 37
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69e307b191e8b514d838df5dc5c0bc7d
+      internalID: -790496894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_44
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 373
+        width: 46
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a9b2152a256e9104882ed59d2e5e4d15
+      internalID: 844112522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_45
+      rect:
+        serializedVersion: 2
+        x: 89
+        y: 356
+        width: 4
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 46cc576bc4d54444a998e2ce36d44365
+      internalID: -1486788583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_46
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 356
+        width: 4
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c56fcd4dc7168e743866416a09b212cd
+      internalID: -1154167321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_47
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 356
+        width: 4
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 47566bfcc597d31468926a398a25bb78
+      internalID: 550963694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_48
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 356
+        width: 4
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5c6d6208317643545b8c253c213c8ddc
+      internalID: 1576145089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_49
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 356
+        width: 4
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7ec82839827ae1d4dbaf9be1c82a4dd0
+      internalID: 1985171406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_50
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 371
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3744649ad2d7f7f4dbeee957d94a29ab
+      internalID: -69287074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_51
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 359
+        width: 37
+        height: 22
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da2c931bd63308a4b8ecf5e82ab116f1
+      internalID: 507329265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_52
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 371
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c567f5a1458568c4684a4a2e02fcd1ad
+      internalID: -299351642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_53
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 371
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4acf92e00ff80714381157f87492e126
+      internalID: 667044396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_54
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 371
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b740ce07523b8b642a05fad6c174c33c
+      internalID: 1874418604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_55
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 371
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 721fe8a7d91f0844dbbbd85701883052
+      internalID: -977919897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_56
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 360
+        width: 44
+        height: 19
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbc76eb4e8d355840960c6226b31bb82
+      internalID: 1233622708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_57
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 327
+        width: 62
+        height: 17
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 3, y: 3, z: 3, w: 3}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 647c83db255169147a2d8074b49ae5cd
+      internalID: -334837308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_58
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 327
+        width: 62
+        height: 17
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 4, y: 4, z: 4, w: 4}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 83b1ae962215be94fa173bb7c025279d
+      internalID: -452294411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_59
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 308
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: db28383be51df4d4abc73f97842e3b85
+      internalID: 172422117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_60
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 308
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 126d04471fffb7840bedea6bfae7616e
+      internalID: -532227005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_61
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 308
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d72d8725bbd000443800d39646772ba0
+      internalID: -477803583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_62
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 307
+        width: 16
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b6c81a4405d8354fa312105366b2c9a
+      internalID: -2038176741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_63
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 306
+        width: 19
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 223a7b3e343ffb64aa5a547bcdc20527
+      internalID: -485798881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_64
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 292
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6eed478354263f4a857a7ab03305dac
+      internalID: -9014402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_65
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 292
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f776ba424896f5c419c81f1ed12b9387
+      internalID: 2089486415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_66
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 292
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a20871cd243e8d1419fc94839d92cebe
+      internalID: -813459996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_67
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 291
+        width: 16
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d957671605d3b145ba3d038fe52aa7c
+      internalID: -91345638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_68
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 291
+        width: 19
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0c82a80bf1d8b0c44878f593c3c5ce66
+      internalID: -1651385129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_69
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 276
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 500c4dda0510b00458053e1163c96332
+      internalID: -1451773362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_70
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 276
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 12d8cc5a04c36cf4ead34ca7d86f7f92
+      internalID: -1643229066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_71
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 270
+        width: 45
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 4, y: 4, z: 4, w: 4}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: abff4975135bddf40bd8c315875c5d03
+      internalID: -464340077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_72
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 257
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c42ddb9781f94014b9a8ec82086a1d57
+      internalID: 1284746147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_73
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 257
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49a237e8c03da2341bb8db598ab3b8c6
+      internalID: 1290647725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_74
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 257
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff66fddf9432d544e8a897b5c3268249
+      internalID: -654241936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_75
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 251
+        width: 45
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1d4c4b24fac33984999d0a07a72b1f64
+      internalID: -1402768755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_76
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 241
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31c5641adcb703f4bb99bc6f846b4eba
+      internalID: -468944643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_77
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 241
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6aa0dd7699cd66f4393ba8a76d379e93
+      internalID: 479800174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_78
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 241
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4eda5788e486bf840bbc9a7b13cbddbe
+      internalID: 1839761931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_79
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 228
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41afa8ec9e2e77043958b11c4118afc3
+      internalID: 166415942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_80
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 228
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 17906545616e76641bc1bd33072e61f8
+      internalID: -964014858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_81
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 228
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23e36c74f03636d4ea0e181d96fba482
+      internalID: -1184798774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_82
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 228
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80439006ec0ec9c48add0b9e542e9e0e
+      internalID: -273781429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_83
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 228
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f679d57ac3e5c1041a37f042f6b05e2a
+      internalID: 80869733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_84
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 228
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 866c950b462146c4e8667a10e69dedd2
+      internalID: 2072267364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_85
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 226
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 89dfb1e4aad844848941970448d28d48
+      internalID: 644516174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_86
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 226
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8482967ed54f92d4b95f34f57fe5e706
+      internalID: 1587466645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_87
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 212
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1eba824e568e9c94d9ac5adf87832aca
+      internalID: 1030919177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_88
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 212
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7b7f23887ec72674e9bcb26ae6fedc4d
+      internalID: 1594366804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_89
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 212
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4f76c8904e90f84f8edeaa11e324cda
+      internalID: -323214039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_90
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 212
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a40100244e6eb7e4ebcea6182fc3f07e
+      internalID: 990726882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_91
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 212
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6e9610faa15312d4a9b2e8426207f665
+      internalID: -1952797056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_92
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 212
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2339ebb8a38e23448b7c893a20795260
+      internalID: 1383459242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_93
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 210
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 192c36c6b693e27448bfe27aed2ac768
+      internalID: 1198338220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_94
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 210
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c5183890e9a3ed41935d29c8d5d76ad
+      internalID: 2069958944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_95
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 183
+        width: 26
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d1ac87b31a8e46845b699d95cf5248a6
+      internalID: -1364797419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_96
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 183
+        width: 26
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5be31e9d2a128d94c91e0ed9fd48e290
+      internalID: 1135938992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_97
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 183
+        width: 26
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d53bbf41a55d074aa78746aebe5e6d7
+      internalID: -104199828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_98
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 183
+        width: 26
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec58647a6f83c004d9a7f7838736da45
+      internalID: -2111691903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_99
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 164
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84ccca8b227b9ec49b102967c2e192f0
+      internalID: -830834989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_100
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 162
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2053b6d66a66624b80944de05cce83d
+      internalID: -1976733917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_101
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 164
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e945e9f9b4886f642a7f3e8e8909d0f0
+      internalID: 666792279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_102
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 162
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4045ec377cbafca468d07e9104b44c63
+      internalID: -296513827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_103
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b028d1ae28a2ed145982838f79dbe641
+      internalID: 833871259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_104
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 248b3c1a793b9e44da23adbe3f62f1f0
+      internalID: 1030327175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_105
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f3e8471aaf172d40a0556bdf2b8724b
+      internalID: -690448115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_106
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a68defc471dcfa041bf0da0e413f4d21
+      internalID: -1740729900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_107
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a6864a397fc602c4489bc7d31c3edc6e
+      internalID: 597741264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_108
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64f12984214ca944eb51f0a065338cd2
+      internalID: 233083772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_109
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 163
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 601aa4307613eea49ae2f5da9f26dbe9
+      internalID: 1892541429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_110
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 163
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc00c23dd14a9e44aa500796157fad2e
+      internalID: -601799129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_111
+      rect:
+        serializedVersion: 2
+        x: 225
+        y: 164
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9387dabed172cb14bb7438f3cb74e47b
+      internalID: -2004209285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_112
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 164
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a5778de76502aa49ab50a1ad675325b
+      internalID: -1399838250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_113
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 164
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68be4d248f30ddb4f9ff5413081d4df6
+      internalID: -1075545171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_114
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 164
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9b0966216fe7824384335c48936faf2
+      internalID: -485350611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_115
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7eeef7174452dbf43b5269a4da1b9827
+      internalID: -266515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_116
+      rect:
+        serializedVersion: 2
+        x: 308
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2b1170237c05240428ffb05966dabf33
+      internalID: 1147476873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_117
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 163
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d19e3c9c4e004442b70a93e6b4b082c
+      internalID: -623487485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_118
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 146
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1a287e5d58d22c4f94afab97abfaa03
+      internalID: -1549934490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_119
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 146
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a5431e10c992fbd4095c0dbc1a6f8340
+      internalID: -1741201841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_120
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 149
+        width: 6
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7234cae33d51ee4499dcabf0e6f8f91
+      internalID: 947035912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_121
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 149
+        width: 6
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c5532a9c0d11f044800981c50c47bdd
+      internalID: 860128614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_122
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 149
+        width: 6
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c1c2055752249e479bffe5e5401398b
+      internalID: 230067537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_123
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 148
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c53c89fc661bc484bb39163fc11e8137
+      internalID: -1435350727
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_124
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 148
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e870a5ae16f16f344af52a958b0c0d20
+      internalID: 1678563131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_125
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 148
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 94fb77e9a93898b47bf4df77a7e3a166
+      internalID: -1647904834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_126
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 148
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 020b0e8493ec16d4289f8013f795b70f
+      internalID: 713576676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_127
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 146
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 789b0273b9d8e0748b2cee040f7ed14f
+      internalID: 1039006696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_128
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 147
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 919df43b3638a9a49a9a8a143cbe78ab
+      internalID: 1688387416
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_129
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 148
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da93849b1c3801542be75633b2751a3b
+      internalID: -1171664199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_130
+      rect:
+        serializedVersion: 2
+        x: 230
+        y: 147
+        width: 25
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4211ddc4f4a7cd3419d8676f48cc6ba7
+      internalID: -1937177870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_131
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 147
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 845c0d46cd00dc94c9528b03ea224d4d
+      internalID: 1936714422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_132
+      rect:
+        serializedVersion: 2
+        x: 275
+        y: 144
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f50fc971ba2c10c4a969e504ec69fa44
+      internalID: 216659156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_133
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 144
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: db4a39045027f8f4fb2e3f5aaf2cab48
+      internalID: 736886221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_134
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 144
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1e79dac0e4f0534468c9794612fc9444
+      internalID: 1720497132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_135
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 144
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cb67b9c30ec74c64cb06327305c51df3
+      internalID: -1601505904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_136
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 115
+        width: 9
+        height: 26
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d4a5ee2e392ac341b2df5b0396baffe
+      internalID: -1984144153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_137
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 132
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cafa658173f363d49bb1f6af4d67a1d0
+      internalID: -968240278
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_138
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 132
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6c5f2edadb0ac0f4d84eb5aca8d84792
+      internalID: -1086030632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_139
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 132
+        width: 5
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 89450b00cd14a1d4d9f6f115fa6df983
+      internalID: 1169837274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_140
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 132
+        width: 5
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c80c0efa9ef39542bce39e312c304ba
+      internalID: -663612683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_141
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 132
+        width: 5
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7bf1b3758df7fc348b1acad5527ffd7a
+      internalID: 1401476902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_142
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 132
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3e99fb4c79c6c3408274fd67ad29aaa
+      internalID: -1343548918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_143
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 131
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15990bd7b82cc734ea0ea104673a1589
+      internalID: -1968617082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_144
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 130
+        width: 11
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1858eaa7506ffcd4eaecb21b94a9524c
+      internalID: -486266297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_145
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 134
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb707a1aa40df2044bab99a7b1540275
+      internalID: -1926325581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_146
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 129
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f75538a57726e040abed5e0f8001377
+      internalID: 1008509533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_147
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 130
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93ea934b30390e04baff0cec1ecc3965
+      internalID: 319797920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_148
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 132
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 16483c7ecfa1b2247aa291a4c93bf5ed
+      internalID: 1840217262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_149
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 116
+        width: 5
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f239831ba61d57c41b9d490462c73b76
+      internalID: -152487214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_150
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 116
+        width: 5
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 175a79f756b57e74898d5f5ccaa18ebe
+      internalID: 1479607500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_151
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 116
+        width: 5
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d74c84075b53bd14c9e857175f1bcd28
+      internalID: 1396359573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_152
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 117
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e68fe166dc060124e84391d26169e82a
+      internalID: 508993995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_153
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 117
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9974108f1ecac84a813a21a572866df
+      internalID: -1153540276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_154
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 117
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f541088b6c4862044aea106742f90454
+      internalID: -1093675115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_155
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 113
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc57396ec549bd74ab31d3199d962cad
+      internalID: 214290864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_156
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 114
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c74859ff6ea46443b6d313cad0c8c13
+      internalID: 1551036207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_157
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 116
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7b7e20faaf481d1489bd9c547eeb0903
+      internalID: 2023967814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_158
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 102
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97c6edc127040304cb938fa89d233135
+      internalID: -1993733966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_159
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 102
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 76eaccd4c88246141b6b9f11ee9df522
+      internalID: 1255440988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_160
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 83
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab7ce3aba4eb24a40b408b33e58132db
+      internalID: -1867775978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_161
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 83
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7261637b7753004c950528e4ed0c6c3
+      internalID: 1767956879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_162
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 72
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5463a92ef7fdebc4ca92ec96f1266790
+      internalID: -179510435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_163
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 61
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00648ea6c48cbec43a6b33a614bd4732
+      internalID: 772058802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_164
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 61
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ee90e01b0c04684583c404e35d3a74d
+      internalID: -728876108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_165
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 64
+        width: 5
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4608fc6300c9d634998613c90287a2ae
+      internalID: 358589785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_166
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 70
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a1b36431314bbf64590e4e396fab6587
+      internalID: -1909080690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_167
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 69
+        width: 4
+        height: 4
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4181c8eedee00d43be2c88f97bd5088
+      internalID: 1973909612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_168
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 71
+        width: 4
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ade40e0d1298a344a05f38ffdbbd232
+      internalID: -197211749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_169
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 64
+        width: 17
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9bc973d8f9e539348ab394f322f51b74
+      internalID: -1909800976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_170
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 66
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78f4c88928e6c8847832545d698a286e
+      internalID: 285989004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_171
+      rect:
+        serializedVersion: 2
+        x: 146
+        y: 66
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a4d75390ad9c1374488b00501802472c
+      internalID: -962142707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_172
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 61
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: daa3b1cfb833a2b4a8c6e21464b315df
+      internalID: 388307542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_173
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 63
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 674d5d3cf334d954d87b6f51d6aca2ea
+      internalID: 2050846381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_174
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 47
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1d60135bdf786674ea54790db646dcbf
+      internalID: -469684195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_175
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 36
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d5de0f8e38b8e84fa016eab8dc4287d
+      internalID: -1460949820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_176
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 36
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bebaaea0d57cfb549a122edec472dc20
+      internalID: -1702426357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_177
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 39
+        width: 5
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7374d8f76e5b0054ea7fe0e0857f2000
+      internalID: 1626828643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_178
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 45
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f747308b603aa384282fd00f2a880898
+      internalID: -1794882827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_179
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 47
+        width: 4
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ee3a02bb2c6d394290c900b5af32c1a
+      internalID: 547155090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_180
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 40
+        width: 17
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 56800442ce16abf4fbd6024a6536b318
+      internalID: 1806032776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_181
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 50
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df61b6694a0dcad44b82a12f0bea3103
+      internalID: -1332679879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_182
+      rect:
+        serializedVersion: 2
+        x: 146
+        y: 50
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c4dc31eb679b3840bd56087dbf0b966
+      internalID: 523697603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_183
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 36
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a4ebb48a9fdd384c8689bfd9708eb5f
+      internalID: -1569569388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_184
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 38
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6549e6062baf9843a8f640158299651
+      internalID: 1379365503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_185
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 44
+        width: 4
+        height: 4
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b5af42f41ff301469fe190c920610bf
+      internalID: -2016412877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_WizardBook_Spritesheet01a_186
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 37
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1a1a404af1c93341998838a9d1ab88c
+      internalID: 1926245216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 8d5f71b054fbc8d469405fc51e7cd1f8
     internalID: 0
     vertices: []
     indices: 
@@ -108,8 +4222,197 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
-    nameFileIdTable: {}
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      UI_WizardBook_Spritesheet01a_0: 680149153
+      UI_WizardBook_Spritesheet01a_1: -2109661902
+      UI_WizardBook_Spritesheet01a_10: -1201068111
+      UI_WizardBook_Spritesheet01a_100: -1976733917
+      UI_WizardBook_Spritesheet01a_101: 666792279
+      UI_WizardBook_Spritesheet01a_102: -296513827
+      UI_WizardBook_Spritesheet01a_103: 833871259
+      UI_WizardBook_Spritesheet01a_104: 1030327175
+      UI_WizardBook_Spritesheet01a_105: -690448115
+      UI_WizardBook_Spritesheet01a_106: -1740729900
+      UI_WizardBook_Spritesheet01a_107: 597741264
+      UI_WizardBook_Spritesheet01a_108: 233083772
+      UI_WizardBook_Spritesheet01a_109: 1892541429
+      UI_WizardBook_Spritesheet01a_11: 550295548
+      UI_WizardBook_Spritesheet01a_110: -601799129
+      UI_WizardBook_Spritesheet01a_111: -2004209285
+      UI_WizardBook_Spritesheet01a_112: -1399838250
+      UI_WizardBook_Spritesheet01a_113: -1075545171
+      UI_WizardBook_Spritesheet01a_114: -485350611
+      UI_WizardBook_Spritesheet01a_115: -266515
+      UI_WizardBook_Spritesheet01a_116: 1147476873
+      UI_WizardBook_Spritesheet01a_117: -623487485
+      UI_WizardBook_Spritesheet01a_118: -1549934490
+      UI_WizardBook_Spritesheet01a_119: -1741201841
+      UI_WizardBook_Spritesheet01a_12: 1447433445
+      UI_WizardBook_Spritesheet01a_120: 947035912
+      UI_WizardBook_Spritesheet01a_121: 860128614
+      UI_WizardBook_Spritesheet01a_122: 230067537
+      UI_WizardBook_Spritesheet01a_123: -1435350727
+      UI_WizardBook_Spritesheet01a_124: 1678563131
+      UI_WizardBook_Spritesheet01a_125: -1647904834
+      UI_WizardBook_Spritesheet01a_126: 713576676
+      UI_WizardBook_Spritesheet01a_127: 1039006696
+      UI_WizardBook_Spritesheet01a_128: 1688387416
+      UI_WizardBook_Spritesheet01a_129: -1171664199
+      UI_WizardBook_Spritesheet01a_13: -1064892030
+      UI_WizardBook_Spritesheet01a_130: -1937177870
+      UI_WizardBook_Spritesheet01a_131: 1936714422
+      UI_WizardBook_Spritesheet01a_132: 216659156
+      UI_WizardBook_Spritesheet01a_133: 736886221
+      UI_WizardBook_Spritesheet01a_134: 1720497132
+      UI_WizardBook_Spritesheet01a_135: -1601505904
+      UI_WizardBook_Spritesheet01a_136: -1984144153
+      UI_WizardBook_Spritesheet01a_137: -968240278
+      UI_WizardBook_Spritesheet01a_138: -1086030632
+      UI_WizardBook_Spritesheet01a_139: 1169837274
+      UI_WizardBook_Spritesheet01a_14: -2088148599
+      UI_WizardBook_Spritesheet01a_140: -663612683
+      UI_WizardBook_Spritesheet01a_141: 1401476902
+      UI_WizardBook_Spritesheet01a_142: -1343548918
+      UI_WizardBook_Spritesheet01a_143: -1968617082
+      UI_WizardBook_Spritesheet01a_144: -486266297
+      UI_WizardBook_Spritesheet01a_145: -1926325581
+      UI_WizardBook_Spritesheet01a_146: 1008509533
+      UI_WizardBook_Spritesheet01a_147: 319797920
+      UI_WizardBook_Spritesheet01a_148: 1840217262
+      UI_WizardBook_Spritesheet01a_149: -152487214
+      UI_WizardBook_Spritesheet01a_15: 1245325419
+      UI_WizardBook_Spritesheet01a_150: 1479607500
+      UI_WizardBook_Spritesheet01a_151: 1396359573
+      UI_WizardBook_Spritesheet01a_152: 508993995
+      UI_WizardBook_Spritesheet01a_153: -1153540276
+      UI_WizardBook_Spritesheet01a_154: -1093675115
+      UI_WizardBook_Spritesheet01a_155: 214290864
+      UI_WizardBook_Spritesheet01a_156: 1551036207
+      UI_WizardBook_Spritesheet01a_157: 2023967814
+      UI_WizardBook_Spritesheet01a_158: -1993733966
+      UI_WizardBook_Spritesheet01a_159: 1255440988
+      UI_WizardBook_Spritesheet01a_16: 55858850
+      UI_WizardBook_Spritesheet01a_160: -1867775978
+      UI_WizardBook_Spritesheet01a_161: 1767956879
+      UI_WizardBook_Spritesheet01a_162: -179510435
+      UI_WizardBook_Spritesheet01a_163: 772058802
+      UI_WizardBook_Spritesheet01a_164: -728876108
+      UI_WizardBook_Spritesheet01a_165: 358589785
+      UI_WizardBook_Spritesheet01a_166: -1909080690
+      UI_WizardBook_Spritesheet01a_167: 1973909612
+      UI_WizardBook_Spritesheet01a_168: -197211749
+      UI_WizardBook_Spritesheet01a_169: -1909800976
+      UI_WizardBook_Spritesheet01a_17: 1193933503
+      UI_WizardBook_Spritesheet01a_170: 285989004
+      UI_WizardBook_Spritesheet01a_171: -962142707
+      UI_WizardBook_Spritesheet01a_172: 388307542
+      UI_WizardBook_Spritesheet01a_173: 2050846381
+      UI_WizardBook_Spritesheet01a_174: -469684195
+      UI_WizardBook_Spritesheet01a_175: -1460949820
+      UI_WizardBook_Spritesheet01a_176: -1702426357
+      UI_WizardBook_Spritesheet01a_177: 1626828643
+      UI_WizardBook_Spritesheet01a_178: -1794882827
+      UI_WizardBook_Spritesheet01a_179: 547155090
+      UI_WizardBook_Spritesheet01a_18: -51016889
+      UI_WizardBook_Spritesheet01a_180: 1806032776
+      UI_WizardBook_Spritesheet01a_181: -1332679879
+      UI_WizardBook_Spritesheet01a_182: 523697603
+      UI_WizardBook_Spritesheet01a_183: -1569569388
+      UI_WizardBook_Spritesheet01a_184: 1379365503
+      UI_WizardBook_Spritesheet01a_185: -2016412877
+      UI_WizardBook_Spritesheet01a_186: 1926245216
+      UI_WizardBook_Spritesheet01a_19: -258327879
+      UI_WizardBook_Spritesheet01a_2: -103872229
+      UI_WizardBook_Spritesheet01a_20: 1533013661
+      UI_WizardBook_Spritesheet01a_21: -2147258639
+      UI_WizardBook_Spritesheet01a_22: -1113870076
+      UI_WizardBook_Spritesheet01a_23: -1301372749
+      UI_WizardBook_Spritesheet01a_24: -2130862905
+      UI_WizardBook_Spritesheet01a_25: 1395813181
+      UI_WizardBook_Spritesheet01a_26: 1715856127
+      UI_WizardBook_Spritesheet01a_27: -1260438386
+      UI_WizardBook_Spritesheet01a_28: -920584200
+      UI_WizardBook_Spritesheet01a_29: -370106937
+      UI_WizardBook_Spritesheet01a_3: -1066988549
+      UI_WizardBook_Spritesheet01a_30: 196911392
+      UI_WizardBook_Spritesheet01a_31: 1777682133
+      UI_WizardBook_Spritesheet01a_32: -159253437
+      UI_WizardBook_Spritesheet01a_33: -1147916707
+      UI_WizardBook_Spritesheet01a_34: -1558286670
+      UI_WizardBook_Spritesheet01a_35: -1510759931
+      UI_WizardBook_Spritesheet01a_36: 1947918838
+      UI_WizardBook_Spritesheet01a_37: -1595992229
+      UI_WizardBook_Spritesheet01a_38: -551408836
+      UI_WizardBook_Spritesheet01a_39: 760456854
+      UI_WizardBook_Spritesheet01a_4: 1506097632
+      UI_WizardBook_Spritesheet01a_40: -1730838696
+      UI_WizardBook_Spritesheet01a_41: -2140795789
+      UI_WizardBook_Spritesheet01a_42: -428125968
+      UI_WizardBook_Spritesheet01a_43: -790496894
+      UI_WizardBook_Spritesheet01a_44: 844112522
+      UI_WizardBook_Spritesheet01a_45: -1486788583
+      UI_WizardBook_Spritesheet01a_46: -1154167321
+      UI_WizardBook_Spritesheet01a_47: 550963694
+      UI_WizardBook_Spritesheet01a_48: 1576145089
+      UI_WizardBook_Spritesheet01a_49: 1985171406
+      UI_WizardBook_Spritesheet01a_5: 1268632026
+      UI_WizardBook_Spritesheet01a_50: -69287074
+      UI_WizardBook_Spritesheet01a_51: 507329265
+      UI_WizardBook_Spritesheet01a_52: -299351642
+      UI_WizardBook_Spritesheet01a_53: 667044396
+      UI_WizardBook_Spritesheet01a_54: 1874418604
+      UI_WizardBook_Spritesheet01a_55: -977919897
+      UI_WizardBook_Spritesheet01a_56: 1233622708
+      UI_WizardBook_Spritesheet01a_57: -334837308
+      UI_WizardBook_Spritesheet01a_58: -452294411
+      UI_WizardBook_Spritesheet01a_59: 172422117
+      UI_WizardBook_Spritesheet01a_6: -727949446
+      UI_WizardBook_Spritesheet01a_60: -532227005
+      UI_WizardBook_Spritesheet01a_61: -477803583
+      UI_WizardBook_Spritesheet01a_62: -2038176741
+      UI_WizardBook_Spritesheet01a_63: -485798881
+      UI_WizardBook_Spritesheet01a_64: -9014402
+      UI_WizardBook_Spritesheet01a_65: 2089486415
+      UI_WizardBook_Spritesheet01a_66: -813459996
+      UI_WizardBook_Spritesheet01a_67: -91345638
+      UI_WizardBook_Spritesheet01a_68: -1651385129
+      UI_WizardBook_Spritesheet01a_69: -1451773362
+      UI_WizardBook_Spritesheet01a_7: 1546213702
+      UI_WizardBook_Spritesheet01a_70: -1643229066
+      UI_WizardBook_Spritesheet01a_71: -464340077
+      UI_WizardBook_Spritesheet01a_72: 1284746147
+      UI_WizardBook_Spritesheet01a_73: 1290647725
+      UI_WizardBook_Spritesheet01a_74: -654241936
+      UI_WizardBook_Spritesheet01a_75: -1402768755
+      UI_WizardBook_Spritesheet01a_76: -468944643
+      UI_WizardBook_Spritesheet01a_77: 479800174
+      UI_WizardBook_Spritesheet01a_78: 1839761931
+      UI_WizardBook_Spritesheet01a_79: 166415942
+      UI_WizardBook_Spritesheet01a_8: 1114663102
+      UI_WizardBook_Spritesheet01a_80: -964014858
+      UI_WizardBook_Spritesheet01a_81: -1184798774
+      UI_WizardBook_Spritesheet01a_82: -273781429
+      UI_WizardBook_Spritesheet01a_83: 80869733
+      UI_WizardBook_Spritesheet01a_84: 2072267364
+      UI_WizardBook_Spritesheet01a_85: 644516174
+      UI_WizardBook_Spritesheet01a_86: 1587466645
+      UI_WizardBook_Spritesheet01a_87: 1030919177
+      UI_WizardBook_Spritesheet01a_88: 1594366804
+      UI_WizardBook_Spritesheet01a_89: -323214039
+      UI_WizardBook_Spritesheet01a_9: 213837934
+      UI_WizardBook_Spritesheet01a_90: 990726882
+      UI_WizardBook_Spritesheet01a_91: -1952797056
+      UI_WizardBook_Spritesheet01a_92: 1383459242
+      UI_WizardBook_Spritesheet01a_93: 1198338220
+      UI_WizardBook_Spritesheet01a_94: 2069958944
+      UI_WizardBook_Spritesheet01a_95: -1364797419
+      UI_WizardBook_Spritesheet01a_96: 1135938992
+      UI_WizardBook_Spritesheet01a_97: -104199828
+      UI_WizardBook_Spritesheet01a_98: -2111691903
+      UI_WizardBook_Spritesheet01a_99: -830834989
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

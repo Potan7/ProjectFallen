@@ -28,6 +28,7 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private CardDetailView cardDetailView;
 
         private Action<int> _cachedCardClickHandler;
+        private Action _onToiletGhostHidden;
 
         // public event Action OnRollDiceClicked;
         public Observable<Unit> OnRollDiceClicked => rollDiceButton.onClick.AsObservable();
@@ -46,15 +47,21 @@ namespace Runtime.Game.UI.GamePlay
             handCards.SetDragUseCallback(_onCardDragUseSubject.OnNext);
             if (toiletGhostOverlay != null)
                 toiletGhostOverlay.SetActive(false);
+
         }
 
-        public void ShowToiletGhost()
+        public void ShowToiletGhost(Action onHidden)
         {
+            _onToiletGhostHidden = onHidden;
             if (toiletGhostOverlay != null)
             {
                 toiletGhostOverlay.SetActive(true);
                 CancelInvoke(nameof(HideToiletGhost));
                 Invoke(nameof(HideToiletGhost), 1.5f);
+            }
+            else
+            {
+                HideToiletGhost();
             }
 
             toiletGhostAudio?.Play();
@@ -64,6 +71,10 @@ namespace Runtime.Game.UI.GamePlay
         {
             if (toiletGhostOverlay != null)
                 toiletGhostOverlay.SetActive(false);
+
+            Action onHidden = _onToiletGhostHidden;
+            _onToiletGhostHidden = null;
+            onHidden?.Invoke();
         }
 
         public void UpdateCurrentPlayer(int playerId)
@@ -137,6 +148,10 @@ namespace Runtime.Game.UI.GamePlay
 
         private void OnDestroy()
         {
+            CancelInvoke(nameof(HideToiletGhost));
+            Action onHidden = _onToiletGhostHidden;
+            _onToiletGhostHidden = null;
+            onHidden?.Invoke();
             _onCardClickedSubject.Dispose();
             _onCardDragUseSubject.Dispose();
         }

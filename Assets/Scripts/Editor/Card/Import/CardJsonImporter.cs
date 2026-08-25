@@ -329,6 +329,7 @@ namespace ProjectFallen.Editor.Card.Import
                 cardType = cardType,
                 actionCardLimitBehavior = actionCardLimitBehavior,
                 skipCounterResponse = source.skipCounterResponse,
+                concealUseAnnouncement = source.concealUseAnnouncement,
                 cardImage = string.IsNullOrWhiteSpace(source.imageAssetPath)
                     ? null
                     : AssetDatabase.LoadAssetAtPath<Sprite>(source.imageAssetPath),

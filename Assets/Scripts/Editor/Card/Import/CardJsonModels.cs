@@ -24,6 +24,7 @@ namespace ProjectFallen.Editor.Card.Import
         public List<string> pools = new();
         public string imageAssetPath;
         public bool skipCounterResponse;
+        public bool concealUseAnnouncement;
         public string actionCardLimitBehavior = "Consume";
         public List<CardRuleJson> conditions = new();
         public CardRuleJson target;

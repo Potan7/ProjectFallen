@@ -5,6 +5,7 @@
   "type": "Trap",
   "pools": ["turn_draft", "effect_draw"],
   "imageAssetPath": "",
+  "concealUseAnnouncement": true,
   "conditions": [],
   "target": {
     "kind": "selectedBoardTile"

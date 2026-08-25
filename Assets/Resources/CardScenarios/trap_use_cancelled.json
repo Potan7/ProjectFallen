@@ -1,0 +1,46 @@
+{
+  "name": "익명 함정 카드도 무효화 카드로 취소 가능",
+  "turnPlayerId": 0,
+  "players": [
+    {
+      "playerId": 0,
+      "position": 0,
+      "hand": ["core:classic_trap"]
+    },
+    {
+      "playerId": 1,
+      "position": 3,
+      "hand": ["core:cancel_any_card", "core:move_card", "core:draw_card"]
+    }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:classic_trap",
+      "selection": { "playerId": 1, "tileIndex": 5 },
+      "counters": [
+        { "playerId": 1, "card": "core:cancel_any_card" }
+      ]
+    },
+    { "type": "nextTurn" },
+    {
+      "type": "useCard",
+      "playerId": 1,
+      "card": "core:move_card"
+    }
+  ],
+  "expect": {
+    "turnPlayerId": 1,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 0 },
+      {
+        "playerId": 1,
+        "position": 5,
+        "handCount": 1,
+        "hasCards": ["core:draw_card"]
+      }
+    ]
+  }
+}

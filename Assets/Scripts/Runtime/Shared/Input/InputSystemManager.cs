@@ -8,6 +8,7 @@ namespace Runtime.Shared.Input
     public class InputSystemManager : IDisposable
     {
         private readonly InputSystem_Actions _inputActions;
+        private bool _keyboardDisabled;
 
         // 마우스 위치: 상태(State)이므로 ReactiveProperty & getter 제공
         private readonly ReactiveProperty<Vector2> _mousePosition = new ReactiveProperty<Vector2>();
@@ -31,6 +32,9 @@ namespace Runtime.Shared.Input
         public ReadOnlyReactiveProperty<Vector2> OnCameraMoveInputChanged => _cameraMoveInput;
         public Vector2 GetCameraMoveInput() => _cameraMoveInput.Value;
 
+        private readonly Subject<Unit> _menuPressed = new();
+        public Observable<Unit> OnMenuPressed => _menuPressed;
+
         public InputSystemManager()
         {
             _inputActions = new InputSystem_Actions();
@@ -47,6 +51,7 @@ namespace Runtime.Shared.Input
 
             _inputActions.Player.Move.performed += OnCameraMovePerformed;
             _inputActions.Player.Move.canceled += OnCameraMoveCanceled;
+            _inputActions.Player.Menu.performed += OnMenuPerformed;
 
             _inputActions.Enable();
         }
@@ -72,8 +77,35 @@ namespace Runtime.Shared.Input
         private void OnCameraMoveCanceled(InputAction.CallbackContext ctx)
             => _cameraMoveInput.Value = Vector2.zero;
 
+        private void OnMenuPerformed(InputAction.CallbackContext ctx)
+            => _menuPressed.OnNext(Unit.Default);
+
+        public void SetInputEnabled(bool enabled)
+        {
+            if (enabled)
+            {
+                if (_keyboardDisabled && Keyboard.current != null)
+                    InputSystem.EnableDevice(Keyboard.current);
+                _keyboardDisabled = false;
+                _inputActions.Enable();
+                return;
+            }
+
+            _inputActions.Disable();
+            _isLeftButtonPressed.Value = false;
+            _isRightButtonPressed.Value = false;
+            _cameraMoveInput.Value = Vector2.zero;
+
+            if (Keyboard.current != null && Keyboard.current.enabled)
+            {
+                InputSystem.DisableDevice(Keyboard.current);
+                _keyboardDisabled = true;
+            }
+        }
+
         public void Dispose()
         {
+            SetInputEnabled(true);
             if (_inputActions != null)
             {
                 _inputActions.UI.Point.performed -= OnPointPerformed;
@@ -87,6 +119,7 @@ namespace Runtime.Shared.Input
 
                 _inputActions.Player.Move.performed -= OnCameraMovePerformed;
                 _inputActions.Player.Move.canceled -= OnCameraMoveCanceled;
+                _inputActions.Player.Menu.performed -= OnMenuPerformed;
 
                 _inputActions.Disable();
                 _inputActions.Dispose();
@@ -100,6 +133,7 @@ namespace Runtime.Shared.Input
             _isLeftButtonPressed.Dispose();
             _isRightButtonPressed.Dispose();
             _cameraMoveInput.Dispose();
+            _menuPressed.Dispose();
         }
     }
 }

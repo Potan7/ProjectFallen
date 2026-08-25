@@ -266,7 +266,10 @@ namespace Runtime.Game.Debugging
                 else if (string.Equals(action.type, "pause", StringComparison.Ordinal))
                 {
                     succeeded = gameStateBroadcaster is NetworkGameManager manager &&
-                                manager.ServerTriggerToiletGhost();
+                                _playerRegistry.TryGet(
+                                    action.playerId,
+                                    out NetworkPlayer pausePlayer) &&
+                                manager.ServerTriggerToiletGhost(pausePlayer.Owner);
                     if (succeeded)
                         executionLog.Add($"액션 {i + 1}: 메뉴 열기 -> 화장실 귀신 발동");
                 }

@@ -11,11 +11,13 @@ namespace Runtime.Game.Network
             int entryId,
             int playerId,
             ulong networkCardId,
+            bool isAnnouncementConcealed,
             bool waitsForCounter,
             CardUseSelection selection,
             int rootEntryId,
             int rootPlayerId,
             ulong rootNetworkCardId,
+            bool isRootAnnouncementConcealed,
             CardUseSelection rootSelection,
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds);

@@ -22,5 +22,9 @@ namespace Runtime.Game.Serialization
         public MovementType MoveType;
         // 능력 이동은 명시적으로 허용한 경우에만 도착 슬롯을 연쇄 발동합니다.
         public bool TriggerBoardSlot;
+
+        // 서버 해석 단계에서만 사용하며 GameplayResolutionOutput이 개별 이동으로 펼칩니다.
+        [System.NonSerialized]
+        internal PlayerMovementData[] AdditionalMovements;
     }
 }

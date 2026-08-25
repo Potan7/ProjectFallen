@@ -1,7 +1,7 @@
+using System;
 using FishNet.Connection;
 using FishNet.Object;
 using Runtime.Game.Card;
-using UnityEngine.InputSystem;
 using VContainer;
 
 namespace Runtime.Game.Network
@@ -9,6 +9,7 @@ namespace Runtime.Game.Network
     public sealed partial class NetworkGameManager
     {
         private Phase3CardStateService _phase3CardState;
+        public event Action MenuOpenApproved;
 
         [Inject]
         public void ConstructPhase3(Phase3CardStateService phase3CardState)
@@ -16,37 +17,49 @@ namespace Runtime.Game.Network
             _phase3CardState = phase3CardState;
         }
 
-        private void Update()
+        public bool RequestMenuOpen()
         {
-            if (IsClientInitialized &&
-                Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-            {
-                CmdNotifyPauseOpened();
-            }
+            if (!IsClientInitialized)
+                return false;
+
+            CmdRequestMenuOpen();
+            return true;
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void CmdNotifyPauseOpened(NetworkConnection caller = null)
+        private void CmdRequestMenuOpen(NetworkConnection caller = null)
         {
-            if (caller is { IsValid: true })
-                ServerTriggerToiletGhost();
+            if (caller is not { IsValid: true })
+                return;
+
+            if (!ServerTriggerToiletGhost(caller))
+                TargetApproveMenuOpen(caller);
+        }
+
+        [TargetRpc]
+        private void TargetApproveMenuOpen(NetworkConnection target)
+        {
+            MenuOpenApproved?.Invoke();
         }
 
         [Server]
-        public bool ServerTriggerToiletGhost()
+        public bool ServerTriggerToiletGhost(NetworkConnection target)
         {
-            if (_phase3CardState == null ||
+            if (target is not { IsValid: true } ||
+                _phase3CardState == null ||
                 !_phase3CardState.TryTriggerToiletGhost(out int ownerPlayerId))
             {
                 return false;
             }
 
-            RpcTriggerToiletGhost(ownerPlayerId);
+            TargetTriggerToiletGhost(target, ownerPlayerId);
             return true;
         }
 
-        [ObserversRpc]
-        private void RpcTriggerToiletGhost(int ownerPlayerId)
+        [TargetRpc]
+        private void TargetTriggerToiletGhost(
+            NetworkConnection target,
+            int ownerPlayerId)
         {
             _stateBridge?.ApplyToiletGhostTriggered(ownerPlayerId);
         }

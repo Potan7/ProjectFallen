@@ -388,28 +388,44 @@ namespace Runtime.Game.Network
             int entryId,
             int playerId,
             ulong networkCardId,
+            bool isAnnouncementConcealed,
             bool waitsForCounter,
             CardUseSelection selection,
             int rootEntryId,
             int rootPlayerId,
             ulong rootNetworkCardId,
+            bool isRootAnnouncementConcealed,
             CardUseSelection rootSelection,
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds)
         {
-            RpcCardUseStarted(
-                cardPlayId,
-                entryId,
-                playerId,
-                networkCardId,
-                waitsForCounter,
-                selection,
-                rootEntryId,
-                rootPlayerId,
-                rootNetworkCardId,
-                rootSelection,
-                rootIsTrapTrigger,
-                responseTimeoutSeconds);
+            TryGetPlayerConnection(playerId, out NetworkConnection sourceOwner);
+            TryGetPlayerConnection(rootPlayerId, out NetworkConnection rootOwner);
+
+            foreach (NetworkConnection target in ServerManager.Clients.Values)
+            {
+                bool revealSource = !isAnnouncementConcealed ||
+                                    sourceOwner != null && target.ClientId == sourceOwner.ClientId;
+                bool revealRoot = !isRootAnnouncementConcealed ||
+                                  rootOwner != null && target.ClientId == rootOwner.ClientId;
+
+                TargetRpcCardUseStarted(
+                    target,
+                    cardPlayId,
+                    entryId,
+                    playerId,
+                    revealSource ? networkCardId : 0UL,
+                    isAnnouncementConcealed,
+                    waitsForCounter,
+                    selection,
+                    rootEntryId,
+                    rootPlayerId,
+                    revealRoot ? rootNetworkCardId : 0UL,
+                    isRootAnnouncementConcealed,
+                    rootSelection,
+                    rootIsTrapTrigger,
+                    responseTimeoutSeconds);
+            }
         }
 
         [Server]
@@ -557,17 +573,20 @@ namespace Runtime.Game.Network
             _stateBridge.ApplyPlayerStatistics(statistics);
         }
 
-        [ObserversRpc]
-        private void RpcCardUseStarted(
+        [TargetRpc]
+        private void TargetRpcCardUseStarted(
+            NetworkConnection target,
             int cardPlayId,
             int entryId,
             int playerId,
             ulong networkCardId,
+            bool isAnnouncementConcealed,
             bool waitsForCounter,
             CardUseSelection selection,
             int rootEntryId,
             int rootPlayerId,
             ulong rootNetworkCardId,
+            bool isRootAnnouncementConcealed,
             CardUseSelection rootSelection,
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds)
@@ -577,11 +596,13 @@ namespace Runtime.Game.Network
                 entryId,
                 playerId,
                 networkCardId,
+                isAnnouncementConcealed,
                 waitsForCounter,
                 selection,
                 rootEntryId,
                 rootPlayerId,
                 rootNetworkCardId,
+                isRootAnnouncementConcealed,
                 rootSelection,
                 rootIsTrapTrigger,
                 responseTimeoutSeconds,
@@ -642,14 +663,21 @@ namespace Runtime.Game.Network
             ArmedTrapInstance trap,
             out NetworkConnection owner)
         {
-            owner = null;
-            if (!_playerRegistry.TryGet(trap.OwnerPlayerId, out NetworkPlayer player) ||
+            return TryGetPlayerConnection(trap.OwnerPlayerId, out owner);
+        }
+
+        private bool TryGetPlayerConnection(
+            int playerId,
+            out NetworkConnection connection)
+        {
+            connection = null;
+            if (!_playerRegistry.TryGet(playerId, out NetworkPlayer player) ||
                 !player.Owner.IsValid)
             {
                 return false;
             }
 
-            owner = player.Owner;
+            connection = player.Owner;
             return true;
         }
 

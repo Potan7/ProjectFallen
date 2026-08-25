@@ -38,8 +38,11 @@ namespace Runtime.Game.Card
             int destination,
             NetworkPlayerRegistry players)
         {
-            int minimum = int.MinValue;
-            int maximum = int.MaxValue;
+            if (destination == currentPosition)
+                return destination;
+
+            bool movingForward = destination > currentPosition;
+            int boundary = movingForward ? int.MaxValue : int.MinValue;
             List<int> playerIds = players.GetSortedPlayerIds();
             for (int i = 0; i < playerIds.Count; i++)
             {
@@ -51,14 +54,27 @@ namespace Runtime.Game.Card
                     continue;
                 }
 
-                minimum = Mathf.Max(minimum, caster.CurrentPosition.Value - PopstarRadius);
-                maximum = Mathf.Min(maximum, caster.CurrentPosition.Value + PopstarRadius);
+                int minimum = caster.CurrentPosition.Value - PopstarRadius;
+                int maximum = caster.CurrentPosition.Value + PopstarRadius;
+                if (movingForward && currentPosition <= maximum && destination >= minimum)
+                    boundary = Mathf.Min(boundary, maximum);
+                else if (!movingForward && currentPosition >= minimum && destination <= maximum)
+                    boundary = Mathf.Max(boundary, minimum);
             }
 
-            return minimum > maximum
-                // 겹친 오라의 허용 구간이 없다면 현재 위치를 가장 안전한 벽으로 취급합니다.
-                ? currentPosition
-                : Mathf.Clamp(destination, minimum, maximum);
+            return movingForward
+                ? Mathf.Min(destination, boundary)
+                : Mathf.Max(destination, boundary);
+        }
+
+        public bool IsPopstarCaster(int playerId)
+        {
+            return _popstarTurnsByCaster.ContainsKey(playerId);
+        }
+
+        public bool IsInsidePopstarRadius(int casterPosition, int position)
+        {
+            return Mathf.Abs(position - casterPosition) <= PopstarRadius;
         }
 
         public void ArmToiletGhost(int ownerPlayerId)

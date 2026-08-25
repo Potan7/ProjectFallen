@@ -153,11 +153,13 @@ namespace Runtime.Game.GameFlow
             text.Append(root.IsTrapTrigger ? "[함정 발동] " : "[카드 사용] ")
                 .Append(Player(root.PlayerId))
                 .Append(" - ")
-                .Append(root.Card.cardName)
+                .Append(CardName(root.Card))
                 .Append(" → ")
                 .Append(Target(root.Selection));
 
-            string effect = string.IsNullOrWhiteSpace(root.Card.cardLogDescription)
+            string effect = root.Card.concealUseAnnouncement
+                ? "???"
+                : string.IsNullOrWhiteSpace(root.Card.cardLogDescription)
                 ? string.IsNullOrWhiteSpace(root.Card.cardDetailedDescription)
                     ? root.Card.cardDescription
                     : root.Card.cardDetailedDescription
@@ -174,7 +176,7 @@ namespace Runtime.Game.GameFlow
                     LogEntry target = Find(chain, counter.ResponseTargetEntryId);
                     text.Append("\n  ").Append(i).Append(". ")
                         .Append(Player(counter.PlayerId)).Append(" - ")
-                        .Append(counter.Card.cardName).Append(" → ");
+                        .Append(CardName(counter.Card)).Append(" → ");
 
                     if (resolution.IsCancelled(counter.EntryId))
                     {
@@ -188,7 +190,7 @@ namespace Runtime.Game.GameFlow
 
             text.Append("\n최종 결과: ");
             if (resolution.IsCancelled(root.EntryId))
-                text.Append(root.Card.cardName).Append(" 무효화");
+                text.Append(CardName(root.Card)).Append(" 무효화");
             else
                 text.Append("효과 적용 → ").Append(Target(resolution.GetSelection(root.EntryId)));
 
@@ -201,7 +203,9 @@ namespace Runtime.Game.GameFlow
             LogEntry target,
             CardResponseResolution resolution)
         {
-            string targetName = target?.Card?.cardName ?? "대상 카드";
+            string targetName = target?.Card == null
+                ? "대상 카드"
+                : CardName(target.Card);
             bool appended = false;
             for (int i = 0; i < (counter.Card.responseEffects?.Count ?? 0); i++)
             {
@@ -240,6 +244,11 @@ namespace Runtime.Game.GameFlow
             }
 
             return null;
+        }
+
+        private static string CardName(CardData card)
+        {
+            return card.concealUseAnnouncement ? "???" : card.cardName;
         }
 
         private string Player(int playerId)

@@ -27,12 +27,14 @@ namespace Runtime.Game.UI.GamePlay
         public readonly int EntryId;
         public readonly int PlayerId;
         public readonly string NamespaceId;
+        public readonly bool IsConcealed;
         public readonly bool WaitsForCounter;
         public readonly CardUseSelection Selection;
         public readonly bool CanLocalRespond;
         public readonly int RootEntryId;
         public readonly int RootPlayerId;
         public readonly string RootNamespaceId;
+        public readonly bool RootIsConcealed;
         public readonly CardUseSelection RootSelection;
         public readonly bool RootIsTrapTrigger;
         public readonly float ResponseTimeoutSeconds;
@@ -42,12 +44,14 @@ namespace Runtime.Game.UI.GamePlay
             int entryId,
             int playerId,
             string namespaceId,
+            bool isConcealed,
             bool waitsForCounter,
             CardUseSelection selection,
             bool canLocalRespond,
             int rootEntryId,
             int rootPlayerId,
             string rootNamespaceId,
+            bool rootIsConcealed,
             CardUseSelection rootSelection,
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds)
@@ -56,12 +60,14 @@ namespace Runtime.Game.UI.GamePlay
             EntryId = entryId;
             PlayerId = playerId;
             NamespaceId = namespaceId;
+            IsConcealed = isConcealed;
             WaitsForCounter = waitsForCounter;
             Selection = selection;
             CanLocalRespond = canLocalRespond;
             RootEntryId = rootEntryId;
             RootPlayerId = rootPlayerId;
             RootNamespaceId = rootNamespaceId;
+            RootIsConcealed = rootIsConcealed;
             RootSelection = rootSelection;
             RootIsTrapTrigger = rootIsTrapTrigger;
             ResponseTimeoutSeconds = responseTimeoutSeconds;

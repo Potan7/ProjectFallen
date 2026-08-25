@@ -72,29 +72,40 @@ namespace Runtime.Game.Network
             int entryId,
             int sourcePlayerId,
             ulong networkCardId,
+            bool isAnnouncementConcealed,
             bool waitsForCounter,
             CardUseSelection selection,
             int rootEntryId,
             int rootPlayerId,
             ulong rootNetworkCardId,
+            bool isRootAnnouncementConcealed,
             CardUseSelection rootSelection,
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds,
             int localClientId)
         {
-            if (!_cardDatabase.TryGetNamespaceId(networkCardId, out string namespaceId))
+            string namespaceId = string.Empty;
+            string rootNamespaceId = string.Empty;
+            CardData sourceCard = null;
+            CardData rootCard = null;
+            bool sourceIdentityVisible = networkCardId != 0UL;
+            bool rootIdentityVisible = rootNetworkCardId != 0UL;
+
+            if (sourceIdentityVisible &&
+                !_cardDatabase.TryGetNamespaceId(networkCardId, out namespaceId))
             {
                 UnityEngine.Debug.LogError(
                     $"[NetworkGameStateBridge] Unknown announced card ID: {networkCardId:X16}.");
                 return false;
             }
 
-            if (!_cardDatabase.TryGetCardData(namespaceId, out CardData sourceCard))
-                return false;
-            if (!_cardDatabase.TryGetNamespaceId(
-                    rootNetworkCardId,
-                    out string rootNamespaceId) ||
-                !_cardDatabase.TryGetCardData(rootNamespaceId, out CardData rootCard))
+            if ((sourceIdentityVisible &&
+                 !_cardDatabase.TryGetCardData(namespaceId, out sourceCard)) ||
+                (rootIdentityVisible &&
+                 (!_cardDatabase.TryGetNamespaceId(
+                      rootNetworkCardId,
+                      out rootNamespaceId) ||
+                  !_cardDatabase.TryGetCardData(rootNamespaceId, out rootCard))))
             {
                 return false;
             }
@@ -110,18 +121,22 @@ namespace Runtime.Game.Network
                                        rootPlayerId,
                                        rootCard,
                                        rootSelection,
-                                       rootIsTrapTrigger);
+                                       rootIsTrapTrigger,
+                                       isAnnouncementConcealed,
+                                       isRootAnnouncementConcealed);
             var announcement = new CardUseAnnouncement(
                 cardPlayId,
                 entryId,
                 sourcePlayerId,
                 namespaceId,
+                isAnnouncementConcealed,
                 waitsForCounter,
                 selection,
                 canLocalRespond,
                 rootEntryId,
                 rootPlayerId,
                 rootNamespaceId,
+                isRootAnnouncementConcealed,
                 rootSelection,
                 rootIsTrapTrigger,
                 responseTimeoutSeconds);
@@ -171,7 +186,9 @@ namespace Runtime.Game.Network
             int rootPlayerId,
             CardData rootCard,
             CardUseSelection rootSelection,
-            bool rootIsTrapTrigger)
+            bool rootIsTrapTrigger,
+            bool currentCardConcealed,
+            bool rootCardConcealed)
         {
             PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
             if (playerInfos == null)
@@ -206,7 +223,9 @@ namespace Runtime.Game.Network
                                 rootPlayerId,
                                 rootCard,
                                 rootSelection,
-                                rootIsTrapTrigger: rootIsTrapTrigger)))
+                                rootIsTrapTrigger: rootIsTrapTrigger),
+                            currentCardConcealed,
+                            rootCardConcealed))
                     {
                         _localPlayerContext.TrySelectControlledPlayer(playerInfo.PlayerId);
                         return true;

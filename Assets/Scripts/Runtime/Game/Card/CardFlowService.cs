@@ -258,6 +258,7 @@ namespace Runtime.Game.Card
             int cardPlayId = NextCardPlayId();
             _isResolvingCardUse = true;
 
+            bool announcementConcealed = card.concealUseAnnouncement;
             bool waitsForCounter = !card.skipCounterResponse;
             var rootEntry = new PendingCardEntry
             {
@@ -290,11 +291,13 @@ namespace Runtime.Game.Card
                     rootEntry.EntryId,
                     player.PlayerId,
                     networkCardId,
+                    announcementConcealed,
                     waitsForCounter,
                     selection,
                     rootEntry.EntryId,
                     player.PlayerId,
                     networkCardId,
+                    announcementConcealed,
                     selection,
                     rootIsTrapTrigger: false,
                     (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
@@ -488,11 +491,13 @@ namespace Runtime.Game.Card
                 IsTrapTrigger = true,
             };
 
+            bool announcementConcealed = trap.SourceCard.concealUseAnnouncement;
+            bool waitsForCounter = !trap.SourceCard.skipCounterResponse;
             BeginPendingCardUse(
                 cardPlayId,
                 rootEntry,
                 requiredClientCount,
-                waitsForCounter: true);
+                waitsForCounter);
             _gameLogService.Begin(
                 cardPlayId,
                 rootEntry.EntryId,
@@ -500,7 +505,8 @@ namespace Runtime.Game.Card
                 rootEntry.Card,
                 rootEntry.Selection,
                 isTrapTrigger: true);
-            RegisterServerKnownNoResponses();
+            if (waitsForCounter)
+                RegisterServerKnownNoResponses();
 
             try
             {
@@ -510,11 +516,13 @@ namespace Runtime.Game.Card
                     rootEntry.EntryId,
                     trap.OwnerPlayerId,
                     networkCardId,
-                    waitsForCounter: true,
+                    announcementConcealed,
+                    waitsForCounter,
                     selection,
                     rootEntry.EntryId,
                     trap.OwnerPlayerId,
                     networkCardId,
+                    announcementConcealed,
                     selection,
                     rootIsTrapTrigger: true,
                     (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
@@ -590,9 +598,21 @@ namespace Runtime.Game.Card
             {
                 HandCard handCard = hand[i];
                 if (handCard.InstanceId != handCardInstanceId ||
-                    !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard) ||
-                    !_cardDatabase.TryGetCardData(announcement.NamespaceId, out CardData currentCard) ||
-                    !_cardDatabase.TryGetCardData(announcement.RootNamespaceId, out CardData rootCard))
+                    !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard))
+                {
+                    continue;
+                }
+
+                CardData currentCard = null;
+                CardData rootCard = null;
+                if ((!string.IsNullOrEmpty(announcement.NamespaceId) &&
+                     !_cardDatabase.TryGetCardData(
+                         announcement.NamespaceId,
+                         out currentCard)) ||
+                    (!string.IsNullOrEmpty(announcement.RootNamespaceId) &&
+                     !_cardDatabase.TryGetCardData(
+                         announcement.RootNamespaceId,
+                         out rootCard)))
                 {
                     continue;
                 }
@@ -609,7 +629,9 @@ namespace Runtime.Game.Card
                         announcement.RootPlayerId,
                         rootCard,
                         announcement.RootSelection,
-                        rootIsTrapTrigger: announcement.RootIsTrapTrigger));
+                        rootIsTrapTrigger: announcement.RootIsTrapTrigger),
+                    announcement.IsConcealed,
+                    announcement.RootIsConcealed);
             }
 
             return false;
@@ -660,7 +682,11 @@ namespace Runtime.Game.Card
 
             CardResponseContext eligibilityContext =
                 CreateResponseContext(responder.PlayerId);
-            if (!CardResponseRules.CanRespond(counterCard, eligibilityContext) ||
+            if (!CardResponseRules.CanRespond(
+                    counterCard,
+                    eligibilityContext,
+                    currentEntry.Card.concealUseAnnouncement,
+                    rootEntry.Card.concealUseAnnouncement) ||
                 !IsSelectionValid(responder.PlayerId, counterSelection, counterCard) ||
                 !_cardDatabase.TryGetNetworkCardId(
                     handCard.NamespaceId,
@@ -705,21 +731,27 @@ namespace Runtime.Game.Card
                 counterEntry.Card,
                 counterEntry.Selection,
                 counterEntry.ResponseTargetEntryId);
-            BeginResponseWindow(counterEntry.EntryId, waitsForCounter: true);
-            RegisterServerKnownNoResponses();
+            bool announcementConcealed = counterCard.concealUseAnnouncement;
+            bool waitsForCounter = !counterCard.skipCounterResponse;
+            BeginResponseWindow(counterEntry.EntryId, waitsForCounter);
+            if (waitsForCounter)
+                RegisterServerKnownNoResponses();
 
             PendingCardEntry root = GetRootEntry();
+            bool rootAnnouncementConcealed = root.Card.concealUseAnnouncement;
             CardResponseResolution projected = ResolveResponseStack();
             gameStateBroadcaster.BroadcastCardUseStarted(
                 cardPlayId,
                 counterEntry.EntryId,
                 responder.PlayerId,
                 networkCardId,
-                waitsForCounter: true,
+                announcementConcealed,
+                waitsForCounter,
                 counterSelection,
                 root.EntryId,
                 root.PlayerId,
                 rootNetworkCardId,
+                rootAnnouncementConcealed,
                 projected.GetSelection(root.EntryId),
                 root.IsTrapTrigger,
                 (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
@@ -811,7 +843,8 @@ namespace Runtime.Game.Card
         private void RegisterServerKnownNoResponses()
         {
             PendingCardEntry currentEntry = GetCurrentEntry();
-            if (currentEntry == null)
+            PendingCardEntry rootEntry = GetRootEntry();
+            if (currentEntry == null || rootEntry == null)
                 return;
 
             var allClientIds = new HashSet<int>();
@@ -840,7 +873,9 @@ namespace Runtime.Game.Card
                     if (player.ServerHasCard(counterCard.namespaceId) &&
                         CardResponseRules.CanRespond(
                             counterCard,
-                            CreateResponseContext(playerId)))
+                            CreateResponseContext(playerId),
+                            currentEntry.Card.concealUseAnnouncement,
+                            rootEntry.Card.concealUseAnnouncement))
                     {
                         clientsWithCounter.Add(clientId);
                         break;

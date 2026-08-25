@@ -30,6 +30,7 @@ MonoBehaviour:
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384000
@@ -210,6 +211,7 @@ MonoBehaviour:
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384022
@@ -317,6 +319,7 @@ MonoBehaviour:
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384033
@@ -386,6 +389,7 @@ MonoBehaviour:
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384041
@@ -498,6 +502,7 @@ MonoBehaviour:
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384053
@@ -633,13 +638,9 @@ MonoBehaviour:
     - effect_draw
     cardName: "\uD31D\uC2A4\uD0C0!"
     cardImage: {fileID: 0}
-    cardDescription: "2\uD134 \uB3D9\uC548 \uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uB294
-      \uB0B4 \uC8FC\uBCC0 3\uCE78 \uBC16\uC73C\uB85C \uC774\uB3D9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
-    cardDetailedDescription: "\uC2DC\uC804\uC790 \uD134 \uAE30\uC900 2\uD134 \uB3D9\uC548
-      \uBAA8\uB4E0 \uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uC758 \uC774\uB3D9 \uBAA9\uC801\uC9C0\uB97C
-      \uC2DC\uC804\uC790 \uC8FC\uBCC0 3\uCE78 \uACBD\uACC4\uB85C \uC81C\uD55C\uD569\uB2C8\uB2E4."
-    cardLogDescription: "2\uD134 \uB3D9\uC548 \uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uC758
-      \uC774\uB3D9\uC744 \uB0B4 \uC8FC\uBCC0 3\uCE78\uC73C\uB85C \uC81C\uD55C\uD569\uB2C8\uB2E4."
+    cardDescription: "2턴 동안 주변 3칸의 플레이어를 가두고, 이동 시 함께 끌고 갑니다."
+    cardDetailedDescription: "주변 3칸 안의 플레이어는 벗어날 수 없고, 내가 이동하면 함께 끌려옵니다."
+    cardLogDescription: "주변 3칸의 플레이어를 가두고 함께 끌고 갑니다."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
@@ -806,13 +807,15 @@ MonoBehaviour:
     cardDescription: "\uB2E4\uC74C\uC5D0 \uB204\uAD70\uAC00 \uBA54\uB274\uB97C \uC5F4\uBA74
       \uAE5C\uC9DD \uC5F0\uCD9C\uC744 \uC7AC\uC0DD\uD569\uB2C8\uB2E4."
     cardDetailedDescription: "\uB204\uAD70\uAC00 ESC\uB85C \uBA54\uB274\uB97C \uC5EC\uB294
-      \uC21C\uAC04 \uBAA8\uB4E0 \uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C \uC810\uD504\uC2A4\uCF00\uC5B4\uC640
-      \uC0AC\uC6B4\uB4DC\uB97C \uD55C \uBC88 \uC7AC\uC0DD\uD569\uB2C8\uB2E4."
+      \uC21C\uAC04 \uBA54\uB274\uB97C \uC5F0 \uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C\uB9CC
+      \uC810\uD504\uC2A4\uCF00\uC5B4\uC640 \uC0AC\uC6B4\uB4DC\uB97C \uD55C
+      \uBC88 \uC7AC\uC0DD\uD569\uB2C8\uB2E4."
     cardLogDescription: "\uB204\uAD70\uAC00 \uBA54\uB274\uB97C \uC5F4\uAE30\uB97C
       \uAE30\uB2E4\uB9BD\uB2C8\uB2E4."
     cardType: 0
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384085
@@ -850,6 +853,7 @@ MonoBehaviour:
     cardType: 1
     actionCardLimitBehavior: 0
     skipCounterResponse: 0
+    concealUseAnnouncement: 1
     useConditions: []
     targetSelector:
       rid: 1758943156240384088

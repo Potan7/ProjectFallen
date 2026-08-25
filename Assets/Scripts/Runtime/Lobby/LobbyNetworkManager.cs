@@ -313,6 +313,23 @@ namespace Runtime.Lobby
         }
 
         [Server]
+        public bool LoadGameSceneForScenario()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                LobbyPlayerInfo playerInfo = PlayerInfos[i];
+                playerInfo.IsReady = true;
+                PlayerInfos[i] = playerInfo;
+            }
+
+            return LoadGameScene();
+#else
+            return false;
+#endif
+        }
+
+        [Server]
         public bool LoadLocalHotseatGame(int playerCount)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

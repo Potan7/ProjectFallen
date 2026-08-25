@@ -84,7 +84,7 @@ namespace Runtime.Game.Card
         {
             context.Services.Phase3State.ArmPopstar(context.OwnerPlayerId);
             context.Output.AddGameLog(
-                $"[팝스타!] P{context.OwnerPlayerId + 1} 주변 3칸에 2턴 동안 이동 벽이 생겼습니다.");
+                $"[팝스타!] P{context.OwnerPlayerId + 1} 주변 3칸에 2턴 동안 이동 장막이 생겼습니다.");
             return UniTask.CompletedTask;
         }
     }
