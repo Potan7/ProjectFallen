@@ -7,6 +7,23 @@ using UnityEngine;
 
 namespace Runtime.Game.UI.GamePlay
 {
+    public readonly struct TrapCardDisplayData
+    {
+        public readonly int InstanceId;
+        public readonly int OwnerPlayerId;
+        public readonly string CardNamespaceId;
+
+        public TrapCardDisplayData(
+            int instanceId,
+            int ownerPlayerId,
+            string cardNamespaceId)
+        {
+            InstanceId = instanceId;
+            OwnerPlayerId = ownerPlayerId;
+            CardNamespaceId = cardNamespaceId;
+        }
+    }
+
     public readonly struct DraftOffer
     {
         public readonly int DraftId;
@@ -89,7 +106,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly ReactiveProperty<bool> ActionCardLimitReached = new(false);
 
         public readonly ObservableDictionary<int, int> PlayerPositions = new();
-        public readonly ObservableDictionary<int, int> GlobalTrapCounts = new();
+        public readonly Dictionary<int, List<TrapCardDisplayData>> ProfileTraps = new();
         public readonly Dictionary<int, PlayerStatisticsData> PlayerStatistics = new();
 
         // 현재 대응 창을 카드 클릭 처리에서도 동일하게 참조합니다.
@@ -105,6 +122,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly Subject<int> OnDraftCompleted = new();
         public readonly Subject<int> OnEmoteShown = new();
         public readonly Subject<int> OnToiletGhostTriggered = new();
+        public readonly Subject<int> OnProfileTrapsChanged = new();
         
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Runtime.Game.UI.GamePlay;
 
 namespace Runtime.Game.UI.Player
 {
@@ -17,7 +18,9 @@ namespace Runtime.Game.UI.Player
             Sprite profileImage,
             Action<int> onClicked,
             Action<int> onEmoteWheelRequested,
-            Action<int> onEmoteSelected)
+            Action<int> onEmoteSelected,
+            Action<TrapCardDisplayData> onTrapHovered,
+            Action<TrapCardDisplayData> onTrapExited)
         {
             if (playerProfileViewPrefab == null || playerProfileContainer == null)
             {
@@ -43,7 +46,9 @@ namespace Runtime.Game.UI.Player
                 profileImage,
                 onClicked,
                 onEmoteWheelRequested,
-                onEmoteSelected);
+                onEmoteSelected,
+                onTrapHovered,
+                onTrapExited);
             _playerProfiles.Add(playerId, playerProfileView);
             return true;
         }

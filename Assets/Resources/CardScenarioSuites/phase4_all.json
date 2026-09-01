@@ -1,0 +1,9 @@
+{
+  "scenarios": [
+    "phase4_prisoners_cooperate",
+    "phase4_prisoners_mixed",
+    "phase4_prisoners_betray",
+    "phase4_even_hit",
+    "phase4_even_miss"
+  ]
+}

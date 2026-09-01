@@ -16,16 +16,19 @@ namespace Runtime.Game.Network
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private ServerCheatCommandService _serverCheatCommandService;
         private NetworkSession _cheatNetworkSession;
+        private ICardDatabase _cheatCardDatabase;
 
         public event Action<bool, string> DebugScenarioCompleted;
 
         [Inject]
         public void ConstructCheats(
             ServerCheatCommandService serverCheatCommandService,
-            NetworkSession networkSession)
+            NetworkSession networkSession,
+            ICardDatabase cardDatabase)
         {
             _serverCheatCommandService = serverCheatCommandService;
             _cheatNetworkSession = networkSession;
+            _cheatCardDatabase = cardDatabase;
         }
 
         public bool RequestDebugDiceRollFromLocalPlayer(int forcedDiceResult)
@@ -46,12 +49,19 @@ namespace Runtime.Game.Network
             if (!IsClientInitialized || string.IsNullOrWhiteSpace(namespaceId))
                 return false;
 
-            int localPlayerId = _localPlayerContext.CurrentPlayerId;
-            if (localPlayerId < 0)
-                return false;
+            namespaceId = namespaceId.Trim();
+            if (!namespaceId.Contains(':'))
+                namespaceId = $"core:{namespaceId}";
 
-            ulong networkCardId =
-                CardNetworkIdUtility.Create(namespaceId).Value;
+            int localPlayerId = _localPlayerContext.CurrentPlayerId;
+            if (localPlayerId < 0 ||
+                !_cheatCardDatabase.TryGetNetworkCardId(
+                    namespaceId,
+                    out ulong networkCardId))
+            {
+                return false;
+            }
+
             CmdRequestDebugGiveCard(localPlayerId, networkCardId);
             return true;
         }

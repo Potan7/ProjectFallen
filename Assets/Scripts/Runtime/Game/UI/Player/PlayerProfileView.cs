@@ -1,15 +1,19 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Runtime.Game.UI.GamePlay;
 
 namespace Runtime.Game.UI.Player
 {
-    public class PlayerProfileView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public class PlayerProfileView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+        IPointerMoveHandler, IPointerExitHandler
     {
         private const int InvalidPointerId = int.MinValue;
+        private const float TrapCardSpacing = 28f;
 
         [Header("UI Elements")]
         [SerializeField] private TextMeshProUGUI playerNameText;
@@ -27,10 +31,16 @@ namespace Runtime.Game.UI.Player
         private Action<int> _onClicked;
         private Action<int> _onEmoteWheelRequested;
         private Action<int> _onEmoteSelected;
+        private readonly List<Image> _globalTrapCards = new();
+        private readonly List<TrapCardDisplayData> _globalTrapData = new();
+        private Action<TrapCardDisplayData> _onTrapHovered;
+        private Action<TrapCardDisplayData> _onTrapExited;
         private Coroutine _emoteCoroutine;
+        private Vector2 _globalTrapCardBasePosition;
 
         private int _playerId;
         private int _pressedPointerId = InvalidPointerId;
+        private int _hoveredTrapIndex = -1;
 
         public int PlayerId => _playerId;
 
@@ -40,7 +50,9 @@ namespace Runtime.Game.UI.Player
             Sprite profileImage,
             Action<int> onClicked,
             Action<int> onEmoteWheelRequested,
-            Action<int> onEmoteSelected)
+            Action<int> onEmoteSelected,
+            Action<TrapCardDisplayData> onTrapHovered,
+            Action<TrapCardDisplayData> onTrapExited)
         {
             _playerId = playerId;
             playerNameText.text = playerName;
@@ -49,6 +61,8 @@ namespace Runtime.Game.UI.Player
             _onClicked = onClicked;
             _onEmoteWheelRequested = onEmoteWheelRequested;
             _onEmoteSelected = onEmoteSelected;
+            _onTrapHovered = onTrapHovered;
+            _onTrapExited = onTrapExited;
 
             if (emoteButton != null)
                 emoteButton.onClick.AddListener(HandleEmoteSelected);
@@ -73,7 +87,80 @@ namespace Runtime.Game.UI.Player
 
         public void SetGlobalTrapCount(int count)
         {
-            globalTrapIndicator.gameObject.SetActive(count > 0);
+            if (globalTrapIndicator == null)
+                return;
+
+            count = Mathf.Max(0, count);
+            if (_globalTrapCards.Count == 0)
+            {
+                _globalTrapCardBasePosition = globalTrapIndicator.rectTransform.anchoredPosition;
+                _globalTrapCards.Add(globalTrapIndicator);
+            }
+
+            while (_globalTrapCards.Count < count)
+            {
+                Image card = Instantiate(globalTrapIndicator, globalTrapIndicator.transform.parent);
+                card.name = $"GlobalTrapCardBack ({_globalTrapCards.Count + 1})";
+                _globalTrapCards.Add(card);
+            }
+
+            float startX = _globalTrapCardBasePosition.x - (count - 1) * TrapCardSpacing * 0.5f;
+            for (int i = 0; i < _globalTrapCards.Count; i++)
+            {
+                _globalTrapCards[i].rectTransform.anchoredPosition = new Vector2(
+                    startX + TrapCardSpacing * i,
+                    _globalTrapCardBasePosition.y);
+                _globalTrapCards[i].gameObject.SetActive(i < count);
+            }
+        }
+
+        public void SetGlobalTraps(IReadOnlyList<TrapCardDisplayData> traps)
+        {
+            ClearTrapHover();
+            _globalTrapData.Clear();
+            if (traps != null)
+            {
+                for (int i = 0; i < traps.Count; i++)
+                    _globalTrapData.Add(traps[i]);
+            }
+
+            SetGlobalTrapCount(_globalTrapData.Count);
+        }
+
+        public void OnPointerMove(PointerEventData eventData)
+        {
+            GameObject hoveredObject = eventData.pointerCurrentRaycast.gameObject;
+            int trapIndex = -1;
+            for (int i = 0; i < _globalTrapData.Count && i < _globalTrapCards.Count; i++)
+            {
+                if (_globalTrapCards[i].gameObject == hoveredObject)
+                {
+                    trapIndex = i;
+                    break;
+                }
+            }
+
+            if (trapIndex == _hoveredTrapIndex)
+                return;
+
+            ClearTrapHover();
+            if (trapIndex < 0)
+                return;
+
+            _hoveredTrapIndex = trapIndex;
+            _onTrapHovered?.Invoke(_globalTrapData[trapIndex]);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            ClearTrapHover();
+        }
+
+        private void ClearTrapHover()
+        {
+            if (_hoveredTrapIndex >= 0 && _hoveredTrapIndex < _globalTrapData.Count)
+                _onTrapExited?.Invoke(_globalTrapData[_hoveredTrapIndex]);
+            _hoveredTrapIndex = -1;
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -142,6 +229,7 @@ namespace Runtime.Game.UI.Player
 
         private void OnDisable()
         {
+            ClearTrapHover();
             _pressedPointerId = InvalidPointerId;
         }
 

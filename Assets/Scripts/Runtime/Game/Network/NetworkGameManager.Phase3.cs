@@ -14,7 +14,10 @@ namespace Runtime.Game.Network
         [Inject]
         public void ConstructPhase3(Phase3CardStateService phase3CardState)
         {
+            if (_phase3CardState != null)
+                _phase3CardState.ToiletGhostCountChanged -= OnToiletGhostCountChanged;
             _phase3CardState = phase3CardState;
+            _phase3CardState.ToiletGhostCountChanged += OnToiletGhostCountChanged;
         }
 
         public bool RequestMenuOpen()
@@ -47,13 +50,47 @@ namespace Runtime.Game.Network
         {
             if (target is not { IsValid: true } ||
                 _phase3CardState == null ||
-                !_phase3CardState.TryTriggerToiletGhost(out int ownerPlayerId))
+                !_phase3CardState.TryTriggerToiletGhost(
+                    out _,
+                    out int ownerPlayerId))
             {
                 return false;
             }
 
             TargetTriggerToiletGhost(target, ownerPlayerId);
             return true;
+        }
+
+        private void OnToiletGhostCountChanged(
+            int instanceId,
+            int ownerPlayerId,
+            int delta)
+        {
+            if (IsServerInitialized &&
+                TryGetPlayerConnection(ownerPlayerId, out NetworkConnection owner))
+            {
+                if (delta > 0)
+                {
+                    TargetUpsertTrapCard(
+                        owner,
+                        instanceId,
+                        ownerPlayerId,
+                        false,
+                        -1,
+                        -1,
+                        "core:toilet_ghost");
+                }
+                else
+                {
+                    TargetRemoveTrapCard(
+                        owner,
+                        instanceId,
+                        false,
+                        -1,
+                        -1,
+                        ownerPlayerId);
+                }
+            }
         }
 
         [TargetRpc]

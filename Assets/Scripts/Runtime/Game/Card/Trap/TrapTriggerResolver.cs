@@ -139,7 +139,12 @@ namespace Runtime.Game.Card
                     output,
                     confirmActivation);
 
-                resolveBoardSlot?.Invoke(movement);
+                bool resolvedEvenTile = await _services.Phase4State.TryResolveEvenTileAsync(
+                    movement.PlayerId,
+                    movement.ToIndex,
+                    output);
+                if (!resolvedEvenTile)
+                    resolveBoardSlot?.Invoke(movement);
             }
         }
 

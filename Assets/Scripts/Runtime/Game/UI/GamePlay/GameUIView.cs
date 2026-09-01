@@ -2,13 +2,16 @@ using System;
 using Cysharp.Text;
 using R3;
 using Runtime.Game.Card;
+using Runtime.Game.GameFlow;
+using Runtime.Shared;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using VContainer;
 
 namespace Runtime.Game.UI.GamePlay
 {
-    // 데이터를 UI에 업데이트하는 클래스
     public class GameUIView : MonoBehaviour
     {
         [Header("UI Elements")]
@@ -27,27 +30,52 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private HandCardContainerView handCards;
         [SerializeField] private CardDetailView cardDetailView;
 
+        [Header("Trap Tooltip")]
+        [SerializeField] private GameObject trapTooltipRoot;
+        [SerializeField] private RectTransform trapTooltipRect;
+        [SerializeField] private Image trapTooltipCardImage;
+        [SerializeField] private TextMeshProUGUI trapTooltipTitleText;
+        [SerializeField] private TextMeshProUGUI trapTooltipDescriptionText;
+
+        private const float TrapTooltipWidth = 500f;
+        private const float TrapTooltipHeight = 290f;
+
         private Action<int> _cachedCardClickHandler;
         private Action _onToiletGhostHidden;
+        private int _playerId;
+        private int _activeTrapTooltipInstanceId;
+        private ICardDatabase _cardDatabase;
+        private NetworkSession _networkSession;
+        private LocalPlayerContext _localPlayerContext;
 
-        // public event Action OnRollDiceClicked;
         public Observable<Unit> OnRollDiceClicked => rollDiceButton.onClick.AsObservable();
-        private readonly Subject<int> _onCardClickedSubject = new Subject<int>();
+        private readonly Subject<int> _onCardClickedSubject = new();
         public Observable<int> OnCardClicked => _onCardClickedSubject.AsObservable();
         private readonly Subject<CardDragUseRequest> _onCardDragUseSubject = new();
         public Observable<CardDragUseRequest> OnCardDragUse => _onCardDragUseSubject;
-        
-        private int _playerId;
+
         public CardUseWindowView CardUseWindow => cardUseWindow;
         public GameLogWindowView GameLogWindow => gameLogWindow;
-        
+
+        [Inject]
+        public void ConstructTrapTooltip(
+            ICardDatabase cardDatabase,
+            NetworkSession networkSession,
+            LocalPlayerContext localPlayerContext)
+        {
+            _cardDatabase = cardDatabase;
+            _networkSession = networkSession;
+            _localPlayerContext = localPlayerContext;
+        }
+
         private void Awake()
         {
             _cachedCardClickHandler = OnClickCard;
             handCards.SetDragUseCallback(_onCardDragUseSubject.OnNext);
             if (toiletGhostOverlay != null)
                 toiletGhostOverlay.SetActive(false);
-
+            if (trapTooltipRoot != null)
+                trapTooltipRoot.SetActive(false);
         }
 
         public void ShowToiletGhost(Action onHidden)
@@ -67,6 +95,131 @@ namespace Runtime.Game.UI.GamePlay
             toiletGhostAudio?.Play();
         }
 
+        public void UpdateCurrentPlayer(int playerId)
+        {
+            currentPlayerIdText.SetText(ZString.Format("Current Player: {0}", playerId));
+            rollDiceButton.interactable = playerId == _playerId;
+        }
+
+        public void UpdateDiceResultText(int result)
+        {
+            diceResultText.SetText(ZString.Format("Dice: {0}", result));
+        }
+
+        public void DisableGameInput() => rollDiceButton.interactable = false;
+
+        public void SetPlayerId(int playerId)
+        {
+            _playerId = playerId;
+            playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
+        }
+
+        public void AddHandCard(HandCard handCard, CardData card) => handCards.Add(handCard, card, null);
+        public void RemoveHandCard(int instanceId) => handCards.Remove(instanceId);
+        public void ClearHandCards() => handCards.ClearImmediate();
+        public void SetHandCardFilter(Predicate<int> usabilityFilter) => handCards.SetUsabilityFilter(usabilityFilter);
+        public void ShowAllHandCards() => handCards.ShowAll();
+
+        public bool TryTakeHandCardTransform(int instanceId, out RectTransform cardTransform)
+        {
+            return handCards.TryTakeCardTransform(instanceId, out cardTransform);
+        }
+
+        public void ConfigureCardDetails(DraftWindowView draftWindow)
+        {
+            handCards.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
+            cardUseWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
+            draftWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
+        }
+
+        public void ShowTrapDetail(TrapCardDisplayData trap)
+        {
+            if (trapTooltipRoot == null)
+                return;
+
+            string ownerName = GetPlayerName(trap.OwnerPlayerId);
+            CardData revealedCard = null;
+            if (_localPlayerContext != null &&
+                trap.OwnerPlayerId == _localPlayerContext.CurrentPlayerId &&
+                !string.IsNullOrWhiteSpace(trap.CardNamespaceId))
+            {
+                _cardDatabase.TryGetCardData(trap.CardNamespaceId, out revealedCard);
+            }
+
+            _activeTrapTooltipInstanceId = trap.InstanceId;
+            trapTooltipCardImage.sprite = revealedCard?.cardImage;
+            trapTooltipCardImage.enabled = revealedCard?.cardImage != null;
+
+            if (revealedCard != null)
+            {
+                trapTooltipTitleText.SetText(revealedCard.cardName);
+                trapTooltipDescriptionText.SetText(
+                    string.IsNullOrWhiteSpace(revealedCard.cardDetailedDescription)
+                        ? revealedCard.cardDescription
+                        : $"{revealedCard.cardDescription}\n{revealedCard.cardDetailedDescription}");
+            }
+            else
+            {
+                trapTooltipTitleText.SetText("설치된 함정카드");
+                trapTooltipDescriptionText.SetText(
+                    ZString.Format("시전자: {0}", ownerName));
+            }
+
+            trapTooltipRoot.SetActive(true);
+            trapTooltipRoot.transform.SetAsLastSibling();
+            FollowTrapTooltipPointer();
+        }
+
+        public void HideTrapDetail(TrapCardDisplayData trap)
+        {
+            if (trapTooltipRoot != null && _activeTrapTooltipInstanceId == trap.InstanceId)
+                trapTooltipRoot.SetActive(false);
+        }
+
+        private void Update() => FollowTrapTooltipPointer();
+
+        private void FollowTrapTooltipPointer()
+        {
+            if (trapTooltipRoot == null ||
+                !trapTooltipRoot.activeSelf ||
+                trapTooltipRect == null ||
+                Mouse.current == null)
+            {
+                return;
+            }
+
+            RectTransform canvasRect = transform as RectTransform;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    canvasRect,
+                    Mouse.current.position.ReadValue(),
+                    null,
+                    out Vector2 pointer))
+            {
+                return;
+            }
+
+            Rect bounds = canvasRect.rect;
+            Vector2 position = pointer + new Vector2(18f, -18f);
+            position.x = Mathf.Clamp(position.x, bounds.xMin, bounds.xMax - TrapTooltipWidth);
+            position.y = Mathf.Clamp(position.y, bounds.yMin + TrapTooltipHeight, bounds.yMax);
+            trapTooltipRect.anchoredPosition = position;
+        }
+
+        private string GetPlayerName(int playerId)
+        {
+            PlayerInfo[] players = _networkSession?.PlayerInfos;
+            if (players != null)
+            {
+                for (int i = 0; i < players.Length; i++)
+                {
+                    if (players[i].PlayerId == playerId)
+                        return players[i].PlayerName;
+                }
+            }
+
+            return $"P{playerId + 1}";
+        }
+
         private void HideToiletGhost()
         {
             if (toiletGhostOverlay != null)
@@ -77,74 +230,7 @@ namespace Runtime.Game.UI.GamePlay
             onHidden?.Invoke();
         }
 
-        public void UpdateCurrentPlayer(int playerId)
-        {
-            currentPlayerIdText.SetText(ZString.Format("Current Player: {0}", playerId));
-
-            bool isPlayerTurn = playerId == _playerId;
-            rollDiceButton.interactable = isPlayerTurn;
-        }
-
-        public void UpdateDiceResultText(int result)
-        {
-            diceResultText.SetText(ZString.Format("Dice: {0}", result));
-        }
-
-        public void DisableGameInput()
-        {
-            rollDiceButton.interactable = false;
-        }
-
-        public void SetPlayerId(int playerId)
-        {
-            _playerId = playerId;
-            playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
-        }
-
-        public void AddHandCard(HandCard handCard, CardData card)
-        {
-            handCards.Add(handCard, card, null);
-        }
-
-        public void RemoveHandCard(int instanceId)
-        {
-            handCards.Remove(instanceId);
-        }
-
-        public void ClearHandCards()
-        {
-            handCards.ClearImmediate();
-        }
-
-        public void SetHandCardFilter(Predicate<int> usabilityFilter)
-        {
-            handCards.SetUsabilityFilter(usabilityFilter);
-        }
-
-        public void ShowAllHandCards()
-        {
-            handCards.ShowAll();
-        }
-
-        public bool TryTakeHandCardTransform(
-            int instanceId,
-            out RectTransform cardTransform)
-        {
-            return handCards.TryTakeCardTransform(instanceId, out cardTransform);
-        }
-
-        public void ConfigureCardDetails(DraftWindowView draftWindow)
-        {
-            // 카드가 표시되는 위치와 관계없이 하나의 상세 패널을 공유합니다.
-            handCards.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
-            cardUseWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
-            draftWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
-        }
-
-        private void OnClickCard(int instanceId)
-        {
-            _onCardClickedSubject.OnNext(instanceId);
-        }
+        private void OnClickCard(int instanceId) => _onCardClickedSubject.OnNext(instanceId);
 
         private void OnDestroy()
         {

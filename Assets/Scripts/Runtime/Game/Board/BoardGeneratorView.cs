@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using Runtime.Game.Presentation;
 using Runtime.Game.Presentation.PlayerPiece;
 using Runtime.Shared;
+using Runtime.Game.UI.GamePlay;
 using TMPro;
 using UnityEngine;
 using VContainer;
@@ -32,6 +33,8 @@ namespace Runtime.Game.Board
         private NetworkSession _networkSession;
         private Action<TileObject> _tileClickAction;
         private Action<PlayerPieceView> _playerPieceClickAction;
+        private Action<TrapCardDisplayData> _trapHoverAction;
+        private Action<TrapCardDisplayData> _trapExitAction;
 
         // private readonly Dictionary<int, PlayerPieceView> _playerPieces = new();
         // private readonly Dictionary<int, int> _playerLineIndices = new();
@@ -91,13 +94,16 @@ namespace Runtime.Game.Board
             IBoardService boardService,
             IObjectResolver container,
             NetworkSession networkSession,
-            BoardInteractionController interactionController)
+            BoardInteractionController interactionController,
+            GameUIView gameUIView)
         {
             _boardService = boardService;
             _container = container;
             _networkSession = networkSession;
             _tileClickAction = interactionController.TileClickAction;
             _playerPieceClickAction = interactionController.PlayerPieceClickAction;
+            _trapHoverAction = gameUIView.ShowTrapDetail;
+            _trapExitAction = gameUIView.HideTrapDetail;
         }
 
         private async void Start()
@@ -194,7 +200,9 @@ namespace Runtime.Game.Board
                         playerId,
                         tileIndex,
                         slot,
-                        _tileClickAction);
+                        _tileClickAction,
+                        _trapHoverAction,
+                        _trapExitAction);
                     _tileObjects[flatIndex].SetTileColor(
                         slot?.DisplayColor ?? Color.white);
                 }

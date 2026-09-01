@@ -95,13 +95,16 @@ namespace Runtime.Game.GameFlow
 
             if (followers != null)
             {
-                int amount = destination - currentPosition;
                 var additional = new List<PlayerMovementData>(followers.Count);
                 for (int i = 0; i < followers.Count; i++)
                 {
                     NetworkPlayer follower = followers[i];
                     int from = follower.CurrentPosition.Value;
-                    int to = _boardService.CalculateMovedPosition(from, amount);
+                    int to = _phase3State.GetPopstarFollowerDestination(
+                        currentPosition,
+                        destination,
+                        from);
+                    to = _boardService.CalculateMovedPosition(0, to);
                     if (from == to)
                         continue;
 

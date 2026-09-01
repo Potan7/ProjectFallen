@@ -367,7 +367,7 @@ namespace ProjectFallen.Editor.Card.Import
                     CardJsonRuleFactory.CreateResponseEffect(source.responseEffects[i]));
             }
 
-            if (cardType != CardType.Trap)
+            if (cardType != CardType.Trap || source.trap == null)
                 return card;
 
             TrapJson trap = source.trap;

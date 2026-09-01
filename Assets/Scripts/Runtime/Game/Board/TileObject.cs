@@ -1,24 +1,34 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using Runtime.Game.UI.GamePlay;
 
 namespace Runtime.Game.Board
 {
     /// <summary>
     /// 타일 슬롯 하나에 대응하는 오브젝트를 나타내는 클래스입니다.
     /// </summary>
-    public class TileObject : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public class TileObject : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+        IPointerMoveHandler, IPointerExitHandler
     {
         [SerializeField] private SpriteRenderer tileSpriteRenderer;
         [SerializeField] private GameObject trapIndicator;
         [SerializeField] private GameObject secretTrapIndicator;
 
         private const int InvalidPointerId = int.MinValue;
+        private const float TrapCardSpacing = 0.37f;
 
         private Action<TileObject> _onClicked;
+        private Action<TrapCardDisplayData> _onTrapHovered;
+        private Action<TrapCardDisplayData> _onTrapExited;
+        private readonly List<GameObject> _trapCards = new();
+        private readonly List<TrapCardDisplayData> _trapCardData = new();
         private int _pressedPointerId = InvalidPointerId;
         private int _trapIndicatorCount;
         private int _secretTrapIndicatorCount;
+        private Vector3 _trapCardBasePosition;
+        private int _hoveredTrapIndex = -1;
 
         public int PlayerId { get; private set; } = -1;
         public int TileIndex { get; private set; } = -1;
@@ -28,19 +38,20 @@ namespace Runtime.Game.Board
             int playerId,
             int tileIndex,
             BoardSlotDefinition slot,
-            Action<TileObject> onClicked)
+            Action<TileObject> onClicked,
+            Action<TrapCardDisplayData> onTrapHovered,
+            Action<TrapCardDisplayData> onTrapExited)
         {
             PlayerId = playerId;
             TileIndex = tileIndex;
             Slot = slot;
             _onClicked = onClicked;
+            _onTrapHovered = onTrapHovered;
+            _onTrapExited = onTrapExited;
 
             _trapIndicatorCount = 0;
             _secretTrapIndicatorCount = 0;
-            if (trapIndicator != null)
-                trapIndicator.SetActive(false);
-            if (secretTrapIndicator != null)
-                secretTrapIndicator.SetActive(false);
+            SetTrapCardCount(0);
         }
 
         public void SetTileColor(Color color)
@@ -84,21 +95,133 @@ namespace Runtime.Game.Board
                 _secretTrapIndicatorCount = Mathf.Max(
                     0,
                     _secretTrapIndicatorCount + (visible ? 1 : -1));
-                if (secretTrapIndicator != null)
-                    secretTrapIndicator.SetActive(_secretTrapIndicatorCount > 0);
+            }
+            else
+            {
+                _trapIndicatorCount = Mathf.Max(
+                    0,
+                    _trapIndicatorCount + (visible ? 1 : -1));
+            }
+
+            SetTrapCardCount(_trapIndicatorCount + _secretTrapIndicatorCount);
+        }
+
+        public void UpsertTrapCard(TrapCardDisplayData trap)
+        {
+            for (int i = 0; i < _trapCardData.Count; i++)
+            {
+                if (_trapCardData[i].InstanceId != trap.InstanceId)
+                    continue;
+
+                // 공개 정보 RPC가 늦게 도착해도 소유자에게 먼저 온 카드 ID를 지우지 않습니다.
+                if (string.IsNullOrWhiteSpace(trap.CardNamespaceId) &&
+                    !string.IsNullOrWhiteSpace(_trapCardData[i].CardNamespaceId))
+                {
+                    return;
+                }
+
+                _trapCardData[i] = trap;
                 return;
             }
 
-            // 같은 타일에 함정이 겹치면 마지막 함정이 사라질 때까지 표시를 유지합니다.
-            _trapIndicatorCount = Mathf.Max(
-                0,
-                _trapIndicatorCount + (visible ? 1 : -1));
-            if (trapIndicator != null)
-                trapIndicator.SetActive(_trapIndicatorCount > 0);
+            _trapCardData.Add(trap);
+            SetTrapCardCount(_trapCardData.Count);
+        }
+
+        public void RemoveTrapCard(int instanceId)
+        {
+            for (int i = 0; i < _trapCardData.Count; i++)
+            {
+                if (_trapCardData[i].InstanceId != instanceId)
+                    continue;
+
+                if (_hoveredTrapIndex == i)
+                    ClearTrapHover();
+                _trapCardData.RemoveAt(i);
+                SetTrapCardCount(_trapCardData.Count);
+                return;
+            }
+        }
+
+        public void ClearTrapIndicators()
+        {
+            ClearTrapHover();
+            _trapCardData.Clear();
+            _trapIndicatorCount = 0;
+            _secretTrapIndicatorCount = 0;
+            SetTrapCardCount(0);
+        }
+
+        public void OnPointerMove(PointerEventData eventData)
+        {
+            GameObject hoveredObject = eventData.pointerCurrentRaycast.gameObject;
+            int trapIndex = -1;
+            for (int i = 0; i < _trapCardData.Count && i < _trapCards.Count; i++)
+            {
+                if (_trapCards[i] == hoveredObject)
+                {
+                    trapIndex = i;
+                    break;
+                }
+            }
+
+            if (trapIndex == _hoveredTrapIndex)
+                return;
+
+            ClearTrapHover();
+            if (trapIndex < 0)
+                return;
+
+            _hoveredTrapIndex = trapIndex;
+            _onTrapHovered?.Invoke(_trapCardData[trapIndex]);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            ClearTrapHover();
+        }
+
+        private void ClearTrapHover()
+        {
+            if (_hoveredTrapIndex >= 0 && _hoveredTrapIndex < _trapCardData.Count)
+                _onTrapExited?.Invoke(_trapCardData[_hoveredTrapIndex]);
+            _hoveredTrapIndex = -1;
+        }
+
+        private void SetTrapCardCount(int count)
+        {
+            if (trapIndicator == null)
+                return;
+
+            if (_trapCards.Count == 0)
+            {
+                _trapCardBasePosition = trapIndicator.transform.localPosition;
+                _trapCards.Add(trapIndicator);
+                if (secretTrapIndicator != null && secretTrapIndicator != trapIndicator)
+                    _trapCards.Add(secretTrapIndicator);
+            }
+
+            while (_trapCards.Count < count)
+            {
+                GameObject card = Instantiate(trapIndicator, trapIndicator.transform.parent);
+                card.name = $"TrapCardBack ({_trapCards.Count + 1})";
+                _trapCards.Add(card);
+            }
+
+            float startX = _trapCardBasePosition.x - (count - 1) * TrapCardSpacing * 0.5f;
+            for (int i = 0; i < _trapCards.Count; i++)
+            {
+                _trapCards[i].transform.localPosition = new Vector3(
+                    startX + TrapCardSpacing * i,
+                    _trapCardBasePosition.y,
+                    _trapCardBasePosition.z);
+                _trapCards[i].SetActive(i < count);
+            }
         }
 
         private void OnDisable()
         {
+            ClearTrapHover();
             _pressedPointerId = InvalidPointerId;
         }
     }

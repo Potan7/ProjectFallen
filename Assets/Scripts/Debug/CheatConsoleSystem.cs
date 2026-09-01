@@ -189,7 +189,7 @@ namespace Debugging
             if (string.IsNullOrWhiteSpace(namespaceId) ||
                 namespaceId.Contains(' '))
             {
-                SetResultText("Usage: give_card <namespace:id>", Color.red);
+                SetResultText("Usage: give <namespace:id|localId>", Color.red);
                 return;
             }
 
@@ -198,7 +198,11 @@ namespace Debugging
 
             if (!gameManager.RequestDebugGiveCardToLocalPlayer(namespaceId))
             {
-                SetResultText("Failed to submit the give-card request.", Color.red);
+                SetResultText(
+                    ZString.Format(
+                        "Unknown card ID or card catalog is not ready: {0}.",
+                        namespaceId),
+                    Color.red);
                 return;
             }
 

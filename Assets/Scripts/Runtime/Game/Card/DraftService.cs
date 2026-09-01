@@ -11,6 +11,7 @@ namespace Runtime.Game.Card
     public sealed class DraftService
     {
         private const string HostExcludedCardId = "core:this_game_is_boring";
+        private const string CooperationCardId = "core:how_we_work";
         private sealed class PendingDraft
         {
             public int DraftId;
@@ -60,20 +61,27 @@ namespace Runtime.Game.Card
             bool excludeHostCard =
                 _playerRegistry.TryGetHostPlayer(out NetworkPlayer host) &&
                 host.PlayerId == playerId;
+            bool excludeCooperationCard =
+                _playerRegistry.GetSortedPlayerIds().Count < 3;
+            int excludedCardCount =
+                (excludeHostCard ? 1 : 0) +
+                (excludeCooperationCard ? 1 : 0);
             if (!_cardService.TryDrawCards(
                     poolId,
-                    candidateCount + (excludeHostCard ? 1 : 0),
+                    candidateCount + excludedCardCount,
                     pending.Candidates))
             {
                 return null;
             }
 
             if (excludeHostCard)
-            {
                 pending.Candidates.Remove(HostExcludedCardId);
-                if (pending.Candidates.Count > candidateCount)
-                    pending.Candidates.RemoveAt(pending.Candidates.Count - 1);
-            }
+
+            if (excludeCooperationCard)
+                pending.Candidates.Remove(CooperationCardId);
+
+            while (pending.Candidates.Count > candidateCount)
+                pending.Candidates.RemoveAt(pending.Candidates.Count - 1);
 
             if (pending.Candidates.Count != candidateCount)
             {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Runtime.Game.Network;
 using UnityEngine;
@@ -10,10 +11,12 @@ namespace Runtime.Game.Card
         private const int PopstarCasterTurns = 2;
 
         private readonly Dictionary<int, int> _popstarTurnsByCaster = new();
-        private readonly HashSet<int> _toiletGhostOwners = new();
+        private readonly List<ToiletGhostTrap> _toiletGhostTraps = new();
+        private int _nextToiletGhostInstanceId = -1000000;
 
         public int ActivePopstarCount => _popstarTurnsByCaster.Count;
         public int ToiletGhostTriggerCount { get; private set; }
+        public event Action<int, int, int> ToiletGhostCountChanged;
 
         public void ArmPopstar(int casterPlayerId)
         {
@@ -77,33 +80,72 @@ namespace Runtime.Game.Card
             return Mathf.Abs(position - casterPosition) <= PopstarRadius;
         }
 
-        public void ArmToiletGhost(int ownerPlayerId)
+        public int GetPopstarFollowerDestination(
+            int casterFrom,
+            int casterTo,
+            int followerPosition)
         {
-            _toiletGhostOwners.Add(ownerPlayerId);
+            if (casterTo > casterFrom)
+                return Mathf.Max(followerPosition, casterTo - PopstarRadius);
+
+            if (casterTo < casterFrom)
+                return Mathf.Min(followerPosition, casterTo + PopstarRadius);
+
+            return followerPosition;
         }
 
-        public bool TryTriggerToiletGhost(out int ownerPlayerId)
+        public void ArmToiletGhost(int ownerPlayerId)
         {
+            int instanceId = _nextToiletGhostInstanceId--;
+            _toiletGhostTraps.Add(new ToiletGhostTrap(instanceId, ownerPlayerId));
+            ToiletGhostCountChanged?.Invoke(instanceId, ownerPlayerId, 1);
+        }
+
+        public bool TryTriggerToiletGhost(
+            out int instanceId,
+            out int ownerPlayerId)
+        {
+            instanceId = 0;
             ownerPlayerId = -1;
-            foreach (int candidate in _toiletGhostOwners)
+            int selectedIndex = -1;
+            for (int i = 0; i < _toiletGhostTraps.Count; i++)
             {
-                if (ownerPlayerId < 0 || candidate < ownerPlayerId)
-                    ownerPlayerId = candidate;
+                ToiletGhostTrap candidate = _toiletGhostTraps[i];
+                if (ownerPlayerId < 0 || candidate.OwnerPlayerId < ownerPlayerId)
+                {
+                    selectedIndex = i;
+                    instanceId = candidate.InstanceId;
+                    ownerPlayerId = candidate.OwnerPlayerId;
+                }
             }
 
             if (ownerPlayerId < 0)
                 return false;
 
-            _toiletGhostOwners.Remove(ownerPlayerId);
+            _toiletGhostTraps.RemoveAt(selectedIndex);
             ToiletGhostTriggerCount++;
+            ToiletGhostCountChanged?.Invoke(instanceId, ownerPlayerId, -1);
             return true;
         }
 
         public void Clear()
         {
             _popstarTurnsByCaster.Clear();
-            _toiletGhostOwners.Clear();
+            _toiletGhostTraps.Clear();
+            _nextToiletGhostInstanceId = -1000000;
             ToiletGhostTriggerCount = 0;
+        }
+
+        private readonly struct ToiletGhostTrap
+        {
+            public readonly int InstanceId;
+            public readonly int OwnerPlayerId;
+
+            public ToiletGhostTrap(int instanceId, int ownerPlayerId)
+            {
+                InstanceId = instanceId;
+                OwnerPlayerId = ownerPlayerId;
+            }
         }
     }
 }

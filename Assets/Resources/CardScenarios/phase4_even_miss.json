@@ -1,0 +1,27 @@
+{
+  "name": "4단계 - 홀짝 타일 실패",
+  "turnPlayerId": 0,
+  "players": [
+    { "playerId": 0, "position": 0, "hand": ["core:this_is_even"] },
+    { "playerId": 1, "position": 0, "hand": ["core:draw_card"] }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:this_is_even",
+      "selection": { "playerId": 1 }
+    },
+    { "type": "nextTurn" },
+    { "type": "roll", "playerId": 1, "dice": 3, "choice": 0, "miniGameDice": 3 }
+  ],
+  "expect": {
+    "turnPlayerId": 1,
+    "winnerPlayerId": -1,
+    "activeEvenTileCount": 0,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 0 },
+      { "playerId": 1, "position": 1, "handCount": 0 }
+    ]
+  }
+}

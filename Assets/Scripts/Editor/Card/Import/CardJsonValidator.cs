@@ -31,6 +31,12 @@ namespace ProjectFallen.Editor.Card.Import
                 "preserveAndDuplicateLandedTrap", "discardMatchingAllOthers",
                 "resolveCooperation", "armPopstar", "retreatByEmoteCount",
                 "stealRandomHostCard", "armToiletGhost",
+                "resolvePrisonersDilemma", "armEvenTile",
+            };
+        private static readonly HashSet<string> DelayedTrapEffectKinds =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "armToiletGhost",
             };
         private static readonly HashSet<string> ResponseConditionKinds =
             new(StringComparer.OrdinalIgnoreCase)
@@ -253,9 +259,12 @@ namespace ProjectFallen.Editor.Card.Import
 
             if (cardType == CardType.Trap)
             {
-                if (!ContainsKind(card.effects, "armTrap"))
-                    report.AddError($"{location}: Trap 카드에는 armTrap 효과가 필요합니다.");
-                ValidateTrap(card.trap, location, report);
+                if (ContainsKind(card.effects, "armTrap"))
+                    ValidateTrap(card.trap, location, report);
+                else if (!ContainsAnyKind(card.effects, DelayedTrapEffectKinds))
+                    report.AddError($"{location}: Trap 카드에는 지연 발동 효과가 필요합니다.");
+                else if (card.trap != null)
+                    report.AddError($"{location}: trap 데이터에는 armTrap 효과가 필요합니다.");
             }
             else if (card.trap != null || ContainsKind(card.effects, "armTrap"))
             {
@@ -445,6 +454,21 @@ namespace ProjectFallen.Editor.Card.Import
                 {
                     return true;
                 }
+            }
+
+            return false;
+        }
+
+        private static bool ContainsAnyKind(
+            IReadOnlyList<CardRuleJson> rules,
+            HashSet<string> expectedKinds)
+        {
+            if (rules == null)
+                return false;
+            for (int i = 0; i < rules.Count; i++)
+            {
+                if (rules[i] != null && expectedKinds.Contains(rules[i].kind))
+                    return true;
             }
 
             return false;

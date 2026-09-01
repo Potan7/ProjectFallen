@@ -91,7 +91,8 @@ namespace Runtime.Game.Card
 
         private static bool IsCardConfigurationValid(in CardRuleContext context, CardData cardData)
         {
-            if (cardData.cardType != CardType.Trap)
+            // 자체 지연 발동 로직을 쓰는 함정은 일반 효과처럼 설치됩니다.
+            if (cardData.cardType != CardType.Trap || !ContainsArmTrapEffect(cardData))
                 return true;
 
             TrapDefinition definition = cardData.trapDefinition;

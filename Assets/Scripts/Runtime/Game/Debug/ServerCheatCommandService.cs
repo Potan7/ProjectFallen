@@ -33,6 +33,7 @@ namespace Runtime.Game.Debugging
         private readonly VictoryService _victoryService;
         private readonly Phase2CardStateService _phase2State;
         private readonly Phase3CardStateService _phase3State;
+        private readonly Phase4CardStateService _phase4State;
         private readonly PlayerStatisticsService _statistics;
         private readonly TurnStartService _turnStartService;
 
@@ -51,6 +52,7 @@ namespace Runtime.Game.Debugging
             VictoryService victoryService,
             Phase2CardStateService phase2State,
             Phase3CardStateService phase3State,
+            Phase4CardStateService phase4State,
             PlayerStatisticsService statistics,
             TurnStartService turnStartService)
         {
@@ -68,6 +70,7 @@ namespace Runtime.Game.Debugging
             _victoryService = victoryService;
             _phase2State = phase2State;
             _phase3State = phase3State;
+            _phase4State = phase4State;
             _statistics = statistics;
             _turnStartService = turnStartService;
         }
@@ -174,6 +177,7 @@ namespace Runtime.Game.Debugging
             _trapRegistry.Clear();
             _phase2State.Clear();
             _phase3State.Clear();
+            _phase4State.Clear();
             _statistics.Clear();
             _cardFlowService.ServerResetActionCardLimit();
             gameStateBroadcaster.BroadcastActionCardLimitReached(false);
@@ -404,6 +408,11 @@ namespace Runtime.Game.Debugging
                 $"액션 {actionIndex + 1}: P{action.playerId}가 " +
                     $"{action.card} 사용 -> {FormatSelection(selection, card)}");
 
+            if (action.choice >= 0)
+                _phase4State.DebugQueueChoice(action.playerId, action.choice);
+            if (action.targetChoice >= 0)
+                _phase4State.DebugQueueChoice(selection.PlayerId, action.targetChoice);
+
             UniTask<bool> useTask = _cardFlowService.ServerTryUseCardAsync(
                 player,
                 handCard.InstanceId,
@@ -478,6 +487,11 @@ namespace Runtime.Game.Debugging
             }
 
             int startPosition = player.CurrentPosition.Value;
+            if (action.choice >= 0)
+                _phase4State.DebugQueueChoice(action.playerId, action.choice);
+            if (action.miniGameDice >= 0)
+                _phase4State.DebugQueueDice(action.miniGameDice);
+
             await _diceTurnService.HandleScenarioRollDiceAsync(
                 action.playerId,
                 action.dice,
@@ -761,6 +775,14 @@ namespace Runtime.Game.Debugging
                     $"{_phase3State.ToiletGhostTriggerCount}");
             }
 
+            if (scenario.expect.activeEvenTileCount >= 0 &&
+                _phase4State.ActiveEvenTileCount != scenario.expect.activeEvenTileCount)
+            {
+                failures.Add(
+                    $"active even tiles expected {scenario.expect.activeEvenTileCount}, " +
+                    $"actual {_phase4State.ActiveEvenTileCount}");
+            }
+
             CardScenarioExpectedPlayer[] players =
                 scenario.expect.players ?? Array.Empty<CardScenarioExpectedPlayer>();
             for (int i = 0; i < players.Length; i++)
@@ -995,6 +1017,9 @@ namespace Runtime.Game.Debugging
         public string card;
         public int dice;
         public int count;
+        public int choice = -1;
+        public int targetChoice = -1;
+        public int miniGameDice = -1;
         public CardScenarioSelection selection;
         public CardScenarioCounter[] counters;
     }
@@ -1023,6 +1048,7 @@ namespace Runtime.Game.Debugging
         public CardScenarioExpectedPlayer[] players;
         public int activePopstarCount = -1;
         public int toiletGhostTriggerCount = -1;
+        public int activeEvenTileCount = -1;
     }
 
     [Serializable]

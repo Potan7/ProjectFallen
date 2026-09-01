@@ -1,0 +1,26 @@
+{
+  "name": "4단계 - 죄수의 딜레마 협력과 배신",
+  "turnPlayerId": 0,
+  "players": [
+    { "playerId": 0, "position": 5, "hand": ["core:prisoners_dilemma"] },
+    { "playerId": 1, "position": 5, "hand": [] }
+  ],
+  "actions": [
+    {
+      "type": "useCard",
+      "playerId": 0,
+      "card": "core:prisoners_dilemma",
+      "selection": { "playerId": 1 },
+      "choice": 0,
+      "targetChoice": 1
+    }
+  ],
+  "expect": {
+    "turnPlayerId": 0,
+    "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 2, "handCount": 0 },
+      { "playerId": 1, "position": 9, "handCount": 0 }
+    ]
+  }
+}

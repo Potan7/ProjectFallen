@@ -5,6 +5,7 @@ using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using R3;
 using Runtime.Game.Board;
+using Runtime.Game.Card;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.Presentation.PlayerPiece;
@@ -22,6 +23,10 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private Button confirmButton;
         [SerializeField] private TextMeshProUGUI targetPlayerNameText;
         [SerializeField] private GameObject selectorPanel;
+        [Header("Prisoner's Dilemma")]
+        [SerializeField] private GameObject prisonersDilemmaPanel;
+        [SerializeField] private Button cooperateButton;
+        [SerializeField] private Button betrayButton;
 
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
@@ -45,6 +50,7 @@ namespace Runtime.Game.UI.GamePlay
             Player,
             Tile,
             Number,
+            Phase4Choice,
         }
         
         [Inject]
@@ -70,6 +76,8 @@ namespace Runtime.Game.UI.GamePlay
             leftButton.onClick.AddListener(OnLeftButtonClicked);
             rightButton.onClick.AddListener(OnRightButtonClicked);
             confirmButton.onClick.AddListener(OnConfirmButtonClicked);
+            cooperateButton.onClick.AddListener(OnCooperateButtonClicked);
+            betrayButton.onClick.AddListener(OnBetrayButtonClicked);
 
             var focusObject = new GameObject("CardTileSelectionFocus");
             _tileSelectionFocus = focusObject.transform;
@@ -77,11 +85,14 @@ namespace Runtime.Game.UI.GamePlay
             focusObject.SetActive(false);
             
             selectorPanel.SetActive(false);
+            prisonersDilemmaPanel.SetActive(false);
         }
 
         private void OnDestroy()
         {
             _boardInteractionController?.UnregisterSelectionHandler(this);
+            cooperateButton?.onClick.RemoveListener(OnCooperateButtonClicked);
+            betrayButton?.onClick.RemoveListener(OnBetrayButtonClicked);
         }
 
         public async UniTask<int> SelectAsync(
@@ -214,6 +225,43 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
+        public async UniTask<int> SelectPhase4ChoiceAsync(
+            Phase4ChoicePrompt prompt,
+            CancellationToken cancellationToken = default)
+        {
+            if (_isSelectorActive)
+                Cancel();
+
+            _isSelectorActive = true;
+            _selectionMode = SelectionMode.Phase4Choice;
+            _selectionItemCount = 2;
+            _currentTargetIndex = 0;
+            _minimumNumber = (int)prompt;
+            _selectionTcs = new UniTaskCompletionSource<int>();
+            _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                destroyCancellationToken);
+            if (prompt == Phase4ChoicePrompt.PrisonersDilemma)
+            {
+                prisonersDilemmaPanel.SetActive(true);
+            }
+            else
+            {
+                selectorPanel.SetActive(true);
+                UpdatePhase4Choice();
+            }
+
+            try
+            {
+                await using (_selectionCts.Token.RegisterWithoutCaptureExecutionContext(Cancel))
+                    return await _selectionTcs.Task;
+            }
+            finally
+            {
+                EndSelection();
+            }
+        }
+
         public void Cancel()
         {
             if (!_isSelectorActive)
@@ -295,6 +343,27 @@ namespace Runtime.Game.UI.GamePlay
                 _uiState.CameraTargetTransform.Value = currentPlayer.transform;
             
             selectorPanel.SetActive(false);
+            prisonersDilemmaPanel.SetActive(false);
+        }
+
+        private void OnCooperateButtonClicked()
+        {
+            if (_isSelectorActive &&
+                _selectionMode == SelectionMode.Phase4Choice &&
+                (Phase4ChoicePrompt)_minimumNumber == Phase4ChoicePrompt.PrisonersDilemma)
+            {
+                _selectionTcs?.TrySetResult(0);
+            }
+        }
+
+        private void OnBetrayButtonClicked()
+        {
+            if (_isSelectorActive &&
+                _selectionMode == SelectionMode.Phase4Choice &&
+                (Phase4ChoicePrompt)_minimumNumber == Phase4ChoicePrompt.PrisonersDilemma)
+            {
+                _selectionTcs?.TrySetResult(1);
+            }
         }
 
         private void OnLeftButtonClicked()
@@ -326,6 +395,12 @@ namespace Runtime.Game.UI.GamePlay
             if (_selectionMode == SelectionMode.Number)
             {
                 UpdateNumber();
+                return;
+            }
+
+            if (_selectionMode == SelectionMode.Phase4Choice)
+            {
+                UpdatePhase4Choice();
                 return;
             }
 
@@ -374,6 +449,19 @@ namespace Runtime.Game.UI.GamePlay
                 _minimumNumber + _currentTargetIndex));
         }
 
+        private void UpdatePhase4Choice()
+        {
+            bool firstChoice = _currentTargetIndex == 0;
+            if ((Phase4ChoicePrompt)_minimumNumber == Phase4ChoicePrompt.PrisonersDilemma)
+            {
+                targetPlayerNameText.SetText(
+                    firstChoice ? "죄수의 딜레마: 협력" : "죄수의 딜레마: 배신");
+                return;
+            }
+
+            targetPlayerNameText.SetText(firstChoice ? "홀짝 선택: 짝수" : "홀짝 선택: 홀수");
+        }
+
         private void OnConfirmButtonClicked()
         {
             if (!_isSelectorActive)
@@ -399,6 +487,12 @@ namespace Runtime.Game.UI.GamePlay
             if (_selectionMode == SelectionMode.Number)
             {
                 _selectionTcs?.TrySetResult(_minimumNumber + _currentTargetIndex);
+                return;
+            }
+
+            if (_selectionMode == SelectionMode.Phase4Choice)
+            {
+                _selectionTcs?.TrySetResult(_currentTargetIndex);
                 return;
             }
 

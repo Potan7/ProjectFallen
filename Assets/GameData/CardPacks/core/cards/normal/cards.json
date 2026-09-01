@@ -232,7 +232,7 @@
     "description": "다음에 누군가 메뉴를 열면 깜짝 연출을 재생합니다.",
     "detailedDescription": "누군가 ESC로 메뉴를 여는 순간 메뉴를 연 플레이어에게만 점프스케어와 사운드를 한 번 재생합니다.",
     "logDescription": "누군가 메뉴를 열기를 기다립니다.",
-    "type": "Normal",
+    "type": "Trap",
     "pools": ["turn_draft", "effect_draw"],
     "imageAssetPath": "",
     "concealUseAnnouncement": true,
@@ -240,6 +240,38 @@
     "target": { "kind": "self" },
     "effects": [
       { "kind": "armToiletGhost" }
+    ]
+  },
+  {
+    "id": "prisoners_dilemma",
+    "name": "죄수의 딜레마",
+    "description": "대상과 협력 또는 배신을 선택하고 결과에 따라 이동합니다.",
+    "detailedDescription": "두 플레이어가 협력 또는 배신을 선택합니다. 둘 다 협력하면 +2, 한 명만 배신하면 배신자 +4/협력자 -3, 둘 다 배신하면 -2칸 이동합니다.",
+    "logDescription": "대상과 동시에 협력 또는 배신을 선택합니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [
+      { "kind": "selectedPlayerIsOther" }
+    ],
+    "target": { "kind": "selectedPlayer" },
+    "effects": [
+      { "kind": "resolvePrisonersDilemma" }
+    ]
+  },
+  {
+    "id": "this_is_even",
+    "name": "이건 짝수야",
+    "description": "대상의 3칸 앞에 홀짝 미니게임 타일을 생성합니다.",
+    "detailedDescription": "타일에 도착하면 홀짝을 고르고 주사위를 굴립니다. 적중 시 +3칸과 카드 1장, 실패 시 -2칸과 카드 1장 버림 효과를 받습니다.",
+    "logDescription": "대상의 3칸 앞에 일회용 홀짝 타일을 생성합니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [],
+    "target": { "kind": "selectedPlayer" },
+    "effects": [
+      { "kind": "armEvenTile" }
     ]
   }
 ]

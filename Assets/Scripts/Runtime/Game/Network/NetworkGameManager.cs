@@ -88,6 +88,8 @@ namespace Runtime.Game.Network
         {
             if (InstanceFinder.ClientManager != null)
                 InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+            if (_phase3CardState != null)
+                _phase3CardState.ToiletGhostCountChanged -= OnToiletGhostCountChanged;
         }
 
         public override void OnStartServer()
@@ -475,27 +477,41 @@ namespace Runtime.Game.Network
 
             BroadcastGameLog(_gameLogService.TrapPlaced(trap));
 
-            if (trap.Binding.Kind == TrapBindingKind.Global)
-            {
-                RpcUpdateGlobalTrapCount(trap.OwnerPlayerId, 1);
-                return;
-            }
-
-            if (trap.Binding.Kind != TrapBindingKind.BoardTile)
-                return;
-
-            int linePlayerId = trap.Binding.PlayerId;
-            int tileIndex = trap.Binding.TileIndex;
-
             // 서버가 가시성을 판정해 비공개 함정의 위치가 다른 클라이언트로 나가지 않게 한다.
             if (trap.Definition.visibility == TrapVisibility.Public)
             {
-                RpcSetVisibleTrapIndicator(linePlayerId, tileIndex, visible: true);
+                RpcUpsertTrapCard(
+                    trap.InstanceId,
+                    trap.OwnerPlayerId,
+                    trap.Binding.Kind == TrapBindingKind.BoardTile,
+                    trap.Binding.PlayerId,
+                    trap.Binding.TileIndex);
+
+                if (TryGetTrapOwnerConnection(trap, out NetworkConnection publicOwner))
+                {
+                    TargetUpsertTrapCard(
+                        publicOwner,
+                        trap.InstanceId,
+                        trap.OwnerPlayerId,
+                        trap.Binding.Kind == TrapBindingKind.BoardTile,
+                        trap.Binding.PlayerId,
+                        trap.Binding.TileIndex,
+                        trap.SourceCard.namespaceId);
+                }
                 return;
             }
 
             if (TryGetTrapOwnerConnection(trap, out NetworkConnection owner))
-                TargetRpcSetSecretTrapIndicator(owner, linePlayerId, tileIndex, visible: true);
+            {
+                TargetUpsertTrapCard(
+                    owner,
+                    trap.InstanceId,
+                    trap.OwnerPlayerId,
+                    trap.Binding.Kind == TrapBindingKind.BoardTile,
+                    trap.Binding.PlayerId,
+                    trap.Binding.TileIndex,
+                    trap.SourceCard.namespaceId);
+            }
         }
 
         [Server]
@@ -506,26 +522,27 @@ namespace Runtime.Game.Network
 
             BroadcastGameLog(_gameLogService.TrapRemoved(trap));
 
-            if (trap.Binding.Kind == TrapBindingKind.Global)
-            {
-                RpcUpdateGlobalTrapCount(trap.OwnerPlayerId, -1);
-                return;
-            }
-
-            if (trap.Binding.Kind != TrapBindingKind.BoardTile)
-                return;
-
-            int linePlayerId = trap.Binding.PlayerId;
-            int tileIndex = trap.Binding.TileIndex;
-
             if (trap.Definition.visibility == TrapVisibility.Public)
             {
-                RpcSetVisibleTrapIndicator(linePlayerId, tileIndex, visible: false);
+                RpcRemoveTrapCard(
+                    trap.InstanceId,
+                    trap.Binding.Kind == TrapBindingKind.BoardTile,
+                    trap.Binding.PlayerId,
+                    trap.Binding.TileIndex,
+                    trap.OwnerPlayerId);
                 return;
             }
 
             if (TryGetTrapOwnerConnection(trap, out NetworkConnection owner))
-                TargetRpcSetSecretTrapIndicator(owner, linePlayerId, tileIndex, visible: false);
+            {
+                TargetRemoveTrapCard(
+                    owner,
+                    trap.InstanceId,
+                    trap.Binding.Kind == TrapBindingKind.BoardTile,
+                    trap.Binding.PlayerId,
+                    trap.Binding.TileIndex,
+                    trap.OwnerPlayerId);
+            }
         }
 
         public void BroadcastMovementPresentation(PlayerMovementData data)
@@ -654,9 +671,72 @@ namespace Runtime.Game.Network
         }
 
         [ObserversRpc]
-        private void RpcUpdateGlobalTrapCount(int ownerPlayerId, int delta)
+        private void RpcUpsertTrapCard(
+            int instanceId,
+            int ownerPlayerId,
+            bool isBoardTrap,
+            int linePlayerId,
+            int tileIndex)
         {
-            _stateBridge.ApplyGlobalTrapCountDelta(ownerPlayerId, delta);
+            _stateBridge.ApplyTrapCardUpsert(
+                instanceId,
+                ownerPlayerId,
+                string.Empty,
+                isBoardTrap,
+                linePlayerId,
+                tileIndex);
+        }
+
+        [TargetRpc]
+        private void TargetUpsertTrapCard(
+            NetworkConnection target,
+            int instanceId,
+            int ownerPlayerId,
+            bool isBoardTrap,
+            int linePlayerId,
+            int tileIndex,
+            string cardNamespaceId)
+        {
+            _stateBridge.ApplyTrapCardUpsert(
+                instanceId,
+                ownerPlayerId,
+                cardNamespaceId,
+                isBoardTrap,
+                linePlayerId,
+                tileIndex);
+        }
+
+        [ObserversRpc]
+        private void RpcRemoveTrapCard(
+            int instanceId,
+            bool isBoardTrap,
+            int linePlayerId,
+            int tileIndex,
+            int ownerPlayerId)
+        {
+            _stateBridge.ApplyTrapCardRemoval(
+                instanceId,
+                ownerPlayerId,
+                isBoardTrap,
+                linePlayerId,
+                tileIndex);
+        }
+
+        [TargetRpc]
+        private void TargetRemoveTrapCard(
+            NetworkConnection target,
+            int instanceId,
+            bool isBoardTrap,
+            int linePlayerId,
+            int tileIndex,
+            int ownerPlayerId)
+        {
+            _stateBridge.ApplyTrapCardRemoval(
+                instanceId,
+                ownerPlayerId,
+                isBoardTrap,
+                linePlayerId,
+                tileIndex);
         }
 
         private bool TryGetTrapOwnerConnection(

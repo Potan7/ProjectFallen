@@ -22,6 +22,7 @@ namespace Runtime.Game.UI.Player
         private readonly Action<int> _profileClickAction;
         private readonly LocalPlayerContext _localPlayerContext;
         private readonly NetworkGameManager _networkGameManager;
+        private readonly GameUIView _gameUIView;
 
         private DisposableBag _disposableBag = new();
         private PlayerInfo[] _orderedPlayers = Array.Empty<PlayerInfo>();
@@ -33,7 +34,8 @@ namespace Runtime.Game.UI.Player
             BoardGeneratorView boardGeneratorView,
             BoardInteractionController interactionController,
             LocalPlayerContext localPlayerContext,
-            NetworkGameManager networkGameManager)
+            NetworkGameManager networkGameManager,
+            GameUIView gameUIView)
         {
             _containerView = containerView;
             _networkSession = networkSession;
@@ -45,6 +47,7 @@ namespace Runtime.Game.UI.Player
             _profileClickAction = HandleProfileClicked;
             _localPlayerContext = localPlayerContext;
             _networkGameManager = networkGameManager;
+            _gameUIView = gameUIView;
         }
 
         public void Start()
@@ -70,7 +73,9 @@ namespace Runtime.Game.UI.Player
                         null,
                         _profileClickAction,
                         HandleEmoteWheelRequested,
-                        HandleEmoteSelected))
+                        HandleEmoteSelected,
+                        _gameUIView.ShowTrapDetail,
+                        _gameUIView.HideTrapDetail))
                 {
                     continue;
                 }
@@ -83,11 +88,11 @@ namespace Runtime.Game.UI.Player
                     UpdatePlayerPosition(player.PlayerId, position);
                 }
 
-                if (_gameUIState.GlobalTrapCounts.TryGetValue(
+                if (_gameUIState.ProfileTraps.TryGetValue(
                         player.PlayerId,
-                        out int trapCount))
+                        out var traps))
                 {
-                    UpdateGlobalTrapCount(player.PlayerId, trapCount);
+                    UpdateProfileTraps(player.PlayerId, traps);
                 }
             }
 
@@ -108,21 +113,14 @@ namespace Runtime.Game.UI.Player
                     presenter.UpdatePlayerPosition(change.Key, change.NewValue))
                 .AddTo(ref _disposableBag);
 
-            _gameUIState.GlobalTrapCounts
-                .ObserveDictionaryAdd()
-                .Subscribe(this, static (change, presenter) =>
-                    presenter.UpdateGlobalTrapCount(change.Key, change.Value))
-                .AddTo(ref _disposableBag);
-
-            _gameUIState.GlobalTrapCounts
-                .ObserveDictionaryReplace()
-                .Subscribe(this, static (change, presenter) =>
-                    presenter.UpdateGlobalTrapCount(change.Key, change.NewValue))
-                .AddTo(ref _disposableBag);
-
             _gameUIState.OnEmoteShown
                 .Subscribe(this, static (playerId, presenter) =>
                     presenter.ShowEmote(playerId))
+                .AddTo(ref _disposableBag);
+
+            _gameUIState.OnProfileTrapsChanged
+                .Subscribe(this, static (playerId, presenter) =>
+                    presenter.UpdateProfileTraps(playerId))
                 .AddTo(ref _disposableBag);
         }
 
@@ -188,13 +186,21 @@ namespace Runtime.Game.UI.Player
             }
         }
 
-        private void UpdateGlobalTrapCount(int playerId, int count)
+        private void UpdateProfileTraps(int playerId)
+        {
+            _gameUIState.ProfileTraps.TryGetValue(playerId, out var traps);
+            UpdateProfileTraps(playerId, traps);
+        }
+
+        private void UpdateProfileTraps(
+            int playerId,
+            System.Collections.Generic.IReadOnlyList<TrapCardDisplayData> traps)
         {
             if (_containerView.TryGetPlayerProfile(
                     playerId,
                     out PlayerProfileView profileView))
             {
-                profileView.SetGlobalTrapCount(count);
+                profileView.SetGlobalTraps(traps);
             }
         }
     }

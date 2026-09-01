@@ -333,18 +333,111 @@ namespace Runtime.Game.Network
             boardInfo.TileSpan[tileIndex].SetTrapIndicatorVisible(visible, isSecret);
         }
 
-        public void ApplyGlobalTrapCountDelta(int ownerPlayerId, int delta)
+        public void ApplyTrapCardUpsert(
+            int instanceId,
+            int ownerPlayerId,
+            string cardNamespaceId,
+            bool isBoardTrap,
+            int linePlayerId,
+            int tileIndex)
         {
-            _gameUIState.GlobalTrapCounts.TryGetValue(ownerPlayerId, out int currentCount);
-            // 전역 함정은 존재 개수만 공개하고 카드 ID와 감시 대상은 숨깁니다.
-            _gameUIState.GlobalTrapCounts[ownerPlayerId] =
-                UnityEngine.Mathf.Max(0, currentCount + delta);
+            var trap = new TrapCardDisplayData(
+                instanceId,
+                ownerPlayerId,
+                cardNamespaceId);
+
+            if (isBoardTrap)
+            {
+                if (TryGetTile(linePlayerId, tileIndex, out TileObject tile))
+                    tile.UpsertTrapCard(trap);
+                return;
+            }
+
+            if (!_gameUIState.ProfileTraps.TryGetValue(
+                    ownerPlayerId,
+                    out List<TrapCardDisplayData> traps))
+            {
+                traps = new List<TrapCardDisplayData>();
+                _gameUIState.ProfileTraps.Add(ownerPlayerId, traps);
+            }
+
+            for (int i = 0; i < traps.Count; i++)
+            {
+                if (traps[i].InstanceId != instanceId)
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(cardNamespaceId) ||
+                    string.IsNullOrWhiteSpace(traps[i].CardNamespaceId))
+                {
+                    traps[i] = trap;
+                    _gameUIState.OnProfileTrapsChanged.OnNext(ownerPlayerId);
+                }
+                return;
+            }
+
+            traps.Add(trap);
+            _gameUIState.OnProfileTrapsChanged.OnNext(ownerPlayerId);
+        }
+
+        public void ApplyTrapCardRemoval(
+            int instanceId,
+            int ownerPlayerId,
+            bool isBoardTrap,
+            int linePlayerId,
+            int tileIndex)
+        {
+            if (isBoardTrap)
+            {
+                if (TryGetTile(linePlayerId, tileIndex, out TileObject tile))
+                    tile.RemoveTrapCard(instanceId);
+                return;
+            }
+
+            if (!_gameUIState.ProfileTraps.TryGetValue(
+                    ownerPlayerId,
+                    out List<TrapCardDisplayData> traps))
+            {
+                return;
+            }
+
+            for (int i = 0; i < traps.Count; i++)
+            {
+                if (traps[i].InstanceId != instanceId)
+                    continue;
+
+                traps.RemoveAt(i);
+                _gameUIState.OnProfileTrapsChanged.OnNext(ownerPlayerId);
+                return;
+            }
+        }
+
+        private bool TryGetTile(
+            int linePlayerId,
+            int tileIndex,
+            out TileObject tile)
+        {
+            PlayerBoardInfo boardInfo = _boardGeneratorView.GetPlayerBoardInfo(linePlayerId);
+            if (!boardInfo.IsEmpty &&
+                tileIndex >= 0 &&
+                tileIndex < boardInfo.TileSpan.Length)
+            {
+                tile = boardInfo.TileSpan[tileIndex];
+                return true;
+            }
+
+            UnityEngine.Debug.LogWarning(
+                $"[NetworkGameStateBridge] Trap tile not found. PlayerId: {linePlayerId}, TileIndex: {tileIndex}.");
+            tile = null;
+            return false;
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public void DebugResetScenarioState()
         {
-            _gameUIState.GlobalTrapCounts.Clear();
+            var profileTrapOwners = new List<int>(_gameUIState.ProfileTraps.Keys);
+            _gameUIState.ProfileTraps.Clear();
+            for (int i = 0; i < profileTrapOwners.Count; i++)
+                _gameUIState.OnProfileTrapsChanged.OnNext(profileTrapOwners[i]);
 
             PlayerInfo[] players = _networkSession.PlayerInfos;
             if (players == null)
@@ -358,12 +451,7 @@ namespace Runtime.Game.Network
                     continue;
 
                 for (int tileIndex = 0; tileIndex < boardInfo.TileSpan.Length; tileIndex++)
-                {
-                    boardInfo.TileSpan[tileIndex]
-                        .SetTrapIndicatorVisible(false, isSecret: false);
-                    boardInfo.TileSpan[tileIndex]
-                        .SetTrapIndicatorVisible(false, isSecret: true);
-                }
+                    boardInfo.TileSpan[tileIndex].ClearTrapIndicators();
             }
         }
 #endif

@@ -5,3 +5,51 @@ cwd = 'E:\Unity\Projects\ProjectFallen'
 enabled = true
 required = false
 startup_timeout_sec = 20
+
+[mcp_servers.unity.tools.rename_gameobject]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.set_component_properties]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.recompile]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.get_serialized_fields]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.set_serialized_field]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.set_active]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.save_scene]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.console]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.clear_console]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.editor_play]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.capture_game_view]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.editor_stop]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.delete_asset]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.recompile_status]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.get_component_properties]
+approval_mode = "approve"
+
+[mcp_servers.unity.tools.get_scene_hierarchy]
+approval_mode = "approve"

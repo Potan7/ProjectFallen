@@ -35,7 +35,7 @@ namespace Runtime.Game.UI.GamePlay
             CancelPendingShow();
             _pendingCard = card;
             _showCts = new CancellationTokenSource();
-            ShowAfterDelayAsync(card, _showCts.Token).Forget();
+            ShowCardAfterDelayAsync(card, _showCts.Token).Forget();
         }
 
         public void Hide(CardData card)
@@ -51,21 +51,12 @@ namespace Runtime.Game.UI.GamePlay
             panel.alpha = 0;
         }
 
-        private async UniTaskVoid ShowAfterDelayAsync(
+        private async UniTaskVoid ShowCardAfterDelayAsync(
             CardData card,
             CancellationToken cancellationToken)
         {
-            try
-            {
-                await UniTask.Delay(
-                    TimeSpan.FromSeconds(hoverDelay),
-                    ignoreTimeScale: true,
-                    cancellationToken: cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
+            if (!await WaitForHoverDelayAsync(cancellationToken))
                 return;
-            }
 
             if (_pendingCard != card)
                 return;
@@ -73,6 +64,7 @@ namespace Runtime.Game.UI.GamePlay
             _pendingCard = null;
             _shownCard = card;
             cardImage.sprite = card.cardImage;
+            cardImage.enabled = card.cardImage != null;
             cardNameText.SetText(card.cardName);
             
             cardMetadataText.SetTextFormat("Category: {0}\nType: {1}\n\n", card.category, card.cardType);
@@ -87,6 +79,23 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             panel.alpha = 1;
+        }
+
+        private async UniTask<bool> WaitForHoverDelayAsync(
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await UniTask.Delay(
+                    TimeSpan.FromSeconds(hoverDelay),
+                    ignoreTimeScale: true,
+                    cancellationToken: cancellationToken);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
         }
 
         private void CancelPendingShow()

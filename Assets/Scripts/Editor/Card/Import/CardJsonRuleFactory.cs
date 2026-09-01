@@ -52,6 +52,8 @@ namespace ProjectFallen.Editor.Card.Import
                 "retreatbyemotecount" => new RetreatByEmoteCountEffect(),
                 "stealrandomhostcard" => new StealRandomHostCardEffect(),
                 "armtoiletghost" => new ArmToiletGhostEffect(),
+                "resolveprisonersdilemma" => new ResolvePrisonersDilemmaEffect(),
+                "armeventile" => new ArmEvenTileEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
