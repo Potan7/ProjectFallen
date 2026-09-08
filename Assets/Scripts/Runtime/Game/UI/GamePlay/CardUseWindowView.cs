@@ -39,6 +39,9 @@ namespace Runtime.Game.UI.GamePlay
             public CardUseSelection Selection;
             public int ResponseTargetEntryId;
             public bool IsTrapTrigger;
+            public bool IsCancelled;
+            public Transform ExitTarget;
+            public bool FadeAtExit;
             public UICardView View;
             public CanvasGroup CanvasGroup;
             public MotionHandle Motion;
@@ -65,6 +68,7 @@ namespace Runtime.Game.UI.GamePlay
             int entryId,
             int playerId,
             CardData card,
+            bool faceDown,
             CardUseSelection selection,
             bool waitsForCounter,
             bool canRespond,
@@ -84,6 +88,7 @@ namespace Runtime.Game.UI.GamePlay
 
             UICardView cardView = TakeCardView();
             cardView.Setup(new HandCard(0, card.namespaceId), card, null);
+            cardView.SetFaceDown(faceDown);
             cardView.SetHoverAnimationEnabled(false);
             cardView.SetDetailCallbacks(_onDetailRequested, _onDetailClosed);
 
@@ -99,6 +104,8 @@ namespace Runtime.Game.UI.GamePlay
                         ? _cards[0].EntryId
                         : _cards[^1].EntryId,
                 IsTrapTrigger = isTrapTrigger,
+                ExitTarget = exitTarget,
+                FadeAtExit = fadeAtExit,
                 View = cardView,
                 CanvasGroup = cardView.GetComponent<CanvasGroup>(),
             };
@@ -330,21 +337,45 @@ namespace Runtime.Game.UI.GamePlay
             {
                 PresentedCard card = _cards[i];
                 RectTransform cardTransform = (RectTransform)card.View.transform;
-                Vector2 exitPosition = GetRightExitPosition(cardTransform) + Vector2.right * i * 20f;
+                bool exitsToPlacement = !card.IsCancelled && card.ExitTarget != null;
+                Vector2 exitPosition = exitsToPlacement
+                    ? GetLocalPosition(card.ExitTarget)
+                    : GetRightExitPosition(cardTransform) + Vector2.right * i * 20f;
                 card.Motion.TryCancel();
-                card.Motion = LMotion.Create(
-                        cardTransform.anchoredPosition,
-                        exitPosition,
-                        exitDuration)
-                    .WithEase(Ease.InCubic)
-                    .WithOnComplete(() =>
-                    {
-                        remainingCards--;
-                        if (remainingCards == 0)
-                            CompletePresentation();
-                    })
-                    .BindToAnchoredPosition(cardTransform)
-                    .AddTo(this);
+                MotionSequenceBuilder sequence = LSequence.Create()
+                    .Append(LMotion.Create(
+                            cardTransform.anchoredPosition,
+                            exitPosition,
+                            exitDuration)
+                        .WithEase(Ease.InCubic)
+                        .WithOnComplete(() =>
+                        {
+                            remainingCards--;
+                            if (remainingCards == 0)
+                                CompletePresentation();
+                        })
+                        .BindToAnchoredPosition(cardTransform));
+
+                if (exitsToPlacement)
+                {
+                    sequence = sequence.Join(LMotion.Create(
+                            cardTransform.localScale,
+                            Vector3.one * startScale,
+                            exitDuration)
+                        .WithEase(Ease.InCubic)
+                        .BindToLocalScale(cardTransform));
+                }
+
+                if (exitsToPlacement && card.FadeAtExit)
+                {
+                    sequence = sequence.Join(LMotion.Create(
+                            card.CanvasGroup.alpha,
+                            0f,
+                            exitDuration)
+                        .BindToAlpha(card.CanvasGroup));
+                }
+
+                card.Motion = sequence.Run().AddTo(this);
             }
         }
 
@@ -377,7 +408,8 @@ namespace Runtime.Game.UI.GamePlay
             for (int i = 0; i < _cards.Count; i++)
             {
                 PresentedCard card = _cards[i];
-                card.View.SetUsable(!resolution.IsCancelled(card.EntryId));
+                card.IsCancelled = resolution.IsCancelled(card.EntryId);
+                card.View.SetUsable(!card.IsCancelled);
             }
         }
 

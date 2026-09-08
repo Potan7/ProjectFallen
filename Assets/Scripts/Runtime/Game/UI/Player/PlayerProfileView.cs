@@ -127,6 +127,21 @@ namespace Runtime.Game.UI.Player
             SetGlobalTrapCount(_globalTrapData.Count);
         }
 
+        public bool TryGetTrapCardTransform(out Transform trapCardTransform)
+        {
+            for (int i = 0; i < _globalTrapCards.Count; i++)
+            {
+                if (_globalTrapCards[i].gameObject.activeInHierarchy)
+                {
+                    trapCardTransform = _globalTrapCards[i].transform;
+                    return true;
+                }
+            }
+
+            trapCardTransform = null;
+            return false;
+        }
+
         public void OnPointerMove(PointerEventData eventData)
         {
             GameObject hoveredObject = eventData.pointerCurrentRaycast.gameObject;

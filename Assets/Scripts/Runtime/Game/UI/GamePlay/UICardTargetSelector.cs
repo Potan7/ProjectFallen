@@ -11,6 +11,7 @@ using Runtime.Game.Presentation;
 using Runtime.Game.Presentation.PlayerPiece;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using VContainer;
 
@@ -23,10 +24,13 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private Button confirmButton;
         [SerializeField] private TextMeshProUGUI targetPlayerNameText;
         [SerializeField] private GameObject selectorPanel;
-        [Header("Prisoner's Dilemma")]
-        [SerializeField] private GameObject prisonersDilemmaPanel;
-        [SerializeField] private Button cooperateButton;
-        [SerializeField] private Button betrayButton;
+        [Header("Common Choice")]
+        [FormerlySerializedAs("prisonersDilemmaPanel")]
+        [SerializeField] private GameObject choicePanel;
+        [FormerlySerializedAs("cooperateButton")]
+        [SerializeField] private Button firstChoiceButton;
+        [FormerlySerializedAs("betrayButton")]
+        [SerializeField] private Button secondChoiceButton;
 
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
@@ -76,8 +80,8 @@ namespace Runtime.Game.UI.GamePlay
             leftButton.onClick.AddListener(OnLeftButtonClicked);
             rightButton.onClick.AddListener(OnRightButtonClicked);
             confirmButton.onClick.AddListener(OnConfirmButtonClicked);
-            cooperateButton.onClick.AddListener(OnCooperateButtonClicked);
-            betrayButton.onClick.AddListener(OnBetrayButtonClicked);
+            firstChoiceButton.onClick.AddListener(OnFirstChoiceButtonClicked);
+            secondChoiceButton.onClick.AddListener(OnSecondChoiceButtonClicked);
 
             var focusObject = new GameObject("CardTileSelectionFocus");
             _tileSelectionFocus = focusObject.transform;
@@ -85,14 +89,14 @@ namespace Runtime.Game.UI.GamePlay
             focusObject.SetActive(false);
             
             selectorPanel.SetActive(false);
-            prisonersDilemmaPanel.SetActive(false);
+            choicePanel.SetActive(false);
         }
 
         private void OnDestroy()
         {
             _boardInteractionController?.UnregisterSelectionHandler(this);
-            cooperateButton?.onClick.RemoveListener(OnCooperateButtonClicked);
-            betrayButton?.onClick.RemoveListener(OnBetrayButtonClicked);
+            firstChoiceButton?.onClick.RemoveListener(OnFirstChoiceButtonClicked);
+            secondChoiceButton?.onClick.RemoveListener(OnSecondChoiceButtonClicked);
         }
 
         public async UniTask<int> SelectAsync(
@@ -225,7 +229,7 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
-        public async UniTask<int> SelectPhase4ChoiceAsync(
+        public async UniTask<int> SelectChoiceAsync(
             Phase4ChoicePrompt prompt,
             CancellationToken cancellationToken = default)
         {
@@ -241,15 +245,8 @@ namespace Runtime.Game.UI.GamePlay
             _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
                 destroyCancellationToken);
-            if (prompt == Phase4ChoicePrompt.PrisonersDilemma)
-            {
-                prisonersDilemmaPanel.SetActive(true);
-            }
-            else
-            {
-                selectorPanel.SetActive(true);
-                UpdatePhase4Choice();
-            }
+            SetChoiceLabels(prompt);
+            choicePanel.SetActive(true);
 
             try
             {
@@ -343,24 +340,20 @@ namespace Runtime.Game.UI.GamePlay
                 _uiState.CameraTargetTransform.Value = currentPlayer.transform;
             
             selectorPanel.SetActive(false);
-            prisonersDilemmaPanel.SetActive(false);
+            choicePanel.SetActive(false);
         }
 
-        private void OnCooperateButtonClicked()
+        private void OnFirstChoiceButtonClicked()
         {
-            if (_isSelectorActive &&
-                _selectionMode == SelectionMode.Phase4Choice &&
-                (Phase4ChoicePrompt)_minimumNumber == Phase4ChoicePrompt.PrisonersDilemma)
+            if (_isSelectorActive && _selectionMode == SelectionMode.Phase4Choice)
             {
                 _selectionTcs?.TrySetResult(0);
             }
         }
 
-        private void OnBetrayButtonClicked()
+        private void OnSecondChoiceButtonClicked()
         {
-            if (_isSelectorActive &&
-                _selectionMode == SelectionMode.Phase4Choice &&
-                (Phase4ChoicePrompt)_minimumNumber == Phase4ChoicePrompt.PrisonersDilemma)
+            if (_isSelectorActive && _selectionMode == SelectionMode.Phase4Choice)
             {
                 _selectionTcs?.TrySetResult(1);
             }
@@ -395,12 +388,6 @@ namespace Runtime.Game.UI.GamePlay
             if (_selectionMode == SelectionMode.Number)
             {
                 UpdateNumber();
-                return;
-            }
-
-            if (_selectionMode == SelectionMode.Phase4Choice)
-            {
-                UpdatePhase4Choice();
                 return;
             }
 
@@ -449,17 +436,29 @@ namespace Runtime.Game.UI.GamePlay
                 _minimumNumber + _currentTargetIndex));
         }
 
-        private void UpdatePhase4Choice()
+        private void SetChoiceLabels(Phase4ChoicePrompt prompt)
         {
-            bool firstChoice = _currentTargetIndex == 0;
-            if ((Phase4ChoicePrompt)_minimumNumber == Phase4ChoicePrompt.PrisonersDilemma)
+            (string title, string rules, string firstChoice, string secondChoice) = prompt switch
             {
-                targetPlayerNameText.SetText(
-                    firstChoice ? "죄수의 딜레마: 협력" : "죄수의 딜레마: 배신");
-                return;
-            }
+                Phase4ChoicePrompt.PrisonersDilemma => (
+                    "죄수의 딜레마",
+                    "상대도 지금 선택하고 있습니다.\n두 사람의 선택이 끝날 때까지 비밀로 유지됩니다.\n\n둘 다 협력    +2 / +2\n한 명만 배신  +4 / -3\n둘 다 배신    -2 / -2\n\n10초 안에 선택하지 않으면 협력합니다.",
+                    "협력",
+                    "배신"),
+                Phase4ChoicePrompt.OddEven => (
+                    "홀짝 선택",
+                    "주사위 결과의 홀짝을 예측하세요.\n\n적중  +3칸 이동 및 카드 1장 획득\n실패  -2칸 이동 및 카드 1장 버림\n\n10초 안에 선택하지 않으면 짝수를 선택합니다.",
+                    "짝수",
+                    "홀수"),
+                _ => throw new ArgumentOutOfRangeException(nameof(prompt), prompt, null),
+            };
 
-            targetPlayerNameText.SetText(firstChoice ? "홀짝 선택: 짝수" : "홀짝 선택: 홀수");
+            choicePanel.transform.Find("Title").GetComponent<TextMeshProUGUI>().SetText(title);
+            choicePanel.transform.Find("Rules").GetComponent<TextMeshProUGUI>().SetText(rules);
+            firstChoiceButton.GetComponentInChildren<TextMeshProUGUI>(true).SetText(
+                firstChoice);
+            secondChoiceButton.GetComponentInChildren<TextMeshProUGUI>(true).SetText(
+                secondChoice);
         }
 
         private void OnConfirmButtonClicked()

@@ -22,6 +22,9 @@ namespace Runtime.Game.UI.Common
         [SerializeField] private Image dragArrowHeadImage;
         [SerializeField] private Image dragArrowHeadSideImage;
 
+        [Header("Card Back")]
+        [SerializeField] private Color cardBackColor = new(0.08f, 0.12f, 0.28f, 1f);
+
         [Header("Feedback")]
         [SerializeField] private float hoverLift = 35f;
         [SerializeField] private float hoverScale = 1.05f;
@@ -44,6 +47,7 @@ namespace Runtime.Game.UI.Common
         private bool _isFading;
         private bool _hoverAnimationEnabled = true;
         private bool _isDragging;
+        private bool _isFaceDown;
         private MotionHandle _positionMotion;
         private MotionHandle _rotationMotion;
         private MotionHandle _scaleMotion;
@@ -72,6 +76,8 @@ namespace Runtime.Game.UI.Common
 
             cardImage.sprite = card.cardImage;
             cardImage.color = Color.white;
+            cardName.gameObject.SetActive(true);
+            cardDescription.gameObject.SetActive(true);
             cardName.text = card.cardName;
             cardDescription.text = card.cardDescription;
 
@@ -102,6 +108,7 @@ namespace Runtime.Game.UI.Common
             _isDetailOpen = false;
             _isFading = false;
             _isDragging = false;
+            _isFaceDown = false;
             _hoverAnimationEnabled = true;
             SetDragFeedback(false, default, 0f);
             canvasGroup.alpha = 1f;
@@ -157,7 +164,18 @@ namespace Runtime.Game.UI.Common
 
         public void SetUsable(bool usable)
         {
-            cardImage.color = usable ? Color.white : Color.gray;
+            cardImage.color = usable
+                ? _isFaceDown ? cardBackColor : Color.white
+                : Color.gray;
+        }
+
+        public void SetFaceDown(bool faceDown)
+        {
+            _isFaceDown = faceDown;
+            cardName.gameObject.SetActive(!faceDown);
+            cardDescription.gameObject.SetActive(!faceDown);
+            cardImage.sprite = faceDown ? null : cardData.cardImage;
+            cardImage.color = faceDown ? cardBackColor : Color.white;
         }
 
         public void FadeOut(Action onComplete)
@@ -195,6 +213,9 @@ namespace Runtime.Game.UI.Common
 
             if (eventData.button == PointerEventData.InputButton.Right)
             {
+                if (_isFaceDown)
+                    return;
+
                 _isDetailOpen = true;
                 _onDetailRequested?.Invoke(cardData);
             }

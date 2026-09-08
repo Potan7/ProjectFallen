@@ -153,11 +153,11 @@ namespace Runtime.Game.GameFlow
             text.Append(root.IsTrapTrigger ? "[함정 발동] " : "[카드 사용] ")
                 .Append(Player(root.PlayerId))
                 .Append(" - ")
-                .Append(CardName(root.Card))
+                .Append(CardName(root.Card, root.IsTrapTrigger))
                 .Append(" → ")
                 .Append(Target(root.Selection));
 
-            string effect = root.Card.concealUseAnnouncement
+            string effect = !root.IsTrapTrigger && root.Card.concealUseAnnouncement
                 ? "???"
                 : string.IsNullOrWhiteSpace(root.Card.cardLogDescription)
                 ? string.IsNullOrWhiteSpace(root.Card.cardDetailedDescription)
@@ -190,7 +190,7 @@ namespace Runtime.Game.GameFlow
 
             text.Append("\n최종 결과: ");
             if (resolution.IsCancelled(root.EntryId))
-                text.Append(CardName(root.Card)).Append(" 무효화");
+                text.Append(CardName(root.Card, root.IsTrapTrigger)).Append(" 무효화");
             else
                 text.Append("효과 적용 → ").Append(Target(resolution.GetSelection(root.EntryId)));
 
@@ -205,7 +205,7 @@ namespace Runtime.Game.GameFlow
         {
             string targetName = target?.Card == null
                 ? "대상 카드"
-                : CardName(target.Card);
+                : CardName(target.Card, target.IsTrapTrigger);
             bool appended = false;
             for (int i = 0; i < (counter.Card.responseEffects?.Count ?? 0); i++)
             {
@@ -246,9 +246,9 @@ namespace Runtime.Game.GameFlow
             return null;
         }
 
-        private static string CardName(CardData card)
+        private static string CardName(CardData card, bool isRevealed = false)
         {
-            return card.concealUseAnnouncement ? "???" : card.cardName;
+            return !isRevealed && card.concealUseAnnouncement ? "???" : card.cardName;
         }
 
         private string Player(int playerId)

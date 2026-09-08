@@ -66,10 +66,19 @@ namespace Runtime.Game.Network
             int ownerPlayerId,
             int delta)
         {
-            if (IsServerInitialized &&
-                TryGetPlayerConnection(ownerPlayerId, out NetworkConnection owner))
+            if (!IsServerInitialized)
+                return;
+
+            if (delta > 0)
             {
-                if (delta > 0)
+                RpcUpsertTrapCard(
+                    instanceId,
+                    ownerPlayerId,
+                    false,
+                    -1,
+                    -1);
+
+                if (TryGetPlayerConnection(ownerPlayerId, out NetworkConnection owner))
                 {
                     TargetUpsertTrapCard(
                         owner,
@@ -80,17 +89,15 @@ namespace Runtime.Game.Network
                         -1,
                         "core:toilet_ghost");
                 }
-                else
-                {
-                    TargetRemoveTrapCard(
-                        owner,
-                        instanceId,
-                        false,
-                        -1,
-                        -1,
-                        ownerPlayerId);
-                }
+                return;
             }
+
+            RpcRemoveTrapCard(
+                instanceId,
+                false,
+                -1,
+                -1,
+                ownerPlayerId);
         }
 
         [TargetRpc]

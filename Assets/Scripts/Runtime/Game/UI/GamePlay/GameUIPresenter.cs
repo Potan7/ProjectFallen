@@ -158,8 +158,9 @@ namespace Runtime.Game.UI.GamePlay
                     }
                     presenter.RefreshHandCardFilter();
 
+                    bool isFaceDown = string.IsNullOrEmpty(announcement.NamespaceId);
                     CardData card = ConcealedAnnouncementCard;
-                    if (string.IsNullOrEmpty(announcement.NamespaceId) ||
+                    if (isFaceDown ||
                         presenter._cardDatabase.TryGetCardData(
                             announcement.NamespaceId,
                             out card))
@@ -189,19 +190,30 @@ namespace Runtime.Game.UI.GamePlay
                             presenter._pendingLocalCardInstanceId = 0;
                             sourceTransform = handCardTransform;
                         }
-                        if (isRootTrapTrigger &&
-                            card.trapDefinition?.binding is SelectedBoardTileTrapBinding &&
-                            presenter._state.PlayerPositions.TryGetValue(
-                                announcement.RootSelection.PlayerId,
-                                out int triggeredTileIndex) &&
-                            presenter._boardGenerator.TryGetTileTransform(
-                                announcement.RootSelection.PlayerId,
-                                triggeredTileIndex,
-                                out Transform triggeredTileTransform))
+                        if (isRootTrapTrigger)
                         {
-                            sourceTransform = triggeredTileTransform;
+                            if (card.trapDefinition?.binding is SelectedBoardTileTrapBinding &&
+                                presenter._state.PlayerPositions.TryGetValue(
+                                    announcement.RootSelection.PlayerId,
+                                    out int triggeredTileIndex) &&
+                                presenter._boardGenerator.TryGetTrapCardTransform(
+                                    announcement.RootSelection.PlayerId,
+                                    triggeredTileIndex,
+                                    out Transform triggeredTrapCardTransform))
+                            {
+                                sourceTransform = triggeredTrapCardTransform;
+                            }
+                            else if (presenter._playerProfileContainer.TryGetPlayerProfile(
+                                         announcement.PlayerId,
+                                         out PlayerProfileView trapOwnerProfile) &&
+                                     trapOwnerProfile.TryGetTrapCardTransform(
+                                         out Transform profileTrapCardTransform))
+                            {
+                                sourceTransform = profileTrapCardTransform;
+                            }
                         }
-                        else if (!startsFromHand)
+
+                        if (sourceTransform == null && !startsFromHand)
                         {
                             sourceTransform = sourceProfile != null
                                 ? sourceProfile.transform
@@ -210,9 +222,15 @@ namespace Runtime.Game.UI.GamePlay
 
                         Transform exitTarget = null;
                         bool fadeAtExit = false;
-                        if (!isRootTrapTrigger && card.cardType == CardType.Trap)
+                        bool isTrapPlacement = !isRootTrapTrigger &&
+                            (card.cardType == CardType.Trap ||
+                             isFaceDown && announcement.IsConcealed);
+                        if (isTrapPlacement)
                         {
-                            if (card.trapDefinition?.binding is SelectedBoardTileTrapBinding &&
+                            bool isBoardTrap =
+                                card.trapDefinition?.binding is SelectedBoardTileTrapBinding ||
+                                isFaceDown && announcement.Selection.TileIndex >= 0;
+                            if (isBoardTrap &&
                                 presenter._boardGenerator.TryGetTileTransform(
                                     announcement.Selection.PlayerId,
                                     announcement.Selection.TileIndex,
@@ -221,7 +239,7 @@ namespace Runtime.Game.UI.GamePlay
                                 exitTarget = tileTransform;
                                 fadeAtExit = true;
                             }
-                            else if (card.trapDefinition?.binding is GlobalTrapBinding)
+                            else
                             {
                                 exitTarget = sourceProfile != null
                                     ? sourceProfile.transform
@@ -249,6 +267,7 @@ namespace Runtime.Game.UI.GamePlay
                             announcement.EntryId,
                             announcement.PlayerId,
                             card,
+                            isFaceDown,
                             announcement.Selection,
                             announcement.WaitsForCounter,
                             announcement.CanLocalRespond,

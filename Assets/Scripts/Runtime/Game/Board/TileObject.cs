@@ -143,6 +143,21 @@ namespace Runtime.Game.Board
             }
         }
 
+        public bool TryGetTrapCardTransform(out Transform trapCardTransform)
+        {
+            for (int i = 0; i < _trapCards.Count; i++)
+            {
+                if (_trapCards[i].activeInHierarchy)
+                {
+                    trapCardTransform = _trapCards[i].transform;
+                    return true;
+                }
+            }
+
+            trapCardTransform = null;
+            return false;
+        }
+
         public void ClearTrapIndicators()
         {
             ClearTrapHover();

@@ -119,7 +119,7 @@ namespace Runtime.Game.Network
 
                     _activePhase4RequestId = request.RequestId;
                     _localPlayerContext.TrySelectControlledPlayer(request.PlayerId);
-                    int choice = await _phase4TargetSelector.SelectPhase4ChoiceAsync(
+                    int choice = await _phase4TargetSelector.SelectChoiceAsync(
                         request.Prompt,
                         destroyCancellationToken);
                     CmdSubmitPhase4Choice(request.RequestId, request.PlayerId, choice);

@@ -477,29 +477,13 @@ namespace Runtime.Game.Network
 
             BroadcastGameLog(_gameLogService.TrapPlaced(trap));
 
-            // 서버가 가시성을 판정해 비공개 함정의 위치가 다른 클라이언트로 나가지 않게 한다.
-            if (trap.Definition.visibility == TrapVisibility.Public)
-            {
-                RpcUpsertTrapCard(
-                    trap.InstanceId,
-                    trap.OwnerPlayerId,
-                    trap.Binding.Kind == TrapBindingKind.BoardTile,
-                    trap.Binding.PlayerId,
-                    trap.Binding.TileIndex);
-
-                if (TryGetTrapOwnerConnection(trap, out NetworkConnection publicOwner))
-                {
-                    TargetUpsertTrapCard(
-                        publicOwner,
-                        trap.InstanceId,
-                        trap.OwnerPlayerId,
-                        trap.Binding.Kind == TrapBindingKind.BoardTile,
-                        trap.Binding.PlayerId,
-                        trap.Binding.TileIndex,
-                        trap.SourceCard.namespaceId);
-                }
-                return;
-            }
+            // 설치 위치는 모두에게 카드 뒷면으로 표시하되, 카드 정체는 소유자에게만 전송합니다.
+            RpcUpsertTrapCard(
+                trap.InstanceId,
+                trap.OwnerPlayerId,
+                trap.Binding.Kind == TrapBindingKind.BoardTile,
+                trap.Binding.PlayerId,
+                trap.Binding.TileIndex);
 
             if (TryGetTrapOwnerConnection(trap, out NetworkConnection owner))
             {
@@ -522,27 +506,12 @@ namespace Runtime.Game.Network
 
             BroadcastGameLog(_gameLogService.TrapRemoved(trap));
 
-            if (trap.Definition.visibility == TrapVisibility.Public)
-            {
-                RpcRemoveTrapCard(
-                    trap.InstanceId,
-                    trap.Binding.Kind == TrapBindingKind.BoardTile,
-                    trap.Binding.PlayerId,
-                    trap.Binding.TileIndex,
-                    trap.OwnerPlayerId);
-                return;
-            }
-
-            if (TryGetTrapOwnerConnection(trap, out NetworkConnection owner))
-            {
-                TargetRemoveTrapCard(
-                    owner,
-                    trap.InstanceId,
-                    trap.Binding.Kind == TrapBindingKind.BoardTile,
-                    trap.Binding.PlayerId,
-                    trap.Binding.TileIndex,
-                    trap.OwnerPlayerId);
-            }
+            RpcRemoveTrapCard(
+                trap.InstanceId,
+                trap.Binding.Kind == TrapBindingKind.BoardTile,
+                trap.Binding.PlayerId,
+                trap.Binding.TileIndex,
+                trap.OwnerPlayerId);
         }
 
         public void BroadcastMovementPresentation(PlayerMovementData data)
@@ -708,23 +677,6 @@ namespace Runtime.Game.Network
 
         [ObserversRpc]
         private void RpcRemoveTrapCard(
-            int instanceId,
-            bool isBoardTrap,
-            int linePlayerId,
-            int tileIndex,
-            int ownerPlayerId)
-        {
-            _stateBridge.ApplyTrapCardRemoval(
-                instanceId,
-                ownerPlayerId,
-                isBoardTrap,
-                linePlayerId,
-                tileIndex);
-        }
-
-        [TargetRpc]
-        private void TargetRemoveTrapCard(
-            NetworkConnection target,
             int instanceId,
             bool isBoardTrap,
             int linePlayerId,

@@ -59,6 +59,9 @@ namespace Runtime.Game.Presentation
                 return;
             }
 
+            if (_selectionHandler?.IsPlayerSelectionActive == true)
+                return;
+
             _uiState.CameraTargetTransform.Value = tile.transform;
         }
 
@@ -67,14 +70,8 @@ namespace Runtime.Game.Presentation
             if (playerPiece == null || _cameraNavigationController.WasDraggedThisPress)
                 return;
 
-            // 말의 콜라이더가 아래 타일을 가리므로 현재 서 있는 타일 클릭으로 전달합니다.
             if (_selectionHandler?.IsTileSelectionActive == true)
-            {
-                _selectionHandler.PrepareTileSelection(
-                    playerPiece.PlayerId,
-                    playerPiece.CurrentTileIndex);
                 return;
-            }
 
             if (_selectionHandler?.IsPlayerSelectionActive == true)
             {

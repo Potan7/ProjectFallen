@@ -70,6 +70,24 @@ namespace Runtime.Game.Board
             return false;
         }
 
+        public bool TryGetTrapCardTransform(
+            int playerId,
+            int tileIndex,
+            out Transform trapCardTransform)
+        {
+            PlayerBoardInfo boardInfo = GetPlayerBoardInfo(playerId);
+            if (!boardInfo.IsEmpty &&
+                tileIndex >= 0 &&
+                tileIndex < boardInfo.TileSpan.Length)
+            {
+                return boardInfo.TileSpan[tileIndex]
+                    .TryGetTrapCardTransform(out trapCardTransform);
+            }
+
+            trapCardTransform = null;
+            return false;
+        }
+
         public void ShowSlotDescription(TileObject tile)
         {
             string description = tile?.Slot?.Description;

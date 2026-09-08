@@ -491,7 +491,8 @@ namespace Runtime.Game.Card
                 IsTrapTrigger = true,
             };
 
-            bool announcementConcealed = trap.SourceCard.concealUseAnnouncement;
+            // 설치 중에는 비공개여도, 발동 순간에는 모든 플레이어에게 정체를 공개합니다.
+            bool announcementConcealed = false;
             bool waitsForCounter = !trap.SourceCard.skipCounterResponse;
             BeginPendingCardUse(
                 cardPlayId,
@@ -738,7 +739,8 @@ namespace Runtime.Game.Card
                 RegisterServerKnownNoResponses();
 
             PendingCardEntry root = GetRootEntry();
-            bool rootAnnouncementConcealed = root.Card.concealUseAnnouncement;
+            bool rootAnnouncementConcealed = root.Card.concealUseAnnouncement &&
+                                             !root.IsTrapTrigger;
             CardResponseResolution projected = ResolveResponseStack();
             gameStateBroadcaster.BroadcastCardUseStarted(
                 cardPlayId,
