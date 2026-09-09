@@ -3306,7 +3306,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -441.5, y: 0}
+  m_AnchoredPosition: {x: -441.50024, y: 0}
   m_SizeDelta: {x: 883, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &522964162
@@ -5459,8 +5459,8 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 540789119}
   m_HandleRect: {fileID: 540789118}
   m_Direction: 0
-  m_Value: 0
-  m_Size: 1
+  m_Value: 1
+  m_Size: 0.9999837
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -7363,9 +7363,9 @@ MonoBehaviour:
   confirmButton: {fileID: 400122976}
   targetPlayerNameText: {fileID: 2082152585}
   selectorPanel: {fileID: 1510874660}
-  prisonersDilemmaPanel: {fileID: 1883302009}
-  cooperateButton: {fileID: 38074666}
-  betrayButton: {fileID: 147549487}
+  choicePanel: {fileID: 1883302009}
+  firstChoiceButton: {fileID: 38074666}
+  secondChoiceButton: {fileID: 147549487}
 --- !u!1 &1520194802
 GameObject:
   m_ObjectHideFlags: 0
