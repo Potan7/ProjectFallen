@@ -523,9 +523,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Board.BoardGeneratorView
   tilePrefab: {fileID: 1888367264515005321, guid: c60bcbc919dc41743b647aa77fd0e0da, type: 3}
   playerPiecePrefab: {fileID: 6771439142501445076, guid: 5ca4c7161511eae49847ec30ae1a3c9c, type: 3}
+  fieldBasePrefab: {fileID: 930000000000000003, guid: 8f12c3a45b6d47e89f0123456789abcd, type: 3}
   boardParent: {fileID: 0}
   tileSpacingX: 1.2
-  trackSpacingY: 1.5
+  trackSpacingZ: 1.5
   slotDescriptionRoot: {fileID: 1900000001}
   slotDescriptionText: {fileID: 1900000006}
   slotDescriptionOffset: {x: 0, y: 1.1, z: -0.3}
@@ -2646,7 +2647,7 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
-    FieldOfView: 40
+    FieldOfView: 45
     OrthographicSize: 10
     NearClipPlane: 0.1
     FarClipPlane: 5000
@@ -2673,13 +2674,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 407881825}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -10}
+  m_LocalRotation: {x: 0.35836795, y: 0, z: 0, w: 0.9335804}
+  m_LocalPosition: {x: 0, y: 9, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 42, y: 0, z: 0}
 --- !u!114 &407881828
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2698,7 +2699,7 @@ MonoBehaviour:
     AngularDampingMode: 0
     RotationDamping: {x: 1, y: 1, z: 1}
     QuaternionDamping: 1
-  FollowOffset: {x: 0, y: 0, z: -10}
+  FollowOffset: {x: 0, y: 9, z: -10}
 --- !u!1 &413016219
 GameObject:
   m_ObjectHideFlags: 0
@@ -3306,7 +3307,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -441.50024, y: 0}
+  m_AnchoredPosition: {x: -441.49997, y: 0}
   m_SizeDelta: {x: 883, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &522964162
@@ -3398,7 +3399,7 @@ MonoBehaviour:
   navigationPlaneOrigin: {fileID: 369289325}
   keyboardPanSpeed: 8
   pointerDragThreshold: 6
-  navigationPlaneLocalNormal: {x: 0, y: 0, z: 1}
+  navigationPlaneLocalNormal: {x: 0, y: 1, z: 0}
 --- !u!1 &537446639
 GameObject:
   m_ObjectHideFlags: 0
@@ -5459,8 +5460,8 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 540789119}
   m_HandleRect: {fileID: 540789118}
   m_Direction: 0
-  m_Value: 1
-  m_Size: 0.9999837
+  m_Value: 0
+  m_Size: 0.99998283
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -6383,8 +6384,8 @@ Camera:
     height: 1
   near clip plane: 0.1
   far clip plane: 5000
-  field of view: 40
-  orthographic: 1
+  field of view: 45
+  orthographic: 0
   orthographic size: 10
   m_Depth: -1
   m_CullingMask:
@@ -6409,13 +6410,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1323078417}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -10}
+  m_LocalRotation: {x: 0.35836795, y: 0, z: 0, w: 0.9335804}
+  m_LocalPosition: {x: 0, y: 9, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 42, y: 0, z: 0}
 --- !u!114 &1323078421
 MonoBehaviour:
   m_ObjectHideFlags: 0

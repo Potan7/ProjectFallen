@@ -17,7 +17,7 @@ namespace Runtime.Game.Presentation
         [Header("Movement")]
         [SerializeField, Min(0f)] private float keyboardPanSpeed = 8f;
         [SerializeField, Min(0f)] private float pointerDragThreshold = 6f;
-        [SerializeField] private Vector3 navigationPlaneLocalNormal = Vector3.forward;
+        [SerializeField] private Vector3 navigationPlaneLocalNormal = Vector3.up;
 
         private readonly List<RaycastResult> _uiRaycastResults = new List<RaycastResult>(8);
         private InputSystemManager _inputSystem;

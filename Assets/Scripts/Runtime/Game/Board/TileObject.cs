@@ -12,7 +12,7 @@ namespace Runtime.Game.Board
     public class TileObject : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
         IPointerMoveHandler, IPointerExitHandler
     {
-        [SerializeField] private SpriteRenderer tileSpriteRenderer;
+        [SerializeField] private MeshRenderer tileRenderer;
         [SerializeField] private GameObject trapIndicator;
         [SerializeField] private GameObject secretTrapIndicator;
 
@@ -56,8 +56,8 @@ namespace Runtime.Game.Board
 
         public void SetTileColor(Color color)
         {
-            if (tileSpriteRenderer != null)
-                tileSpriteRenderer.color = color;
+            if (tileRenderer != null)
+                tileRenderer.material.color = color;
         }
 
         public void OnPointerDown(PointerEventData eventData)

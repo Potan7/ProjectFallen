@@ -18,10 +18,11 @@ namespace Runtime.Game.Board
         [Header("Prefabs & Layouts")] 
         [SerializeField] private TileObject tilePrefab;
         [SerializeField] private PlayerPieceView playerPiecePrefab;
+        [SerializeField] private MeshRenderer fieldBasePrefab;
         
         [SerializeField] private Transform boardParent;
         [SerializeField] private float tileSpacingX = 1.2f;
-        [SerializeField] private float trackSpacingY = 1.5f;
+        [SerializeField] private float trackSpacingZ = 1.5f;
 
         [Header("Slot Description")]
         [SerializeField] private GameObject slotDescriptionRoot;
@@ -159,6 +160,16 @@ namespace Runtime.Game.Board
 
             int playerCount = orderedPlayers.Length;
             int trackLength = _boardService.TrackLength;
+
+            MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
+            float fieldWidth = (trackLength - 1) * tileSpacingX + 1.4f;
+            float fieldDepth = (playerCount - 1) * trackSpacingZ + 1.4f;
+            fieldBase.transform.position = new Vector3(
+                (trackLength - 1) * tileSpacingX * 0.5f,
+                -0.3f,
+                -(playerCount - 1) * trackSpacingZ * 0.5f);
+            fieldBase.transform.localScale = new Vector3(fieldWidth, 0.12f, fieldDepth);
+            fieldBase.material.color = Color.white;
             
             // 맵 미리 생성하기
             int totalMapCount = playerCount * trackLength;
@@ -242,8 +253,8 @@ namespace Runtime.Game.Board
             }
             
             float posX = tileIndex * tileSpacingX;
-            float posY = -playerBoardInfo.PlayerLine * trackSpacingY; 
-            return new Vector3(posX, posY, 0f);
+            float posZ = -playerBoardInfo.PlayerLine * trackSpacingZ;
+            return new Vector3(posX, 0f, posZ);
         }
     }
 }

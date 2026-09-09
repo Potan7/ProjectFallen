@@ -20,6 +20,10 @@ namespace Runtime.Game.Presentation.PlayerPiece
         
         [SerializeField] private float jumpDuration = 0.35f; 
         [SerializeField] private float jumpHeight = 0.6f;
+        [SerializeField] private MeshFilter coneMeshFilter;
+        [SerializeField] private MeshRenderer[] pieceRenderers;
+
+        private Mesh _coneMesh;
         
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
@@ -40,6 +44,43 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         #region Init
 
+        private void Awake()
+        {
+            const int segments = 24;
+            const float radius = 0.42f;
+            const float height = 1.05f;
+
+            var vertices = new Vector3[segments + 2];
+            var triangles = new int[segments * 6];
+            vertices[0] = new Vector3(0f, height, 0f);
+            vertices[1] = Vector3.zero;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = Mathf.PI * 2f * i / segments;
+                vertices[i + 2] = new Vector3(
+                    Mathf.Cos(angle) * radius,
+                    0f,
+                    Mathf.Sin(angle) * radius);
+
+                int next = (i + 1) % segments;
+                int triangle = i * 6;
+                triangles[triangle] = 0;
+                triangles[triangle + 1] = next + 2;
+                triangles[triangle + 2] = i + 2;
+                triangles[triangle + 3] = 1;
+                triangles[triangle + 4] = i + 2;
+                triangles[triangle + 5] = next + 2;
+            }
+
+            _coneMesh = new Mesh { name = "Player Piece Cone" };
+            _coneMesh.SetVertices(vertices);
+            _coneMesh.SetTriangles(triangles, 0);
+            _coneMesh.RecalculateNormals();
+            _coneMesh.RecalculateBounds();
+            coneMeshFilter.sharedMesh = _coneMesh;
+        }
+
         [Inject]
         public void Construct(
             GameUIState uiState,
@@ -58,6 +99,11 @@ namespace Runtime.Game.Presentation.PlayerPiece
             PlayerId = playerId;
             _onClicked = onClicked;
             transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, 0);
+
+            Color pieceColor = GetPieceColor(
+                _boardGenerator.GetPlayerBoardInfo(PlayerId).PlayerLine);
+            for (int i = 0; i < pieceRenderers.Length; i++)
+                pieceRenderers[i].material.color = pieceColor;
 
             // 2. 서버가 보내는 이동 연출 명령(Subject) 구독 개시
             _uiState.OnPlayMovementPresentation
@@ -202,6 +248,23 @@ namespace Runtime.Game.Presentation.PlayerPiece
             _pressedPointerId = InvalidPointerId;
         }
 
+        private void OnDestroy()
+        {
+            if (_coneMesh != null)
+                Destroy(_coneMesh);
+        }
+
         #endregion
+
+        private static Color GetPieceColor(int playerLine)
+        {
+            return playerLine switch
+            {
+                0 => Color.red,
+                1 => Color.blue,
+                2 => Color.green,
+                _ => Color.yellow,
+            };
+        }
     }
 }
