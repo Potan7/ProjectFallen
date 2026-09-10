@@ -91,15 +91,18 @@ namespace Runtime.Game.Board
 
         public void ShowSlotDescription(TileObject tile)
         {
-            string description = tile?.Slot?.Description;
-            if (string.IsNullOrWhiteSpace(description))
+            if (tile == null)
             {
                 HideSlotDescription();
                 return;
             }
 
+            string description = tile?.Slot?.Description;
+            int remaining = _boardService.TrackLength - 1 - tile.TileIndex;
+            string position = tile.TileIndex == 0 ? "출발" : remaining == 0 ? "결승" : $"{tile.TileIndex + 1}번 칸";
+
             slotDescriptionRoot.transform.position = tile.transform.position + slotDescriptionOffset;
-            slotDescriptionText.SetText(description);
+            slotDescriptionText.SetText($"{position} · 결승까지 {remaining}칸\n{description}");
             slotDescriptionRoot.SetActive(true);
         }
 
@@ -161,16 +164,6 @@ namespace Runtime.Game.Board
             int playerCount = orderedPlayers.Length;
             int trackLength = _boardService.TrackLength;
 
-            MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
-            float fieldWidth = (trackLength - 1) * tileSpacingX + 1.4f;
-            float fieldDepth = (playerCount - 1) * trackSpacingZ + 1.4f;
-            fieldBase.transform.position = new Vector3(
-                (trackLength - 1) * tileSpacingX * 0.5f,
-                -0.3f,
-                -(playerCount - 1) * trackSpacingZ * 0.5f);
-            fieldBase.transform.localScale = new Vector3(fieldWidth, 0.12f, fieldDepth);
-            fieldBase.material.color = Color.white;
-            
             // 맵 미리 생성하기
             int totalMapCount = playerCount * trackLength;
             Quaternion[] rotations = new Quaternion[totalMapCount];
@@ -188,6 +181,15 @@ namespace Runtime.Game.Board
                     index++;
                 }
             }
+
+            var bounds = new Bounds(positions[0], Vector3.zero);
+            foreach (Vector3 position in positions)
+                bounds.Encapsulate(position);
+
+            MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
+            fieldBase.transform.position = new Vector3(bounds.center.x, -0.3f, bounds.center.z);
+            fieldBase.transform.localScale = new Vector3(bounds.size.x + 1.4f, 0.12f, bounds.size.z + 1.4f);
+            fieldBase.material.color = Color.white;
 
             var op = InstantiateAsync(tilePrefab, totalMapCount, boardParent, positions, rotations);
 
@@ -252,9 +254,21 @@ namespace Runtime.Game.Board
                 throw new InvalidOperationException($"[BoardGeneratorView] 플레이어 ID {playerId}에 대한 보드 정보가 존재하지 않습니다.");
             }
             
-            float posX = tileIndex * tileSpacingX;
-            float posZ = -playerBoardInfo.PlayerLine * trackSpacingZ;
-            return new Vector3(posX, 0f, posZ);
+            // 같은 칸 수의 개인 레인을 바깥으로 확장한다. 마지막 칸은 출발과 연결하지 않는다.
+            int stepsPerSide = Mathf.CeilToInt(_boardService.TrackLength / 4f);
+            float laneOffset = playerBoardInfo.PlayerLine * trackSpacingZ;
+            float sideLength = stepsPerSide * tileSpacingX + laneOffset * 2f;
+            float progress = tileIndex / (float)stepsPerSide;
+            int side = Mathf.FloorToInt(progress);
+            float distance = (progress - side) * sideLength;
+            Vector3 position = side switch
+            {
+                0 => new Vector3(distance, 0f, 0f),
+                1 => new Vector3(sideLength, 0f, distance),
+                2 => new Vector3(sideLength - distance, 0f, sideLength),
+                _ => new Vector3(0f, 0f, sideLength - distance),
+            };
+            return position - new Vector3(laneOffset, 0f, laneOffset);
         }
     }
 }

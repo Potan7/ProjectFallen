@@ -175,12 +175,17 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     break;
 
                 case MovementType.Slide:
-                    // 함정 등으로 미끄러져 밀려나는 슬라이딩 연출 (0.5초 Direct Lerp 트윈)
-                    Vector3 slideStart = transform.position;
-                    Vector3 slideEnd = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
-                    await LMotion.Create(slideStart, slideEnd, 0.5f)
+                    // 칸 인덱스를 보간해 코너에서도 판 중앙을 가로지르지 않는다.
+                    await LMotion.Create((float)_currentTileIndex, (float)data.ToIndex, 0.5f)
                         .WithEase(Ease.OutQuad)
-                        .BindToPosition(transform)
+                        .Bind(this, (position, view) =>
+                        {
+                            int from = Mathf.FloorToInt(position);
+                            int to = Mathf.CeilToInt(position);
+                            Vector3 start = view._boardGenerator.GetTileWorldPosition(view.PlayerId, from);
+                            Vector3 end = view._boardGenerator.GetTileWorldPosition(view.PlayerId, to);
+                            view.transform.position = Vector3.Lerp(start, end, position - from);
+                        })
                         .ToUniTask();
                     _currentTileIndex = data.ToIndex;
                     break;

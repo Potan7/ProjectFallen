@@ -31,6 +31,8 @@ namespace Runtime.Shared.Input
         private readonly ReactiveProperty<Vector2> _cameraMoveInput = new ReactiveProperty<Vector2>();
         public ReadOnlyReactiveProperty<Vector2> OnCameraMoveInputChanged => _cameraMoveInput;
         public Vector2 GetCameraMoveInput() => _cameraMoveInput.Value;
+        public float GetCameraRotateInput() => _inputActions.Player.Rotate.ReadValue<float>();
+        public bool IsMouseRightButtonPressed() => _isRightButtonPressed.Value;
 
         private readonly Subject<Unit> _menuPressed = new();
         public Observable<Unit> OnMenuPressed => _menuPressed;

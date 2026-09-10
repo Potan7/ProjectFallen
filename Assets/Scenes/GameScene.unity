@@ -3307,7 +3307,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -441.49997, y: 0}
+  m_AnchoredPosition: {x: -441.5, y: 0}
   m_SizeDelta: {x: 883, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &522964162
@@ -3400,6 +3400,8 @@ MonoBehaviour:
   keyboardPanSpeed: 8
   pointerDragThreshold: 6
   navigationPlaneLocalNormal: {x: 0, y: 1, z: 0}
+  rotationSpeed: 90
+  zoomStep: 0.1
 --- !u!1 &537446639
 GameObject:
   m_ObjectHideFlags: 0
@@ -5461,7 +5463,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 540789118}
   m_Direction: 0
   m_Value: 0
-  m_Size: 0.99998283
+  m_Size: 0.99992776
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -6286,6 +6288,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Presentation.CameraTracker
   cinemachineCamera: {fileID: 407881826}
+  minimumZoomScale: 0.4
+  maximumZoomScale: 3
 --- !u!1 &1313909476
 GameObject:
   m_ObjectHideFlags: 0

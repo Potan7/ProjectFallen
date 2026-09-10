@@ -12,6 +12,13 @@ namespace Runtime.Game.Presentation
     public class CameraTracker : MonoBehaviour
     {
         [SerializeField] private CinemachineCamera cinemachineCamera;
+        [SerializeField, Min(0.1f)] private float minimumZoomScale = 0.4f;
+        [SerializeField, Min(0.1f)] private float maximumZoomScale = 3f;
+
+        private CinemachineFollow _follow;
+        private float _initialFollowDistance;
+        private float _initialOrthographicSize;
+        private float _zoomScale = 1f;
         
         private GameUIState _uiState;
         private BoardGeneratorView _view;
@@ -32,6 +39,9 @@ namespace Runtime.Game.Presentation
             _isConstructed = true;
             _uiState = uiState;
             _view = view;
+            _follow = cinemachineCamera.GetComponent<CinemachineFollow>();
+            _initialFollowDistance = _follow.FollowOffset.magnitude;
+            _initialOrthographicSize = cinemachineCamera.Lens.OrthographicSize;
 
             // 실제 추적 대상을 움직이지 않고 앵커만 이동해 자동 포커스와 수동 이동을 전환한다.
             var focusObject = new GameObject("CameraFocusAnchor");
@@ -79,6 +89,28 @@ namespace Runtime.Game.Presentation
 
             _isManualNavigation = true;
             _view.HideSlotDescription();
+        }
+
+        public void Zoom(float factor)
+        {
+            _zoomScale = Mathf.Clamp(_zoomScale * factor, minimumZoomScale,
+                Mathf.Max(minimumZoomScale, maximumZoomScale));
+            // 직교 카메라는 렌즈 크기, 원근 카메라는 대상과의 거리로 확대한다.
+            if (cinemachineCamera.Lens.Orthographic)
+                cinemachineCamera.Lens.OrthographicSize = _initialOrthographicSize * _zoomScale;
+            else
+                _follow.FollowOffset = _follow.FollowOffset.normalized * (_initialFollowDistance * _zoomScale);
+        }
+
+        public void Rotate(float degrees)
+        {
+            if (Mathf.Abs(degrees) <= Mathf.Epsilon)
+                return;
+
+            // WorldSpace Follow의 거리 벡터와 시선을 함께 돌려 현재 포커스를 중심으로 공전한다.
+            Quaternion rotation = Quaternion.AngleAxis(degrees, Vector3.up);
+            _follow.FollowOffset = rotation * _follow.FollowOffset;
+            cinemachineCamera.transform.rotation = rotation * cinemachineCamera.transform.rotation;
         }
 
         public void MoveManual(Vector3 worldDelta)
