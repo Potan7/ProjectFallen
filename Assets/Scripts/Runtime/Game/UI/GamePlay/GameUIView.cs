@@ -47,6 +47,7 @@ namespace Runtime.Game.UI.GamePlay
         private ICardDatabase _cardDatabase;
         private NetworkSession _networkSession;
         private LocalPlayerContext _localPlayerContext;
+        private RectTransform _canvasRect;
 
         public Observable<Unit> OnRollDiceClicked => rollDiceButton.onClick.AsObservable();
         private readonly Subject<int> _onCardClickedSubject = new();
@@ -70,6 +71,7 @@ namespace Runtime.Game.UI.GamePlay
 
         private void Awake()
         {
+            _canvasRect = transform as RectTransform;
             _cachedCardClickHandler = OnClickCard;
             handCards.SetDragUseCallback(_onCardDragUseSubject.OnNext);
             if (toiletGhostOverlay != null)
@@ -188,9 +190,9 @@ namespace Runtime.Game.UI.GamePlay
                 return;
             }
 
-            RectTransform canvasRect = transform as RectTransform;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    canvasRect,
+            if (_canvasRect == null ||
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _canvasRect,
                     Mouse.current.position.ReadValue(),
                     null,
                     out Vector2 pointer))
@@ -198,7 +200,7 @@ namespace Runtime.Game.UI.GamePlay
                 return;
             }
 
-            Rect bounds = canvasRect.rect;
+            Rect bounds = _canvasRect.rect;
             Vector2 position = pointer + new Vector2(18f, -18f);
             position.x = Mathf.Clamp(position.x, bounds.xMin, bounds.xMax - TrapTooltipWidth);
             position.y = Mathf.Clamp(position.y, bounds.yMin + TrapTooltipHeight, bounds.yMax);

@@ -178,6 +178,16 @@ namespace Runtime.Game.UI.Common
             cardImage.color = faceDown ? cardBackColor : Color.white;
         }
 
+        public void SetPlacementBack(Image target)
+        {
+            SetFaceDown(true);
+            if (target == null)
+                return;
+
+            cardImage.sprite = target.sprite;
+            cardImage.color = target.color;
+        }
+
         public void FadeOut(Action onComplete)
         {
             CloseDetail();

@@ -102,8 +102,17 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
             Color pieceColor = GetPieceColor(
                 _boardGenerator.GetPlayerBoardInfo(PlayerId).PlayerLine);
+            var propBlock = new MaterialPropertyBlock();
             for (int i = 0; i < pieceRenderers.Length; i++)
-                pieceRenderers[i].material.color = pieceColor;
+            {
+                if (pieceRenderers[i] == null)
+                    continue;
+
+                pieceRenderers[i].GetPropertyBlock(propBlock);
+                propBlock.SetColor("_BaseColor", pieceColor);
+                propBlock.SetColor("_Color", pieceColor);
+                pieceRenderers[i].SetPropertyBlock(propBlock);
+            }
 
             // 2. 서버가 보내는 이동 연출 명령(Subject) 구독 개시
             _uiState.OnPlayMovementPresentation
@@ -141,6 +150,10 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     _networkGameManager.CmdNotifyMovementComplete(data.PresentationId);
                 }
             }
+            catch (OperationCanceledException)
+            {
+                _movementQueue.Clear();
+            }
             finally
             {
                 _isProcessingMovementQueue = false;
@@ -171,7 +184,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     Vector3 destPos = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
                     transform.position = destPos;
                     _currentTileIndex = data.ToIndex;
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f));
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: destroyCancellationToken);
                     break;
 
                 case MovementType.Slide:
@@ -186,7 +199,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
                             Vector3 end = view._boardGenerator.GetTileWorldPosition(view.PlayerId, to);
                             view.transform.position = Vector3.Lerp(start, end, position - from);
                         })
-                        .ToUniTask();
+                        .ToUniTask(cancellationToken: destroyCancellationToken);
                     _currentTileIndex = data.ToIndex;
                     break;
             }
@@ -213,7 +226,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
                     // 3. 연산이 모두 끝난 최종 좌표를 Transform에 한 번만 할당
                     target.transform.position = currentPos;
-                }).ToUniTask();
+                }).ToUniTask(cancellationToken: destroyCancellationToken);
         }
 
         #endregion

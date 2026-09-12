@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -54,10 +54,20 @@ namespace Runtime.Game.Board
             SetTrapCardCount(0);
         }
 
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static MaterialPropertyBlock _sharedPropBlock;
+
         public void SetTileColor(Color color)
         {
-            if (tileRenderer != null)
-                tileRenderer.material.color = color;
+            if (tileRenderer == null)
+                return;
+
+            _sharedPropBlock ??= new MaterialPropertyBlock();
+            tileRenderer.GetPropertyBlock(_sharedPropBlock);
+            _sharedPropBlock.SetColor(BaseColorId, color);
+            _sharedPropBlock.SetColor(ColorId, color);
+            tileRenderer.SetPropertyBlock(_sharedPropBlock);
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -156,6 +166,23 @@ namespace Runtime.Game.Board
 
             trapCardTransform = null;
             return false;
+        }
+
+        /// <summary>
+        /// 다음 트랩 카드가 배치될 위치의 Transform을 반환합니다.
+        /// </summary>
+        public Transform GetTrapPlacementTransform()
+        {
+            if (trapIndicator == null)
+                return transform;
+
+            int count = _trapCardData.Count;
+            SetTrapCardCount(count + 1);
+            Transform target = _trapCards[count].transform;
+            Vector3 position = target.localPosition;
+            SetTrapCardCount(count);
+            target.localPosition = position;
+            return target;
         }
 
         public void ClearTrapIndicators()

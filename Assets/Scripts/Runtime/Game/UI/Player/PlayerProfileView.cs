@@ -127,6 +127,20 @@ namespace Runtime.Game.UI.Player
             SetGlobalTrapCount(_globalTrapData.Count);
         }
 
+        public Transform GetTrapPlacementTransform()
+        {
+            if (globalTrapIndicator == null)
+                return null;
+
+            int count = _globalTrapData.Count;
+            SetGlobalTrapCount(count + 1);
+            RectTransform target = _globalTrapCards[count].rectTransform;
+            Vector2 position = target.anchoredPosition;
+            SetGlobalTrapCount(count);
+            target.anchoredPosition = position;
+            return target;
+        }
+
         public bool TryGetTrapCardTransform(out Transform trapCardTransform)
         {
             for (int i = 0; i < _globalTrapCards.Count; i++)

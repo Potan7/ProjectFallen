@@ -154,12 +154,12 @@ namespace Runtime.Game.UI.GamePlay
         {
             _draggedCard = cardView;
             SetHandHoverEnabled(false);
-            _profiles = FindObjectsByType<PlayerProfileView>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            _pieces = FindObjectsByType<PlayerPieceView>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            _tiles = FindObjectsByType<TileObject>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (_profiles == null || _profiles.Length == 0)
+                _profiles = FindObjectsByType<PlayerProfileView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (_pieces == null || _pieces.Length == 0)
+                _pieces = FindObjectsByType<PlayerPieceView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (_tiles == null || _tiles.Length == 0)
+                _tiles = FindObjectsByType<TileObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         }
 
         private void OnCardDrag(UICardView cardView, PointerEventData eventData)
@@ -342,16 +342,21 @@ namespace Runtime.Game.UI.GamePlay
                 }
             }
 
-            for (int i = 0; i < _pieces.Length; i++)
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null)
             {
-                Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
-                    Camera.main, _pieces[i].transform.position);
-                float distance = (screenPosition - pointerPosition).sqrMagnitude;
-                if (distance <= bestDistance)
+                for (int i = 0; i < _pieces.Length; i++)
                 {
-                    bestDistance = distance;
-                    profile = null;
-                    piece = _pieces[i];
+                    if (_pieces[i] == null) continue;
+                    Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                        mainCamera, _pieces[i].transform.position);
+                    float distance = (screenPosition - pointerPosition).sqrMagnitude;
+                    if (distance <= bestDistance)
+                    {
+                        bestDistance = distance;
+                        profile = null;
+                        piece = _pieces[i];
+                    }
                 }
             }
         }
@@ -364,11 +369,16 @@ namespace Runtime.Game.UI.GamePlay
             if (tile != null || piece != null)
                 return;
 
+            Camera mainCamera = Camera.main;
+            if (mainCamera == null)
+                return;
+
             float bestDistance = targetDetectionRadius * targetDetectionRadius;
             for (int i = 0; i < _tiles.Length; i++)
             {
+                if (_tiles[i] == null) continue;
                 Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
-                    Camera.main, _tiles[i].transform.position);
+                    mainCamera, _tiles[i].transform.position);
                 float distance = (screenPosition - pointerPosition).sqrMagnitude;
                 if (distance <= bestDistance)
                 {
@@ -379,8 +389,9 @@ namespace Runtime.Game.UI.GamePlay
 
             for (int i = 0; i < _pieces.Length; i++)
             {
+                if (_pieces[i] == null) continue;
                 Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
-                    Camera.main, _pieces[i].transform.position);
+                    mainCamera, _pieces[i].transform.position);
                 float distance = (screenPosition - pointerPosition).sqrMagnitude;
                 if (distance <= bestDistance)
                 {
@@ -409,6 +420,9 @@ namespace Runtime.Game.UI.GamePlay
                 _pooledCardViews.Add(cardView);
         }
 
+        /// <summary>
+        /// 손패 카드들을 중앙 기준으로 균등 정렬하고, 포물선 곡선(-normalized^2 * curveHeight)과 부채꼴 회전각을 적용합니다.
+        /// </summary>
         private void RefreshLayout()
         {
             int visibleCount = 0;

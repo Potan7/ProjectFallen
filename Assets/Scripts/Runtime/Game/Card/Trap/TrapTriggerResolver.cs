@@ -6,6 +6,10 @@ using UnityEngine;
 
 namespace Runtime.Game.Card
 {
+    /// <summary>
+    /// 게임 중 발생하는 이동, 주사위, 버림 등의 이벤트(체크포인트)에서 조건에 부합하는 함정을 감지하고,
+    /// 발동 순서 정렬, 무효화 대응 창 호출, 발동 효과 실행을 순차적으로 중재합니다.
+    /// </summary>
     public sealed class TrapTriggerResolver
     {
         private const int MaxActivationsPerCheckpoint = 32;
@@ -13,6 +17,7 @@ namespace Runtime.Game.Card
 
         private readonly ITrapRegistry _registry;
         private readonly CardRuleServices _services;
+        private readonly List<ArmedTrapInstance> _candidates = new(16);
 
         public TrapTriggerResolver(ITrapRegistry registry, CardRuleServices services)
         {
@@ -28,8 +33,9 @@ namespace Runtime.Game.Card
             if (payload == null || output == null)
                 return;
 
-            var candidates = new List<ArmedTrapInstance>();
-            _registry.CollectCandidates(payload, candidates);
+            _candidates.Clear();
+            _registry.CollectCandidates(payload, _candidates);
+            var candidates = _candidates;
             if (payload is PlayerLandedTriggerPayload landed)
             {
                 for (int i = 0; i < candidates.Count; i++)
@@ -111,6 +117,10 @@ namespace Runtime.Game.Card
             }
         }
 
+        /// <summary>
+        /// 이동 큐에 쌓인 각 이동 단계(도착 연출 -> 타일 함정 체크 -> Phase 4 짝수 타일 체크 -> 보드 슬롯 효과)를
+        /// 연쇄적으로 안전하게 해결합니다.
+        /// </summary>
         public async UniTask ResolveMovementCheckpointsAsync(
             GameplayResolutionOutput output,
             Func<ArmedTrapInstance, int, UniTask<bool>> confirmActivation = null,

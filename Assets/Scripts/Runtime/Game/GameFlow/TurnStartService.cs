@@ -1,4 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 using Runtime.Game.Network;
 using Runtime.Game.Board;
@@ -7,6 +7,9 @@ using Runtime.Game.Serialization;
 
 namespace Runtime.Game.GameFlow
 {
+    /// <summary>
+    /// 매 턴 시작 시 실행되는 서버 처리(Phase 효과 수명 갱신, '히히 못가' 스킵/후퇴 판정, 턴 카드 드래프트)를 총괄합니다.
+    /// </summary>
     public class TurnStartService
     {
         private const int TurnDraftCandidateCount = 3;
@@ -48,6 +51,10 @@ namespace Runtime.Game.GameFlow
             _victory = victory;
         }
 
+        /// <summary>
+        /// 턴 시작 이벤트를 처리합니다.
+        /// 반환값이 true이면 턴이 스킵된 상태이므로 즉시 다음 턴으로 순환해야 함을 나타냅니다.
+        /// </summary>
         public async UniTask<bool> HandleTurnStartedAsync(
             int playerId,
             INetworkGameStateBroadcaster gameBroadcaster = null,

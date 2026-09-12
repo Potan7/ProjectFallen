@@ -128,11 +128,15 @@ namespace Runtime.Game.Board
             _trapExitAction = gameUIView.HideTrapDetail;
         }
 
-        private async void Start()
+        private async UniTaskVoid Start()
         {
             try
             {
                 await GenerateBoardAndPiecesAsync();
+            }
+            catch (OperationCanceledException)
+            {
+                // 씬 언로드 또는 오브젝트 파괴 시 취소는 정상 흐름입니다.
             }
             catch (Exception e)
             {
@@ -142,7 +146,7 @@ namespace Runtime.Game.Board
 
         private async UniTask GenerateBoardAndPiecesAsync()
         {
-            await UniTask.WaitUntil(() => _boardService.IsInitialized);
+            await UniTask.WaitUntil(() => _boardService.IsInitialized, cancellationToken: destroyCancellationToken);
 
             PlayerInfo[] playerInfos = _networkSession.PlayerInfos;
             if (playerInfos == null || playerInfos.Length == 0)
@@ -189,7 +193,11 @@ namespace Runtime.Game.Board
             MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
             fieldBase.transform.position = new Vector3(bounds.center.x, -0.3f, bounds.center.z);
             fieldBase.transform.localScale = new Vector3(bounds.size.x + 1.4f, 0.12f, bounds.size.z + 1.4f);
-            fieldBase.material.color = Color.white;
+            var fieldBasePropBlock = new MaterialPropertyBlock();
+            fieldBase.GetPropertyBlock(fieldBasePropBlock);
+            fieldBasePropBlock.SetColor("_BaseColor", Color.white);
+            fieldBasePropBlock.SetColor("_Color", Color.white);
+            fieldBase.SetPropertyBlock(fieldBasePropBlock);
 
             var op = InstantiateAsync(tilePrefab, totalMapCount, boardParent, positions, rotations);
 
@@ -241,11 +249,9 @@ namespace Runtime.Game.Board
         }
         
         /// <summary>
-        /// id와 인덱스를 받으면 3D 위치를 반환하는 메소드
+        /// 플레이어 ID와 타일 인덱스를 기반으로 보드 상의 3D 월드 좌표를 계산합니다.
+        /// 전체 트랙을 4변(Square Loop)으로 분할(하단->우측->상단->좌측)하며, 플레이어 라인별 간격(trackSpacingZ)만큼 외곽 레인으로 확장됩니다.
         /// </summary>
-        /// <param name="playerId"></param>
-        /// <param name="tileIndex"></param>
-        /// <returns></returns>
         public Vector3 GetTileWorldPosition(int playerId, int tileIndex)
         {
             var playerBoardInfo = GetPlayerBoardInfo(playerId);

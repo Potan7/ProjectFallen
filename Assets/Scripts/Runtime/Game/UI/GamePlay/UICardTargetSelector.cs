@@ -95,6 +95,9 @@ namespace Runtime.Game.UI.GamePlay
         private void OnDestroy()
         {
             _boardInteractionController?.UnregisterSelectionHandler(this);
+            leftButton?.onClick.RemoveListener(OnLeftButtonClicked);
+            rightButton?.onClick.RemoveListener(OnRightButtonClicked);
+            confirmButton?.onClick.RemoveListener(OnConfirmButtonClicked);
             firstChoiceButton?.onClick.RemoveListener(OnFirstChoiceButtonClicked);
             secondChoiceButton?.onClick.RemoveListener(OnSecondChoiceButtonClicked);
         }
@@ -113,8 +116,11 @@ namespace Runtime.Game.UI.GamePlay
             var allPlayerBoardInfos = _boardGenerator.PlayerBoardInfos;
             foreach (var playerBoardInfo in allPlayerBoardInfos.Values)
             {
-                if (playerBoardInfo.PlayerPiece.PlayerId != excludedPlayerId)
+                if (playerBoardInfo.PlayerPiece != null &&
+                    playerBoardInfo.PlayerPiece.PlayerId != excludedPlayerId)
+                {
                     _playerPieces.Add(playerBoardInfo.PlayerPiece);
+                }
             }
             // _playerPieces.AddRange(_boardGenerator.GetPlayerPieces());
             _playerPieces.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));
