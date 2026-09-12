@@ -5463,7 +5463,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 540789118}
   m_Direction: 0
   m_Value: 0
-  m_Size: 0.99992776
+  m_Size: 0.999988
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -5569,6 +5569,9 @@ MonoBehaviour:
   curveHeight: 25
   maxFanAngle: 8
   animateLayout: 1
+  drawDuration: 0.65
+  discardDuration: 0.55
+  discardLift: 180
   targetDetectionRadius: 110
 --- !u!1 &1157293543
 GameObject:

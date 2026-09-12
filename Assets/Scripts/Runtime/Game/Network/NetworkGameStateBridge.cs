@@ -252,7 +252,8 @@ namespace Runtime.Game.Network
 
         public void ApplyNetworkPlayerHand(
             int playerId,
-            NetworkHandCard[] networkHandCards)
+            NetworkHandCard[] networkHandCards,
+            int transferPlayerId = -1)
         {
             _decodedHand.Clear();
             for (int i = 0; i < networkHandCards.Length; i++)
@@ -272,7 +273,7 @@ namespace Runtime.Game.Network
             }
 
             // 네트워크 해시는 수신 경계에서 바로 Namespace ID로 복원한다.
-            _playerHandStore.UpdateHand(playerId, _decodedHand);
+            _playerHandStore.UpdateHand(playerId, _decodedHand, transferPlayerId);
         }
 
         public void ApplyDraftStarted(

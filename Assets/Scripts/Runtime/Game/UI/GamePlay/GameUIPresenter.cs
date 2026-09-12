@@ -190,7 +190,7 @@ namespace Runtime.Game.UI.GamePlay
                 {
                     presenter._diceRolled = false;
                     presenter._draftSelectionSubmitted = false;
-                    presenter._draftWindow.Hide();
+                    presenter._draftWindow.Hide(preserveSelection: true);
                     presenter.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
@@ -233,8 +233,8 @@ namespace Runtime.Game.UI.GamePlay
                 .AddTo(ref _disposableBag);
 
             _playerHandStore.HandChanged
-                .Subscribe(this, (playerId, presenter) =>
-                    presenter.OnPlayerHandChanged(playerId))
+                .Subscribe(this, (change, presenter) =>
+                    presenter.OnPlayerHandChanged(change.PlayerId, change.TransferPlayerId))
                 .AddTo(ref _disposableBag);
             
             // View의 이벤트를 감지하여 서버(Model)에 신호 전달
@@ -467,6 +467,7 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             _draftSelectionSubmitted = true;
+            _draftWindow.CaptureSelection(optionIndex);
             _networkGameManager.RequestDraftSelection(
                 draft.DraftId,
                 optionIndex);
@@ -557,7 +558,7 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
-        private void OnPlayerHandChanged(int playerId)
+        private void OnPlayerHandChanged(int playerId, int transferPlayerId)
         {
             if (playerId != _localPlayerContext.CurrentPlayerId)
                 return;
@@ -566,12 +567,16 @@ namespace Runtime.Game.UI.GamePlay
                     playerId,
                     out IReadOnlyList<HandCard> hand))
             {
-                RefreshHandDiff(hand);
+                RefreshHandDiff(hand, transferPlayerId);
             }
         }
 
-        private void RefreshHandDiff(IReadOnlyList<HandCard> hand)
+        private void RefreshHandDiff(IReadOnlyList<HandCard> hand, int transferPlayerId = -1)
         {
+            RectTransform transferProfile = null;
+            if (transferPlayerId >= 0 &&
+                _playerProfileContainer.TryGetPlayerProfile(transferPlayerId, out PlayerProfileView profile))
+                transferProfile = profile.CardTransferAnchor;
             BuildCardsByInstanceId(_previousHand, _previousCardsByInstanceId);
             BuildCardsByInstanceId(hand, _currentCardsByInstanceId);
             
@@ -582,7 +587,9 @@ namespace Runtime.Game.UI.GamePlay
 
                 CardData card = _cardDatabase.GetCardData(handCard.NamespaceId);
                 if (card != null)
-                    _view.AddHandCard(handCard, card);
+                    _view.AddHandCard(handCard, card,
+                        transferProfile != null ? null : _draftWindow.TakeDrawOrigin(handCard.NamespaceId),
+                        transferProfile);
             }
 
             foreach (var pair in _previousCardsByInstanceId)
@@ -590,7 +597,7 @@ namespace Runtime.Game.UI.GamePlay
                 if (_currentCardsByInstanceId.ContainsKey(pair.Key))
                     continue;
 
-                _view.RemoveHandCard(pair.Key);
+                _view.RemoveHandCard(pair.Key, transferProfile);
             }
 
             _previousHand.Clear();

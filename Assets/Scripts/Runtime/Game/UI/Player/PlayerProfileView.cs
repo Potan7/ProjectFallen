@@ -43,6 +43,7 @@ namespace Runtime.Game.UI.Player
         private int _hoveredTrapIndex = -1;
 
         public int PlayerId => _playerId;
+        public RectTransform CardTransferAnchor => playerProfileImage.rectTransform;
 
         public void Initialize(
             int playerId,

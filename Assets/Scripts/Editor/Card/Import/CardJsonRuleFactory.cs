@@ -54,6 +54,7 @@ namespace ProjectFallen.Editor.Card.Import
                 "armtoiletghost" => new ArmToiletGhostEffect(),
                 "resolveprisonersdilemma" => new ResolvePrisonersDilemmaEffect(),
                 "armeventile" => new ArmEvenTileEffect(),
+                "stealtargetplayercard" => new StealTargetPlayerCardEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }

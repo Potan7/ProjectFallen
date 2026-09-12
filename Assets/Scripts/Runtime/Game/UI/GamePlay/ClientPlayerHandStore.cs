@@ -8,11 +8,11 @@ namespace Runtime.Game.UI.GamePlay
     public sealed class ClientPlayerHandStore : IDisposable
     {
         private readonly Dictionary<int, List<HandCard>> _handsByPlayerId = new();
-        private readonly Subject<int> _handChanged = new();
+        private readonly Subject<(int PlayerId, int TransferPlayerId)> _handChanged = new();
 
-        public Observable<int> HandChanged => _handChanged;
+        public Observable<(int PlayerId, int TransferPlayerId)> HandChanged => _handChanged;
 
-        public void UpdateHand(int playerId, List<HandCard> handCards)
+        public void UpdateHand(int playerId, List<HandCard> handCards, int transferPlayerId = -1)
         {
             if (!_handsByPlayerId.TryGetValue(
                     playerId,
@@ -24,7 +24,7 @@ namespace Runtime.Game.UI.GamePlay
 
             storedHand.Clear();
             storedHand.AddRange(handCards);
-            _handChanged.OnNext(playerId);
+            _handChanged.OnNext((playerId, transferPlayerId));
         }
 
         public bool TryGetHand(int playerId, out IReadOnlyList<HandCard> hand)

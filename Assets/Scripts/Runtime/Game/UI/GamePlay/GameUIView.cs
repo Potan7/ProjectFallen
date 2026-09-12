@@ -116,8 +116,12 @@ namespace Runtime.Game.UI.GamePlay
             playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
         }
 
-        public void AddHandCard(HandCard handCard, CardData card) => handCards.Add(handCard, card, null);
-        public void RemoveHandCard(int instanceId) => handCards.Remove(instanceId);
+        public void AddHandCard(HandCard handCard, CardData card,
+            Runtime.Game.UI.Common.UICardView.DrawOrigin? drawOrigin = null,
+            RectTransform sourceProfile = null) =>
+            handCards.Add(handCard, card, null, drawOrigin, sourceProfile);
+        public void RemoveHandCard(int instanceId, RectTransform destinationProfile = null) =>
+            handCards.Remove(instanceId, destinationProfile);
         public void ClearHandCards() => handCards.ClearImmediate();
         public void SetHandCardFilter(Predicate<int> usabilityFilter) => handCards.SetUsabilityFilter(usabilityFilter);
         public void ShowAllHandCards() => handCards.ShowAll();

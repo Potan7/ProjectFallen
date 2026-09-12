@@ -19,11 +19,43 @@ namespace Runtime.Game.UI.GamePlay
         private readonly Subject<int> _onOptionClicked = new();
         private Action<CardData> _onDetailRequested;
         private Action<CardData> _onDetailClosed;
+        private string _selectedNamespaceId;
+        private UICardView.DrawOrigin _selectedOrigin;
+        private UICardView _selectedView;
+
+        public void CaptureSelection(int optionIndex)
+        {
+            if (optionIndex < 0 || optionIndex >= _activeViews.Count)
+                return;
+
+            UICardView selected = _activeViews[optionIndex];
+            _selectedNamespaceId = selected.NamespaceId;
+            _selectedOrigin = selected.CaptureDrawOrigin();
+            _selectedView = selected;
+            selected.HoldForDraw();
+        }
+
+        public UICardView.DrawOrigin? TakeDrawOrigin(string namespaceId)
+        {
+            if (_selectedNamespaceId != namespaceId)
+                return null;
+
+            _selectedNamespaceId = null;
+            if (_selectedView != null)
+            {
+                _activeViews.Remove(_selectedView);
+                _selectedView.Release();
+                _pooledViews.Add(_selectedView);
+                _selectedView = null;
+            }
+            return _selectedOrigin;
+        }
 
         public Observable<int> OnOptionClicked => _onOptionClicked;
 
         public void Show(IReadOnlyList<CardData> candidates)
         {
+            _selectedNamespaceId = null;
             Hide();
             float center = (candidates.Count - 1) * 0.5f;
             int baseSiblingIndex = container.childCount - _pooledViews.Count;
@@ -44,16 +76,24 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
-        public void Hide()
+        public void Hide(bool preserveSelection = false)
         {
-            for (int i = 0; i < _activeViews.Count; i++)
+            for (int i = _activeViews.Count - 1; i >= 0; i--)
             {
                 UICardView cardView = _activeViews[i];
+                // 서버 완료와 손패 동기화 사이에도 선택 카드를 화면에 유지합니다.
+                if (preserveSelection && cardView == _selectedView)
+                    continue;
                 cardView.Release();
                 _pooledViews.Add(cardView);
+                _activeViews.RemoveAt(i);
             }
 
-            _activeViews.Clear();
+            if (!preserveSelection)
+            {
+                _selectedView = null;
+                _selectedNamespaceId = null;
+            }
         }
 
         public void SetDetailCallbacks(
