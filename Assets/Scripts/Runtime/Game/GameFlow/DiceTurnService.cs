@@ -169,7 +169,7 @@ namespace Runtime.Game.GameFlow
                         movement,
                         requiredClientCount,
                         movementBroadcaster),
-                    movement => _boardSlotResolver.Resolve(movement, output));
+                    movement => _boardSlotResolver.ResolveAsync(movement, output, gameStateBroadcaster, requiredClientCount));
 
                 await _trapTriggerResolver.ResolveDiscardCheckpointsAsync(
                     output,

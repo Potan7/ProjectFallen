@@ -449,6 +449,12 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public void BroadcastBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
+        {
+            RpcBoardSlotTriggered(presentationId, playerId, tileIndex, description);
+        }
+
+        [Server]
         public void BroadcastCardAcquired(int playerId)
         {
             BroadcastGameLog(_gameLogService.CardAcquired(playerId));
@@ -615,6 +621,12 @@ namespace Runtime.Game.Network
         private void RpcGameLog(string message)
         {
             _stateBridge.ApplyGameLog(message);
+        }
+
+        [ObserversRpc]
+        private void RpcBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
+        {
+            _stateBridge.ApplyBoardSlotTriggered(presentationId, playerId, tileIndex, description);
         }
 
         [ObserversRpc]

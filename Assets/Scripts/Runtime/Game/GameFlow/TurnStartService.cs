@@ -147,7 +147,7 @@ namespace Runtime.Game.GameFlow
                         value,
                         requiredClientCount,
                         movementBroadcaster),
-                value => _boardSlotResolver.Resolve(value, output));
+                value => _boardSlotResolver.ResolveAsync(value, output, gameBroadcaster, requiredClientCount));
             await _trapResolver.ResolveDiscardCheckpointsAsync(
                 output,
                 gameBroadcaster == null

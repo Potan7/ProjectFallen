@@ -7,6 +7,22 @@ using UnityEngine;
 
 namespace Runtime.Game.UI.GamePlay
 {
+    public readonly struct BoardSlotAnnouncement
+    {
+        public readonly int PresentationId;
+        public readonly int PlayerId;
+        public readonly int TileIndex;
+        public readonly string Description;
+
+        public BoardSlotAnnouncement(int presentationId, int playerId, int tileIndex, string description)
+        {
+            PresentationId = presentationId;
+            PlayerId = playerId;
+            TileIndex = tileIndex;
+            Description = description;
+        }
+    }
+
     public readonly struct TrapCardDisplayData
     {
         public readonly int InstanceId;
@@ -116,6 +132,7 @@ namespace Runtime.Game.UI.GamePlay
         // 네트워크 매니저로부터 클라이언트 RPC를 받아 연출 뷰들에게 전달하는 반응형 서브젝트
         public readonly Subject<Game.Serialization.PlayerMovementData> OnPlayMovementPresentation = new();
         public readonly Subject<CardUseAnnouncement> OnCardUseAnnounced = new();
+        public readonly Subject<BoardSlotAnnouncement> OnBoardSlotTriggered = new();
         public readonly Subject<int> OnCardUseResolved = new();
         public readonly Subject<string> OnGameLogAdded = new();
         public readonly Subject<DraftOffer> OnDraftStarted = new();

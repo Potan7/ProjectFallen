@@ -365,7 +365,7 @@ namespace Runtime.Game.Card
                         movement,
                         requiredClientCount,
                         movementBroadcaster),
-                    movement => _boardSlotResolver.Resolve(movement, result.Output));
+                    movement => _boardSlotResolver.ResolveAsync(movement, result.Output, gameStateBroadcaster, requiredClientCount));
 
                 await _trapTriggerResolver.ResolveDiscardCheckpointsAsync(
                     result.Output,

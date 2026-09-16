@@ -166,6 +166,13 @@ namespace Runtime.Game.Network
                 _gameUIState.OnGameLogAdded.OnNext(message);
         }
 
+        public void ApplyBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
+        {
+            _gameUIState.OnBoardSlotTriggered.OnNext(
+                new BoardSlotAnnouncement(presentationId, playerId, tileIndex, description));
+            ApplyGameLog($"[타일 효과] P{playerId + 1}의 {tileIndex + 1}번 칸: {description}");
+        }
+
         public void ApplyEmote(int playerId)
         {
             _gameUIState.OnEmoteShown.OnNext(playerId);

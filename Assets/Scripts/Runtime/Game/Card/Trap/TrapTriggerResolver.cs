@@ -125,7 +125,7 @@ namespace Runtime.Game.Card
             GameplayResolutionOutput output,
             Func<ArmedTrapInstance, int, UniTask<bool>> confirmActivation = null,
             Func<PlayerMovementData, UniTask> presentMovement = null,
-            Action<PlayerMovementData> resolveBoardSlot = null)
+            Func<PlayerMovementData, UniTask> resolveBoardSlot = null)
         {
             if (output == null)
                 return;
@@ -153,8 +153,8 @@ namespace Runtime.Game.Card
                     movement.PlayerId,
                     movement.ToIndex,
                     output);
-                if (!resolvedEvenTile)
-                    resolveBoardSlot?.Invoke(movement);
+                if (!resolvedEvenTile && resolveBoardSlot != null)
+                    await resolveBoardSlot(movement);
             }
         }
 

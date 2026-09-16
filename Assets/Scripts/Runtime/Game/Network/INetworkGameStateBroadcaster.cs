@@ -24,6 +24,7 @@ namespace Runtime.Game.Network
         void BroadcastCardUseResolved(int cardPlayId);
         void BroadcastActionCardLimitReached(bool reached);
         void BroadcastGameLog(string message);
+        void BroadcastBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);
         void BroadcastVictory(int winnerPlayerId);

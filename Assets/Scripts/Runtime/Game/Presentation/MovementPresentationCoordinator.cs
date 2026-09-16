@@ -13,6 +13,7 @@ namespace Runtime.Game.Presentation
         private static readonly TimeSpan PresentationTimeout = TimeSpan.FromSeconds(5.0);
 
         private readonly GameUIState _gameUIState;
+        private int _nextPresentationId = 1;
         private readonly Dictionary<int, HashSet<int>> _readyConnectionsByPresentation = new();
 
         public MovementPresentationCoordinator(GameUIState gameUIState)
@@ -23,6 +24,15 @@ namespace Runtime.Game.Presentation
         public void Begin(int presentationId)
         {
             _readyConnectionsByPresentation[presentationId] = new HashSet<int>();
+        }
+
+        public int BeginNext()
+        {
+            int id = _nextPresentationId++;
+            if (_nextPresentationId <= 0)
+                _nextPresentationId = 1;
+            Begin(id);
+            return id;
         }
 
         public void NotifyComplete(int presentationId, int connectionId)

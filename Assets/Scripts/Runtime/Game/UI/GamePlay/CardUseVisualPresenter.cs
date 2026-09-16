@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using R3;
 using Runtime.Game.Board;
 using Runtime.Game.Card;
@@ -187,6 +189,21 @@ namespace Runtime.Game.UI.GamePlay
                 startsFromHand,
                 exitTarget,
                 entranceWaypoint);
+        }
+
+        public async UniTask PresentTileAsync(BoardSlotAnnouncement announcement, CancellationToken cancellationToken)
+        {
+            // 앞선 카드의 퇴장 연출을 끊지 않고 같은 창을 순서대로 사용합니다.
+            await UniTask.WaitUntil(() => !IsPresentationActive, cancellationToken: cancellationToken);
+            if (!_boardGenerator.TryGetTileTransform(
+                    announcement.PlayerId, announcement.TileIndex, out Transform tile))
+                throw new InvalidOperationException("Tile presentation source was not found.");
+
+            IsPresentationActive = true;
+            _view.DisableGameInput();
+            Color color = tile.GetComponent<TileObject>()?.Slot?.DisplayColor ?? Color.gray;
+            _view.CardUseWindow.ShowTileAnnouncement(announcement, tile, color);
+            await UniTask.WaitUntil(() => !IsPresentationActive, cancellationToken: cancellationToken);
         }
 
         public void Resolve(int cardPlayId)

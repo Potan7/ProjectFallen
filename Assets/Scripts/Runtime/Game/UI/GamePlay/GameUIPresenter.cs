@@ -81,6 +81,12 @@ namespace Runtime.Game.UI.GamePlay
             _cardVisualPresenter = cardVisualPresenter;
         }
 
+        private async UniTask PresentTileAsync(BoardSlotAnnouncement announcement)
+        {
+            await _cardVisualPresenter.PresentTileAsync(announcement, _presenterCts.Token);
+            _networkGameManager.CmdNotifyMovementComplete(announcement.PresentationId);
+        }
+
         public async UniTask StartAsync(CancellationToken cancellation = default)
         {
             _presenterCts = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -162,6 +168,11 @@ namespace Runtime.Game.UI.GamePlay
 
             _state.OnGameLogAdded
                 .Subscribe(_view.GameLogWindow, (message, window) => window.Append(message))
+                .AddTo(ref _disposableBag);
+
+            _state.OnBoardSlotTriggered
+                .Subscribe(this, (announcement, presenter) =>
+                    presenter.PresentTileAsync(announcement).Forget())
                 .AddTo(ref _disposableBag);
 
             _state.OnDraftStarted

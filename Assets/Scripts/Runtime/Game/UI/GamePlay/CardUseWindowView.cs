@@ -40,6 +40,7 @@ namespace Runtime.Game.UI.GamePlay
             public int ResponseTargetEntryId;
             public bool IsTrapTrigger;
             public bool IsCancelled;
+            public bool IsTileAnnouncement;
             public Transform ExitTarget;
             public GameObject PlacementVisual;
             public Renderer[] HiddenRenderers;
@@ -63,6 +64,26 @@ namespace Runtime.Game.UI.GamePlay
         private void Awake()
         {
             noResponseButton.gameObject.SetActive(false);
+        }
+
+        public void ShowTileAnnouncement(BoardSlotAnnouncement announcement, Transform tile, Color color)
+        {
+            ReleaseAllCards();
+            _shownCardPlayId = 0;
+            noResponseButton.gameObject.SetActive(false);
+            UICardView view = TakeCardView();
+            view.SetupTileAnnouncement(
+                $"{announcement.TileIndex + 1}번 칸 · 타일 효과",
+                $"P{announcement.PlayerId + 1}\n{announcement.Description}", color);
+            var presented = new PresentedCard
+            {
+                IsTileAnnouncement = true,
+                ExitTarget = tile,
+                View = view,
+                CanvasGroup = view.GetComponent<CanvasGroup>(),
+            };
+            _cards.Add(presented);
+            PlaySingleCardPresentation(presented, tile, false, tile);
         }
 
         public void Show(
@@ -358,6 +379,15 @@ namespace Runtime.Game.UI.GamePlay
                 .Bind(progress =>
                 {
                     float move = Mathf.SmoothStep(0f, 1f, progress);
+                    if (card.IsTileAnnouncement)
+                    {
+                        // 타일 자체를 복제하거나 숨기지 않고 안내 카드만 원점으로 축소합니다.
+                        rect.anchoredPosition = Vector2.Lerp(startPosition,
+                            card.ExitTarget != null ? GetLocalPosition(card.ExitTarget) : exitPosition, move);
+                        rect.localScale = Vector3.Lerp(initialScale, Vector3.zero, move);
+                        card.CanvasGroup.alpha = 1f - move;
+                        return;
+                    }
                     if (!placement)
                     {
                         rect.localScale = Vector3.Lerp(initialScale, initialScale * 1.2f, move);

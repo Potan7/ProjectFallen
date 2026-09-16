@@ -157,6 +157,25 @@ namespace Runtime.Game.UI.Common
             gameObject.SetActive(true);
         }
 
+        public void SetupTileAnnouncement(string title, string description, Color color)
+        {
+            Release();
+            _hoverAnimationEnabled = false;
+            _rectTransform.anchorMin = Vector2.one * 0.5f;
+            _rectTransform.anchorMax = Vector2.one * 0.5f;
+            // 게임 카드 데이터 없이 기존 카드 외형만 안내용으로 사용합니다.
+            cardName.gameObject.SetActive(true);
+            cardDescription.gameObject.SetActive(true);
+            cardName.text = title;
+            cardDescription.text = description;
+            cardImage.sprite = null;
+            cardImage.color = color;
+            canvasGroup.alpha = 1f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+            gameObject.SetActive(true);
+        }
+
         public void Release()
         {
             CloseDetail();
