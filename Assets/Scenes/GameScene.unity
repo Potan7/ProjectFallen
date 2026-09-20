@@ -525,8 +525,12 @@ MonoBehaviour:
   playerPiecePrefab: {fileID: 6771439142501445076, guid: 5ca4c7161511eae49847ec30ae1a3c9c, type: 3}
   fieldBasePrefab: {fileID: 930000000000000003, guid: 8f12c3a45b6d47e89f0123456789abcd, type: 3}
   boardParent: {fileID: 0}
-  tileSpacingX: 1.2
-  trackSpacingZ: 1.5
+  tileSpacingX: 0.8
+  laneColors:
+  - {r: 0.95, g: 0.6, b: 0.32, a: 1}
+  - {r: 0.36, g: 0.76, b: 0.82, a: 1}
+  - {r: 0.7, g: 0.52, b: 0.87, a: 1}
+  - {r: 0.62, g: 0.79, b: 0.55, a: 1}
   slotDescriptionRoot: {fileID: 1900000001}
   slotDescriptionText: {fileID: 1900000006}
   slotDescriptionOffset: {x: 0, y: 1.1, z: -0.3}
@@ -3307,7 +3311,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -441.49982, y: 0}
+  m_AnchoredPosition: {x: -441.50006, y: 0}
   m_SizeDelta: {x: 883, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &522964162
@@ -5462,7 +5466,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 540789119}
   m_HandleRect: {fileID: 540789118}
   m_Direction: 0
-  m_Value: 0
+  m_Value: 1
   m_Size: 0.99999994
   m_NumberOfSteps: 0
   m_OnValueChanged:

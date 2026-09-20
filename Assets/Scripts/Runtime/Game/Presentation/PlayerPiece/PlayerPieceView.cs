@@ -97,6 +97,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
             Action<PlayerPieceView> onClicked)
         {
             PlayerId = playerId;
+            transform.localScale *= 0.5f;
             _onClicked = onClicked;
             transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, 0);
 
@@ -189,7 +190,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
                 case MovementType.Slide:
                     // 칸 인덱스를 보간해 코너에서도 판 중앙을 가로지르지 않는다.
-                    await LMotion.Create((float)_currentTileIndex, (float)data.ToIndex, 0.5f)
+                    await LMotion.Create((float)_currentTileIndex, (float)data.ToIndex, 0.65f)
                         .WithEase(Ease.OutQuad)
                         .Bind(this, (position, view) =>
                         {

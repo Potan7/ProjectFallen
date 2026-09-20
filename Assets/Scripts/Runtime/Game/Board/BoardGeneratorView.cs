@@ -21,8 +21,14 @@ namespace Runtime.Game.Board
         [SerializeField] private MeshRenderer fieldBasePrefab;
         
         [SerializeField] private Transform boardParent;
-        [SerializeField] private float tileSpacingX = 1.2f;
-        [SerializeField] private float trackSpacingZ = 1.5f;
+        [SerializeField] private float tileSpacingX = 0.8f;
+        [SerializeField] private Color[] laneColors =
+        {
+            new(0.95f, 0.60f, 0.32f),
+            new(0.36f, 0.76f, 0.82f),
+            new(0.70f, 0.52f, 0.87f),
+            new(0.62f, 0.79f, 0.55f),
+        };
 
         [Header("Slot Description")]
         [SerializeField] private GameObject slotDescriptionRoot;
@@ -169,19 +175,18 @@ namespace Runtime.Game.Board
             int trackLength = _boardService.TrackLength;
 
             // 맵 미리 생성하기
-            int totalMapCount = playerCount * trackLength;
+            int totalMapCount = 4 * trackLength;
             Quaternion[] rotations = new Quaternion[totalMapCount];
-            Array.Fill(rotations, Quaternion.identity);
             
             Vector3[] positions = new Vector3[totalMapCount];
             int index = 0;
 
-            for (var playerIndex = 0; playerIndex < playerCount; playerIndex++)
+            for (var playerIndex = 0; playerIndex < 4; playerIndex++)
             {
-                int playerId = orderedPlayers[playerIndex].PlayerId;
                 for (var tile = 0; tile < trackLength; tile++)
                 {
-                    positions[index] = GetTileWorldPosition(playerId, tile);
+                    positions[index] = GetLaneWorldPosition(playerIndex, tile);
+                    rotations[index] = GetTileRotation(tile);
                     index++;
                 }
             }
@@ -192,7 +197,8 @@ namespace Runtime.Game.Board
 
             MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
             fieldBase.transform.position = new Vector3(bounds.center.x, -0.3f, bounds.center.z);
-            fieldBase.transform.localScale = new Vector3(bounds.size.x + 1.4f, 0.12f, bounds.size.z + 1.4f);
+            float boardSize = Mathf.Max(bounds.size.x, bounds.size.z) + 1.4f;
+            fieldBase.transform.localScale = new Vector3(boardSize, 0.12f, boardSize);
             var fieldBasePropBlock = new MaterialPropertyBlock();
             fieldBase.GetPropertyBlock(fieldBasePropBlock);
             fieldBasePropBlock.SetColor("_BaseColor", Color.white);
@@ -222,59 +228,77 @@ namespace Runtime.Game.Board
             _tileObjects = op.Result;
 
             // 생성에 사용한 플레이어-타일 순서로 각 슬롯의 식별 정보를 설정합니다.
-            for (int playerIndex = 0; playerIndex < playerCount; playerIndex++)
+            for (int playerIndex = 0; playerIndex < 4; playerIndex++)
             {
-                int playerId = orderedPlayers[playerIndex].PlayerId;
+                int playerId = playerIndex < playerCount ? orderedPlayers[playerIndex].PlayerId : -1;
                 
                 Memory<TileObject> tileMemory = _tileObjects.AsMemory(playerIndex * trackLength, trackLength);
-                var playerBoardInfo = PlayerBoardInfos[playerId];
-                playerBoardInfo.PlayerTiles = tileMemory;
-                PlayerBoardInfos[playerId] = playerBoardInfo;
+                if (playerId >= 0)
+                {
+                    var playerBoardInfo = PlayerBoardInfos[playerId];
+                    playerBoardInfo.PlayerTiles = tileMemory;
+                    PlayerBoardInfos[playerId] = playerBoardInfo;
+                }
                 
                 for (int tileIndex = 0; tileIndex < trackLength; tileIndex++)
                 {
                     int flatIndex = playerIndex * trackLength + tileIndex;
                     BoardSlotDefinition slot = _boardService.GetSlot(tileIndex);
+                    bool corner = tileIndex % (trackLength / 4) == 0;
+                    // 네 개의 4×1 스트립이 꼭짓점의 4×4 영역을 빈틈없이 채웁니다.
+                    _tileObjects[flatIndex].SetFootprint(tileSpacingX * (corner ? 4f : 1f), tileSpacingX);
                     _tileObjects[flatIndex].Initialize(
                         playerId,
                         tileIndex,
                         slot,
-                        _tileClickAction,
+                        playerId >= 0 ? _tileClickAction : null,
                         _trapHoverAction,
                         _trapExitAction);
                     _tileObjects[flatIndex].SetTileColor(
-                        slot?.DisplayColor ?? Color.white);
+                        laneColors[playerIndex]);
                 }
             }
         }
         
-        /// <summary>
-        /// 플레이어 ID와 타일 인덱스를 기반으로 보드 상의 3D 월드 좌표를 계산합니다.
-        /// 전체 트랙을 4변(Square Loop)으로 분할(하단->우측->상단->좌측)하며, 플레이어 라인별 간격(trackSpacingZ)만큼 외곽 레인으로 확장됩니다.
-        /// </summary>
+        // 같은 공통 칸 안에 플레이어별 가상 자리를 두어 함정과 선택 대상을 분리합니다.
         public Vector3 GetTileWorldPosition(int playerId, int tileIndex)
         {
-            var playerBoardInfo = GetPlayerBoardInfo(playerId);
-            if (playerBoardInfo.IsEmpty)
-            {
-                throw new InvalidOperationException($"[BoardGeneratorView] 플레이어 ID {playerId}에 대한 보드 정보가 존재하지 않습니다.");
-            }
-            
-            // 같은 칸 수의 개인 레인을 바깥으로 확장한다. 마지막 칸은 출발과 연결하지 않는다.
-            int stepsPerSide = Mathf.CeilToInt(_boardService.TrackLength / 4f);
-            float laneOffset = playerBoardInfo.PlayerLine * trackSpacingZ;
-            float sideLength = stepsPerSide * tileSpacingX + laneOffset * 2f;
-            float progress = tileIndex / (float)stepsPerSide;
-            int side = Mathf.FloorToInt(progress);
-            float distance = (progress - side) * sideLength;
-            Vector3 position = side switch
+            PlayerBoardInfo info = GetPlayerBoardInfo(playerId);
+            if (info.IsEmpty)
+                throw new InvalidOperationException($"Unknown player: {playerId}");
+
+            return GetLaneWorldPosition(info.PlayerLine, tileIndex);
+        }
+
+        private Vector3 GetLaneWorldPosition(int lane, int tileIndex)
+        {
+            float z = (lane - 1.5f) * tileSpacingX;
+            return GetSharedTileWorldPosition(tileIndex) + GetTileRotation(tileIndex) * new Vector3(0f, 0f, z);
+        }
+
+        private Quaternion GetTileRotation(int tileIndex)
+        {
+            int stepsPerSide = _boardService.TrackLength / 4;
+            return Quaternion.Euler(0f, -90f * (tileIndex / stepsPerSide), 0f);
+        }
+
+        private Vector3 GetSharedTileWorldPosition(int tileIndex)
+        {
+            // 플레이어 수와 무관한 하나의 사각 경로입니다. 결승에서 출발로 순환하지 않습니다.
+            int stepsPerSide = _boardService.TrackLength / 4;
+            // 각 변의 첫 칸은 큰 꼭짓점 타일이며 나머지 칸은 두 꼭짓점 사이에 배치합니다.
+            float cornerMargin = tileSpacingX * 2.5f;
+            float sideLength = cornerMargin * 2f + (stepsPerSide - 2) * tileSpacingX;
+            int side = tileIndex / stepsPerSide;
+            int step = tileIndex % stepsPerSide;
+            float distance = step == 0 ? 0f : cornerMargin + (step - 1) * tileSpacingX;
+            return side switch
             {
                 0 => new Vector3(distance, 0f, 0f),
                 1 => new Vector3(sideLength, 0f, distance),
                 2 => new Vector3(sideLength - distance, 0f, sideLength),
                 _ => new Vector3(0f, 0f, sideLength - distance),
             };
-            return position - new Vector3(laneOffset, 0f, laneOffset);
         }
     }
 }

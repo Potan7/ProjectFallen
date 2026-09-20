@@ -121,7 +121,7 @@ namespace Runtime.Game.GameFlow
             if (_movement.TryMoveBy(
                     targetPlayerId,
                     -diceSum,
-                    MovementType.WalkAndJump,
+                    MovementType.Slide,
                     out PlayerMovementData movement))
             {
                 movement.TriggerBoardSlot = false;

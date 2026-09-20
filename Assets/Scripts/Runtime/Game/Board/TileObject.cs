@@ -29,10 +29,22 @@ namespace Runtime.Game.Board
         private int _secretTrapIndicatorCount;
         private Vector3 _trapCardBasePosition;
         private int _hoveredTrapIndex = -1;
+        private GameObject _slotMarker;
 
         public int PlayerId { get; private set; } = -1;
         public int TileIndex { get; private set; } = -1;
         public BoardSlotDefinition Slot { get; private set; }
+
+        public void SetFootprint(float width, float depth)
+        {
+            // 프리팹의 실제 메시 크기에 맞춰 간격과 발판 외곽을 일치시킵니다.
+            Vector3 meshSize = tileRenderer.localBounds.size;
+            Vector3 meshScale = tileRenderer.transform.lossyScale;
+            Vector3 scale = transform.localScale;
+            scale.x *= width / (meshSize.x * Mathf.Abs(meshScale.x));
+            scale.z *= depth / (meshSize.z * Mathf.Abs(meshScale.z));
+            transform.localScale = scale;
+        }
         
         public void Initialize(
             int playerId,
@@ -52,6 +64,21 @@ namespace Runtime.Game.Board
             _trapIndicatorCount = 0;
             _secretTrapIndicatorCount = 0;
             SetTrapCardCount(0);
+            if (_slotMarker != null)
+                Destroy(_slotMarker);
+            if (slot?.MarkerPrefab != null)
+            {
+                Transform source = slot.MarkerPrefab.transform;
+                _slotMarker = Instantiate(slot.MarkerPrefab,
+                    transform.position + Vector3.up * 0.06f,
+                    transform.rotation * source.localRotation, transform);
+                // 꼭짓점 스트립이 늘어나도 표식 자체의 모양은 동일하게 유지합니다.
+                Vector3 parentScale = transform.lossyScale;
+                _slotMarker.transform.localScale = new Vector3(
+                    source.localScale.x / Mathf.Abs(parentScale.x),
+                    source.localScale.y / Mathf.Abs(parentScale.y),
+                    source.localScale.z / Mathf.Abs(parentScale.z));
+            }
         }
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");

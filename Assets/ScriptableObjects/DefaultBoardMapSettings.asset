@@ -26,12 +26,14 @@ MonoBehaviour:
       data:
         weight: 70
         displayColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+        markerPrefab: {fileID: 0}
         description: "\uC544\uBB34 \uD6A8\uACFC\uB3C4 \uC5C6\uC2B5\uB2C8\uB2E4."
     - rid: 2
       type: {class: DrawBoardSlotDefinition, ns: Runtime.Game.Board, asm: Assembly-CSharp}
       data:
         weight: 20
         displayColor: {r: 0.2, g: 0.65, b: 1, a: 1}
+        markerPrefab: {fileID: 3876335781868634337, guid: 682b9d97b9037bb4fafc2b5125d026d8, type: 3}
         description: "\uCE74\uB4DC\uB97C 1\uC7A5 \uCD94\uAC00\uB85C \uBF51\uC2B5\uB2C8\uB2E4."
         drawCount: 1
         drawPoolId: effect_draw
@@ -40,6 +42,7 @@ MonoBehaviour:
       data:
         weight: 5
         displayColor: {r: 1, g: 0.35, b: 0.25, a: 1}
+        markerPrefab: {fileID: 6926572950872572207, guid: 0ba945df029e6594f8aa1ef88771b899, type: 3}
         description: "\uB4A4\uB85C 1\uCE78 \uC774\uB3D9\uD569\uB2C8\uB2E4."
         moveAmount: -1
         movementType: 2
@@ -49,6 +52,7 @@ MonoBehaviour:
       data:
         weight: 5
         displayColor: {r: 0.25, g: 0.9, b: 0.35, a: 1}
+        markerPrefab: {fileID: 6139400121023931475, guid: 59fa003b155ff4849a82cddf25418ee6, type: 3}
         description: "\uC55E\uC73C\uB85C 1\uCE78 \uC774\uB3D9\uD569\uB2C8\uB2E4."
         moveAmount: 1
         movementType: 2
