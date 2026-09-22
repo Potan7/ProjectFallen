@@ -194,11 +194,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
                         .WithEase(Ease.OutQuad)
                         .Bind(this, (position, view) =>
                         {
-                            int from = Mathf.FloorToInt(position);
-                            int to = Mathf.CeilToInt(position);
-                            Vector3 start = view._boardGenerator.GetTileWorldPosition(view.PlayerId, from);
-                            Vector3 end = view._boardGenerator.GetTileWorldPosition(view.PlayerId, to);
-                            view.transform.position = Vector3.Lerp(start, end, position - from);
+                            view.transform.position = view._boardGenerator.GetMovementWorldPosition(view.PlayerId, position);
                         })
                         .ToUniTask(cancellationToken: destroyCancellationToken);
                     _currentTileIndex = data.ToIndex;

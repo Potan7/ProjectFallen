@@ -121,7 +121,7 @@ namespace Runtime.Game.GameFlow
                             if (_movementService.TryMoveBy(
                                     affectedPlayerId,
                                     amount,
-                                    MovementType.Slide,
+                                    MovementType.WalkAndJump,
                                     out PlayerMovementData gambleMovement))
                             {
                                 gambleMovement.TriggerBoardSlot = false;
@@ -147,7 +147,7 @@ namespace Runtime.Game.GameFlow
                 if (_movementService.TryMoveBy(
                         playerId,
                         movementAmount,
-                        MovementType.Slide,
+                        MovementType.WalkAndJump,
                         out PlayerMovementData movementData))
                 {
                     movementData.TriggerBoardSlot = triggerBoardSlot;

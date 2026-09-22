@@ -142,6 +142,11 @@ namespace Runtime.Game.UI.Player
             return target;
         }
 
+        public void SetRaceProgress(string section, int position, int gap)
+        {
+            playerLineText.SetText($"{section} · {position + 1}칸\n{(gap == 0 ? "선두" : $"선두와 {gap}칸 차이")}");
+        }
+
         public bool TryGetTrapCardTransform(out Transform trapCardTransform)
         {
             for (int i = 0; i < _globalTrapCards.Count; i++)

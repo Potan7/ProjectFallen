@@ -178,11 +178,18 @@ namespace Runtime.Game.UI.Player
 
         private void UpdatePlayerPosition(int playerId, int position)
         {
-            if (_containerView.TryGetPlayerProfile(
-                    playerId,
-                    out PlayerProfileView profileView))
+            int leaderPosition = 0;
+            foreach (var player in _orderedPlayers)
             {
-                profileView.SetPlayerLineText(position);
+                if (_gameUIState.PlayerPositions.TryGetValue(player.PlayerId, out int current))
+                    leaderPosition = System.Math.Max(leaderPosition, current);
+            }
+            // 선두가 이동하면 다른 플레이어의 격차도 함께 갱신합니다.
+            foreach (var player in _orderedPlayers)
+            {
+                _gameUIState.PlayerPositions.TryGetValue(player.PlayerId, out int current);
+                if (_containerView.TryGetPlayerProfile(player.PlayerId, out PlayerProfileView profileView))
+                    profileView.SetRaceProgress(_boardGeneratorView.GetSectionName(current), current, leaderPosition - current);
             }
         }
 

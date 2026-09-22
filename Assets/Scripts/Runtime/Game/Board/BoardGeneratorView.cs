@@ -21,7 +21,17 @@ namespace Runtime.Game.Board
         [SerializeField] private MeshRenderer fieldBasePrefab;
         
         [SerializeField] private Transform boardParent;
-        [SerializeField] private float tileSpacingX = 0.8f;
+        [SerializeField] private float tileSpacingX = 1f;
+        [Min(0f)] [SerializeField] private float stepHeight = 0.08f;
+        [SerializeField] private GameObject sectionGatePrefab;
+        private static readonly string[] SectionNames = { "출발 평원", "두 번째 단", "높은 성벽", "정상 도전" };
+        private static readonly Color[] SectionColors =
+        {
+            new(0.35f, 0.7f, 0.46f), new(0.86f, 0.64f, 0.32f),
+            new(0.45f, 0.62f, 0.82f), new(0.77f, 0.48f, 0.68f),
+        };
+
+        public string GetSectionName(int tileIndex) => SectionNames[Mathf.Clamp(tileIndex / (_boardService.TrackLength / 4), 0, 3)];
         [SerializeField] private Color[] laneColors =
         {
             new(0.95f, 0.60f, 0.32f),
@@ -108,7 +118,7 @@ namespace Runtime.Game.Board
             string position = tile.TileIndex == 0 ? "출발" : remaining == 0 ? "결승" : $"{tile.TileIndex + 1}번 칸";
 
             slotDescriptionRoot.transform.position = tile.transform.position + slotDescriptionOffset;
-            slotDescriptionText.SetText($"{position} · 결승까지 {remaining}칸\n{description}");
+            slotDescriptionText.SetText($"{GetSectionName(tile.TileIndex)} · {position} · 결승까지 {remaining}칸\n{description}");
             slotDescriptionRoot.SetActive(true);
         }
 
@@ -205,6 +215,22 @@ namespace Runtime.Game.Board
             fieldBasePropBlock.SetColor("_Color", Color.white);
             fieldBase.SetPropertyBlock(fieldBasePropBlock);
 
+            for (int section = 0; section < 4; section++)
+            {
+                int tile = section * (trackLength / 4);
+                CreateGate(tile, $"{section + 1}. {SectionNames[section]}", SectionColors[section]);
+                if (section == 0 || stepHeight <= 0f)
+                    continue;
+                Vector3 corner = GetSharedTileWorldPosition(tile);
+                MeshRenderer support = Instantiate(fieldBasePrefab, boardParent);
+                support.transform.position = new Vector3(corner.x, corner.y * 0.5f - 0.15f, corner.z);
+                support.transform.localScale = new Vector3(tileSpacingX * 4f, corner.y, tileSpacingX * 4f);
+                fieldBasePropBlock.SetColor("_BaseColor", SectionColors[section] * 0.65f);
+                fieldBasePropBlock.SetColor("_Color", SectionColors[section] * 0.65f);
+                support.SetPropertyBlock(fieldBasePropBlock);
+            }
+            CreateGate(trackLength - 1, "FINISH", new Color(1f, 0.8f, 0.25f));
+
             var op = InstantiateAsync(tilePrefab, totalMapCount, boardParent, positions, rotations);
 
             for (var playerIndex = 0; playerIndex < playerCount; playerIndex++)
@@ -244,9 +270,8 @@ namespace Runtime.Game.Board
                 {
                     int flatIndex = playerIndex * trackLength + tileIndex;
                     BoardSlotDefinition slot = _boardService.GetSlot(tileIndex);
-                    bool corner = tileIndex % (trackLength / 4) == 0;
                     // 네 개의 4×1 스트립이 꼭짓점의 4×4 영역을 빈틈없이 채웁니다.
-                    _tileObjects[flatIndex].SetFootprint(tileSpacingX * (corner ? 4f : 1f), tileSpacingX);
+                    _tileObjects[flatIndex].SetFootprint(GetTileWidth(tileIndex), tileSpacingX);
                     _tileObjects[flatIndex].Initialize(
                         playerId,
                         tileIndex,
@@ -270,6 +295,26 @@ namespace Runtime.Game.Board
             return GetLaneWorldPosition(info.PlayerLine, tileIndex);
         }
 
+        private void CreateGate(int tileIndex, string title, Color color)
+        {
+            if (sectionGatePrefab == null)
+                return;
+            var gate = Instantiate(sectionGatePrefab, GetSharedTileWorldPosition(tileIndex),
+                GetHeading(tileIndex), boardParent);
+            gate.transform.localScale = Vector3.one * (tileSpacingX / 0.8f);
+            foreach (TMP_Text label in gate.GetComponentsInChildren<TMP_Text>())
+                label.text = title;
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", color);
+            block.SetColor("_Color", color);
+            foreach (MeshRenderer renderer in gate.GetComponentsInChildren<MeshRenderer>())
+                if (renderer.GetComponent<TMP_Text>() == null)
+                    renderer.SetPropertyBlock(block);
+        }
+
+        private float GetTileWidth(int tileIndex) => tileIndex % (_boardService.TrackLength / 4) == 0
+            ? tileSpacingX * 4f : tileSpacingX;
+
         private Vector3 GetLaneWorldPosition(int lane, int tileIndex)
         {
             float z = (lane - 1.5f) * tileSpacingX;
@@ -277,6 +322,11 @@ namespace Runtime.Game.Board
         }
 
         private Quaternion GetTileRotation(int tileIndex)
+        {
+            return GetHeading(tileIndex);
+        }
+
+        private Quaternion GetHeading(int tileIndex)
         {
             int stepsPerSide = _boardService.TrackLength / 4;
             return Quaternion.Euler(0f, -90f * (tileIndex / stepsPerSide), 0f);
@@ -292,13 +342,33 @@ namespace Runtime.Game.Board
             int side = tileIndex / stepsPerSide;
             int step = tileIndex % stepsPerSide;
             float distance = step == 0 ? 0f : cornerMargin + (step - 1) * tileSpacingX;
+            float height = Mathf.Max(0f, stepHeight) * tileIndex;
             return side switch
             {
-                0 => new Vector3(distance, 0f, 0f),
-                1 => new Vector3(sideLength, 0f, distance),
-                2 => new Vector3(sideLength - distance, 0f, sideLength),
-                _ => new Vector3(0f, 0f, sideLength - distance),
+                0 => new Vector3(distance, height, 0f),
+                1 => new Vector3(sideLength, height, distance),
+                2 => new Vector3(sideLength - distance, height, sideLength),
+                _ => new Vector3(0f, height, sideLength - distance),
             };
+        }
+
+        public Vector3 GetMovementWorldPosition(int playerId, float tilePosition)
+        {
+            tilePosition = Mathf.Clamp(tilePosition, 0f, _boardService.TrackLength - 1);
+            int from = Mathf.FloorToInt(tilePosition);
+            int to = Mathf.CeilToInt(tilePosition);
+            Vector3 start = GetTileWorldPosition(playerId, from);
+            Vector3 end = GetTileWorldPosition(playerId, to);
+            float progress = tilePosition - from;
+            if (Mathf.Approximately(start.y, end.y))
+                return Vector3.Lerp(start, end, progress);
+
+            // 단차 앞에서 먼저 올라선 뒤 이동해 꼭짓점 받침대를 관통하지 않습니다.
+            // 인덱스를 역으로 보간하면 후진도 같은 경로를 따라 내려옵니다.
+            Vector3 position = Vector3.Lerp(start, end, Mathf.Clamp01((progress - 0.35f) / 0.65f));
+            position.y = Mathf.Lerp(start.y, end.y, Mathf.SmoothStep(0f, 1f, progress / 0.35f));
+            position.y += Mathf.Sin(progress * Mathf.PI) * 0.15f;
+            return position;
         }
     }
 }

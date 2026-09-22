@@ -639,10 +639,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 8603661908081073192}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: -0.0011291504, y: 44}
-  m_SizeDelta: {x: 0.13000488, y: -190}
+  m_SizeDelta: {x: -8, y: 44}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2283021094094020551
 CanvasRenderer:
@@ -672,7 +672,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Pos : 0'
+  m_text: "\uCD9C\uBC1C \uD3C9\uC6D0 \xB7 1\uCE78\n\uC120\uB450"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: aaeec1be07cfa6942a93fa73a96c72b8, type: 2}
   m_sharedMaterial: {fileID: 9109695049845444285, guid: aaeec1be07cfa6942a93fa73a96c72b8, type: 2}
@@ -702,9 +702,9 @@ MonoBehaviour:
   m_fontSize: 30
   m_fontSizeBase: 30
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 10
+  m_fontSizeMax: 15
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
