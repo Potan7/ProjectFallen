@@ -111,10 +111,6 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (_, presenter) => presenter.RefreshHandCardFilter())
                 .AddTo(ref _disposableBag);
             
-            _state.LastDiceResult
-                .Subscribe(this, (result, p) => p._view.UpdateDiceResultText(result))
-                .AddTo(ref _disposableBag);
-
             _state.OnToiletGhostTriggered
                 .Subscribe(this, (_, presenter) =>
                     presenter.HandleToiletGhostTriggered())
@@ -253,6 +249,8 @@ namespace Runtime.Game.UI.GamePlay
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Where(this, (_, presenter) =>
                     !presenter._diceRolled &&
+                    presenter._localPlayerContext.CurrentPlayerId >= 0 &&
+                    presenter._localPlayerContext.CurrentPlayerId == presenter._state.CurrentTurnPlayerId.CurrentValue &&
                     !presenter._cardVisualPresenter.IsPresentationActive &&
                     !presenter._state.PendingCardUse.HasValue &&
                     !presenter._state.PendingDraft.HasValue &&
@@ -261,6 +259,7 @@ namespace Runtime.Game.UI.GamePlay
                 {
                     p._networkGameManager.RequestRollDiceFromLocalPlayer();
                     p._diceRolled = true;
+                    p.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
 

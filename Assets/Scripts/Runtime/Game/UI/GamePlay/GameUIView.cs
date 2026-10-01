@@ -15,9 +15,6 @@ namespace Runtime.Game.UI.GamePlay
     public class GameUIView : MonoBehaviour
     {
         [Header("UI Elements")]
-        [SerializeField] private TextMeshProUGUI playerIdText;
-        [SerializeField] private TextMeshProUGUI currentPlayerIdText;
-        [SerializeField] private TextMeshProUGUI diceResultText;
         [SerializeField] private Button rollDiceButton;
         [SerializeField] private CardUseWindowView cardUseWindow;
         [SerializeField] private GameLogWindowView gameLogWindow;
@@ -42,7 +39,7 @@ namespace Runtime.Game.UI.GamePlay
 
         private Action<int> _cachedCardClickHandler;
         private Action _onToiletGhostHidden;
-        private int _playerId;
+        private int _playerId = -1;
         private int _activeTrapTooltipInstanceId;
         private ICardDatabase _cardDatabase;
         private NetworkSession _networkSession;
@@ -73,6 +70,7 @@ namespace Runtime.Game.UI.GamePlay
         {
             _canvasRect = transform as RectTransform;
             _cachedCardClickHandler = OnClickCard;
+            DisableGameInput();
             handCards.SetDragUseCallback(_onCardDragUseSubject.OnNext);
             if (toiletGhostOverlay != null)
                 toiletGhostOverlay.SetActive(false);
@@ -99,21 +97,20 @@ namespace Runtime.Game.UI.GamePlay
 
         public void UpdateCurrentPlayer(int playerId)
         {
-            currentPlayerIdText.SetText(ZString.Format("Current Player: {0}", playerId));
-            rollDiceButton.interactable = playerId == _playerId;
+            bool canRoll = _playerId >= 0 && playerId == _playerId;
+            rollDiceButton.interactable = canRoll;
+            rollDiceButton.gameObject.SetActive(canRoll);
         }
 
-        public void UpdateDiceResultText(int result)
+        public void DisableGameInput()
         {
-            diceResultText.SetText(ZString.Format("Dice: {0}", result));
+            rollDiceButton.interactable = false;
+            rollDiceButton.gameObject.SetActive(false);
         }
-
-        public void DisableGameInput() => rollDiceButton.interactable = false;
 
         public void SetPlayerId(int playerId)
         {
             _playerId = playerId;
-            playerIdText.SetText(ZString.Format("Player ID: {0}", playerId));
         }
 
         public void AddHandCard(HandCard handCard, CardData card,

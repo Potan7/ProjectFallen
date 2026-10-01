@@ -101,6 +101,12 @@ namespace Runtime.Game.UI.Player
                     presenter.UpdateTurnHighlight(playerId))
                 .AddTo(ref _disposableBag);
 
+            // 핫시트에서도 현재 조작하는 플레이어의 '나' 표시를 함께 전환합니다.
+            _localPlayerContext.ActivePlayerId
+                .Subscribe(this, static (playerId, presenter) =>
+                    presenter.UpdateLocalPlayer(playerId))
+                .AddTo(ref _disposableBag);
+
             _gameUIState.PlayerPositions
                 .ObserveDictionaryAdd()
                 .Subscribe(this, static (change, presenter) =>
@@ -160,6 +166,16 @@ namespace Runtime.Game.UI.Player
         {
             if (_containerView.TryGetPlayerProfile(playerId, out PlayerProfileView profileView))
                 profileView.ShowEmote();
+        }
+
+        private void UpdateLocalPlayer(int localPlayerId)
+        {
+            for (int i = 0; i < _orderedPlayers.Length; i++)
+            {
+                int playerId = _orderedPlayers[i].PlayerId;
+                if (_containerView.TryGetPlayerProfile(playerId, out PlayerProfileView profileView))
+                    profileView.SetLocalPlayer(playerId == localPlayerId);
+            }
         }
 
         private void UpdateTurnHighlight(int currentTurnPlayerId)

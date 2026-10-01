@@ -39,6 +39,9 @@ namespace Runtime.Game.UI.Player
         private Vector2 _globalTrapCardBasePosition;
 
         private int _playerId;
+        private string _playerName;
+        private bool _isLocalPlayer;
+        private bool _isCurrentTurn;
         private int _pressedPointerId = InvalidPointerId;
         private int _hoveredTrapIndex = -1;
 
@@ -56,7 +59,7 @@ namespace Runtime.Game.UI.Player
             Action<TrapCardDisplayData> onTrapExited)
         {
             _playerId = playerId;
-            playerNameText.text = playerName;
+            _playerName = playerName;
             if (profileImage != null)
                 playerProfileImage.sprite = profileImage;
             _onClicked = onClicked;
@@ -78,7 +81,20 @@ namespace Runtime.Game.UI.Player
 
         public void SetHighlightActive(bool isActive)
         {
+            _isCurrentTurn = isActive;
             highlightImage.gameObject.SetActive(isActive);
+            RefreshPlayerName();
+        }
+
+        public void SetLocalPlayer(bool isLocalPlayer)
+        {
+            _isLocalPlayer = isLocalPlayer;
+            RefreshPlayerName();
+        }
+
+        private void RefreshPlayerName()
+        {
+            playerNameText.SetText($"{_playerName}{(_isLocalPlayer ? " (나)" : "")}{(_isCurrentTurn ? " · 턴" : "")}");
         }
 
         public void SetPlayerLineText(int index)
