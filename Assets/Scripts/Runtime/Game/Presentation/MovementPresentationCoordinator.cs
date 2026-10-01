@@ -10,8 +10,6 @@ namespace Runtime.Game.Presentation
 {
     public sealed class MovementPresentationCoordinator
     {
-        private static readonly TimeSpan PresentationTimeout = TimeSpan.FromSeconds(5.0);
-
         private readonly GameUIState _gameUIState;
         private int _nextPresentationId = 1;
         private readonly Dictionary<int, HashSet<int>> _readyConnectionsByPresentation = new();
@@ -44,9 +42,10 @@ namespace Runtime.Game.Presentation
         public async UniTask WaitForAllClientsAsync(
             int presentationId,
             int requiredClientCount,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            double timeoutSeconds = 5.0)
         {
-            using var timeoutCts = new CancellationTokenSource(PresentationTimeout);
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
                 timeoutCts.Token);

@@ -113,10 +113,26 @@ namespace Runtime.Game.GameFlow
                 return true;
             }
 
-            int diceSum = forcedDiceSum ??
-                          (_diceService.RollDice() +
-                           _diceService.RollDice() +
-                           _diceService.RollDice());
+            var diceResults = new int[3];
+            if (forcedDiceSum.HasValue)
+            {
+                // 시나리오에서 지정한 합계를 실제 1~6 눈 세 개로 분해합니다.
+                int remaining = System.Math.Clamp(forcedDiceSum.Value, 3, 18);
+                for (int i = 0; i < diceResults.Length; i++)
+                {
+                    int minimumForRest = diceResults.Length - i - 1;
+                    diceResults[i] = System.Math.Min(6, remaining - minimumForRest);
+                    remaining -= diceResults[i];
+                }
+            }
+            else
+            {
+                for (int i = 0; i < diceResults.Length; i++)
+                    diceResults[i] = _diceService.RollDice();
+            }
+            int diceSum = diceResults[0] + diceResults[1] + diceResults[2];
+            if (gameBroadcaster != null)
+                await gameBroadcaster.PlayDicePresentationAsync(diceResults, _players.Count);
             var output = new GameplayResolutionOutput();
             if (_movement.TryMoveBy(
                     targetPlayerId,

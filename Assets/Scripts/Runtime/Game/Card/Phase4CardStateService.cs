@@ -16,6 +16,7 @@ namespace Runtime.Game.Card
 
     public interface IPhase4ChoiceBroadcaster
     {
+        UniTask PlayDicePresentationAsync(int result, int requiredClientCount);
         void RequestPhase4Choice(
             int requestId,
             int playerId,
@@ -150,6 +151,8 @@ namespace Runtime.Game.Card
                 false);
             int choice = await RequestChoiceAsync(playerId, Phase4ChoicePrompt.OddEven, 0);
             int dice = _debugDice.Count > 0 ? _debugDice.Dequeue() : _dice.RollDice();
+            if (_broadcaster != null)
+                await _broadcaster.PlayDicePresentationAsync(dice, _players.Count);
             bool hit = dice % 2 == choice;
 
             if (hit)

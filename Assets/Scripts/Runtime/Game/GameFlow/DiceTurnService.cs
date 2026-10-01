@@ -81,6 +81,12 @@ namespace Runtime.Game.GameFlow
             {
                 int rawDiceResult =
                     suppliedDiceResult ?? _diceService.RollDice();
+
+                // 원값을 먼저 보여준 뒤 함정이 결과를 바꾸도록 합니다.
+                await gameStateBroadcaster.PlayDicePresentationAsync(
+                    rawDiceResult,
+                    requiredClientCount);
+
                 var output = new GameplayResolutionOutput();
                 var dicePayload = new DiceRolledTriggerPayload(playerId, rawDiceResult);
                 await _trapTriggerResolver.ResolveAsync(
@@ -99,6 +105,11 @@ namespace Runtime.Game.GameFlow
                 {
                     movementAmount = -diceResult;
                 }
+                if (diceResult != rawDiceResult)
+                    await gameStateBroadcaster.AdjustDicePresentationAsync(
+                        diceResult,
+                        requiredClientCount);
+
                 gameStateBroadcaster.SetLastDiceResult(diceResult);
                 gameStateBroadcaster.BroadcastDiceRoll(
                     playerId,

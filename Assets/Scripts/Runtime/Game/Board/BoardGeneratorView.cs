@@ -57,6 +57,9 @@ namespace Runtime.Game.Board
         // private readonly Dictionary<int, int> _playerLineIndices = new();
 
         private TileObject[] _tileObjects;
+        public Vector3 BoardCenter { get; private set; }
+        public float BoardTopHeight { get; private set; }
+        public float FieldSize { get; private set; }
         
         public readonly Dictionary<int, PlayerBoardInfo> PlayerBoardInfos = new();
         public PlayerBoardInfo GetPlayerBoardInfo(int playerId)
@@ -205,10 +208,14 @@ namespace Runtime.Game.Board
             foreach (Vector3 position in positions)
                 bounds.Encapsulate(position);
 
+            BoardCenter = new Vector3(bounds.center.x, -0.24f, bounds.center.z);
+            BoardTopHeight = bounds.max.y;
+
             MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
             fieldBase.transform.position = new Vector3(bounds.center.x, -0.3f, bounds.center.z);
-            float boardSize = Mathf.Max(bounds.size.x, bounds.size.z) + 1.4f;
-            fieldBase.transform.localScale = new Vector3(boardSize, 0.12f, boardSize);
+            // 바깥 레인 너머에도 주사위가 굴러갈 여유 공간을 둡니다.
+            FieldSize = Mathf.Max(bounds.size.x, bounds.size.z) + 40f;
+            fieldBase.transform.localScale = new Vector3(FieldSize, 0.12f, FieldSize);
             var fieldBasePropBlock = new MaterialPropertyBlock();
             fieldBase.GetPropertyBlock(fieldBasePropBlock);
             fieldBasePropBlock.SetColor("_BaseColor", Color.white);

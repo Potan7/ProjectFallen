@@ -147,6 +147,27 @@ namespace Debugging
                 ZString.Format("Forced dice request submitted: {0}.", diceValue),
                 Color.green);
         }
+
+        private void StartDiceTestScenario(NetworkGameManager gameManager)
+        {
+            void OnCompleted(bool succeeded, string message)
+            {
+                gameManager.DebugDiceScenarioCompleted -= OnCompleted;
+                SetResultText(message, succeeded ? Color.green : Color.red);
+            }
+
+            gameManager.DebugDiceScenarioCompleted += OnCompleted;
+            if (!gameManager.RequestDebugDiceTestScenario())
+            {
+                gameManager.DebugDiceScenarioCompleted -= OnCompleted;
+                SetResultText(
+                    "Dice test can only be started by the local host during a game.",
+                    Color.red);
+                return;
+            }
+
+            SetResultText("Running dice test: single, multiple and card adjustment...", Color.white);
+        }
         
         private void StartLocalCheat(string args)
         {
@@ -325,6 +346,13 @@ namespace Debugging
                 scenarioName.Contains(' '))
             {
                 SetResultText("Usage: scenario <name>", Color.red);
+                return;
+            }
+
+            if (string.Equals(scenarioName, "dice_test", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryGetGameManager(out NetworkGameManager diceTestGameManager))
+                    StartDiceTestScenario(diceTestGameManager);
                 return;
             }
 

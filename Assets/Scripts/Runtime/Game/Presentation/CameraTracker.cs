@@ -14,6 +14,7 @@ namespace Runtime.Game.Presentation
         [SerializeField] private CinemachineCamera cinemachineCamera;
         [SerializeField, Min(0.1f)] private float minimumZoomScale = 0.4f;
         [SerializeField, Min(0.1f)] private float maximumZoomScale = 3f;
+        [SerializeField, Min(0.01f)] private float presentationTransitionDuration = 0.6f;
 
         private CinemachineFollow _follow;
         private float _initialFollowDistance;
@@ -26,6 +27,11 @@ namespace Runtime.Game.Presentation
         private Transform _logicalTarget;
         private bool _isManualNavigation;
         private bool _isConstructed;
+        private bool _presentationZoomActive;
+        private Vector3 _presentationFollowOffset;
+        private float _presentationOrthographicSize;
+        private bool _presentationWasManual;
+        private Vector3 _presentationPreviousPosition;
 
         public event Action FocusChanged;
         public bool IsManualNavigation => _isManualNavigation;
@@ -68,7 +74,7 @@ namespace Runtime.Game.Presentation
 
         private void LateUpdate()
         {
-            if (!_isManualNavigation && _logicalTarget != null && _focusAnchor != null)
+            if (!_presentationZoomActive && !_isManualNavigation && _logicalTarget != null && _focusAnchor != null)
                 _focusAnchor.position = _logicalTarget.position;
         }
 
@@ -81,7 +87,7 @@ namespace Runtime.Game.Presentation
 
         public void BeginManualNavigation()
         {
-            if (_focusAnchor == null)
+            if (_presentationZoomActive || _focusAnchor == null)
                 return;
 
             if (!_isManualNavigation && _logicalTarget != null)
@@ -93,6 +99,7 @@ namespace Runtime.Game.Presentation
 
         public void Zoom(float factor)
         {
+            if (_presentationZoomActive) return;
             _zoomScale = Mathf.Clamp(_zoomScale * factor, minimumZoomScale,
                 Mathf.Max(minimumZoomScale, maximumZoomScale));
             // 직교 카메라는 렌즈 크기, 원근 카메라는 대상과의 거리로 확대한다.
@@ -104,6 +111,7 @@ namespace Runtime.Game.Presentation
 
         public void Rotate(float degrees)
         {
+            if (_presentationZoomActive) return;
             if (Mathf.Abs(degrees) <= Mathf.Epsilon)
                 return;
 
@@ -115,7 +123,7 @@ namespace Runtime.Game.Presentation
 
         public void MoveManual(Vector3 worldDelta)
         {
-            if (_focusAnchor == null || worldDelta.sqrMagnitude <= Mathf.Epsilon)
+            if (_presentationZoomActive || _focusAnchor == null || worldDelta.sqrMagnitude <= Mathf.Epsilon)
                 return;
 
             BeginManualNavigation();
@@ -124,10 +132,74 @@ namespace Runtime.Game.Presentation
 
         public void ResumeFocus()
         {
+            if (_presentationZoomActive) return;
             _isManualNavigation = false;
             if (_logicalTarget != null && _focusAnchor != null)
                 _focusAnchor.position = _logicalTarget.position;
             _view.ShowSlotDescription(_logicalTarget?.GetComponent<TileObject>());
+        }
+
+        public async UniTask<Transform> FocusOnPresentationAsync(Transform target, float cameraDistanceScale = 1f)
+        {
+            if (_focusAnchor == null)
+                return null;
+
+            Transform previous = _logicalTarget;
+            _presentationZoomActive = true;
+            _presentationWasManual = _isManualNavigation;
+            _presentationPreviousPosition = _focusAnchor.position;
+            _presentationFollowOffset = _follow.FollowOffset;
+            _presentationOrthographicSize = cinemachineCamera.Lens.OrthographicSize;
+            _view.HideSlotDescription();
+            FocusChanged?.Invoke();
+            // 추적 앵커와 줌을 함께 이동하고, 이동이 끝난 뒤에만 주사위를 굴립니다.
+            await TransitionPresentationAsync(target.position,
+                _presentationFollowOffset * cameraDistanceScale,
+                _presentationOrthographicSize * cameraDistanceScale);
+            return previous;
+        }
+
+        public async UniTask RestorePresentationFocusAsync(Transform previous)
+        {
+            if (_focusAnchor == null || !_presentationZoomActive)
+                return;
+
+            Transform target = previous != null
+                ? previous
+                : _view.GetPlayerPiece(_uiState.CurrentTurnPlayerId.Value)?.transform;
+            try
+            {
+                Vector3 position = !_presentationWasManual && target != null
+                    ? target.position : _presentationPreviousPosition;
+                await TransitionPresentationAsync(position, _presentationFollowOffset,
+                    _presentationOrthographicSize);
+            }
+            finally
+            {
+                _presentationZoomActive = false;
+                _isManualNavigation = _presentationWasManual;
+                _logicalTarget = target;
+                if (!_isManualNavigation)
+                    _view.ShowSlotDescription(target?.GetComponent<TileObject>());
+                FocusChanged?.Invoke();
+            }
+        }
+
+        private async UniTask TransitionPresentationAsync(Vector3 position, Vector3 offset, float size)
+        {
+            Vector3 startPosition = _focusAnchor.position;
+            Vector3 startOffset = _follow.FollowOffset;
+            float startSize = cinemachineCamera.Lens.OrthographicSize;
+            float elapsed = 0f;
+            while (elapsed < presentationTransitionDuration)
+            {
+                await UniTask.Yield(PlayerLoopTiming.Update, destroyCancellationToken);
+                elapsed = Mathf.Min(elapsed + Time.unscaledDeltaTime, presentationTransitionDuration);
+                float t = Mathf.SmoothStep(0f, 1f, elapsed / presentationTransitionDuration);
+                _focusAnchor.position = Vector3.Lerp(startPosition, position, t);
+                _follow.FollowOffset = Vector3.Lerp(startOffset, offset, t);
+                cinemachineCamera.Lens.OrthographicSize = Mathf.Lerp(startSize, size, t);
+            }
         }
 
         private void SetFocusTarget(Transform target)

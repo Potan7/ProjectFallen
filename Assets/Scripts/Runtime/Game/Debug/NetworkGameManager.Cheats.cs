@@ -17,8 +17,10 @@ namespace Runtime.Game.Network
         private ServerCheatCommandService _serverCheatCommandService;
         private NetworkSession _cheatNetworkSession;
         private ICardDatabase _cheatCardDatabase;
+        private bool _isDebugDiceScenarioRunning;
 
         public event Action<bool, string> DebugScenarioCompleted;
+        public event Action<bool, string> DebugDiceScenarioCompleted;
 
         [Inject]
         public void ConstructCheats(
@@ -86,6 +88,15 @@ namespace Runtime.Game.Network
                 return false;
 
             CmdRequestDebugRunCardScenario(scenarioName.Trim());
+            return true;
+        }
+
+        public bool RequestDebugDiceTestScenario()
+        {
+            if (!IsLocalHost)
+                return false;
+
+            CmdRequestDebugDiceTestScenario();
             return true;
         }
 
@@ -167,6 +178,61 @@ namespace Runtime.Game.Network
             NetworkConnection caller = null)
         {
             RunCardScenarioAsync(caller, scenarioName).Forget();
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdRequestDebugDiceTestScenario(NetworkConnection caller = null)
+        {
+            RunDebugDiceTestScenarioAsync(caller).Forget();
+        }
+
+        private async UniTask RunDebugDiceTestScenarioAsync(NetworkConnection caller)
+        {
+            if (caller is not { IsValid: true, IsLocalClient: true })
+                return;
+
+            if (_isDebugDiceScenarioRunning)
+            {
+                TargetDiceScenarioCompleted(caller, false, "Dice test is already running.");
+                return;
+            }
+
+            _isDebugDiceScenarioRunning = true;
+            try
+            {
+                for (int result = 1; result <= 6; result++)
+                    await PlayDicePresentationAsync(result, ServerManager.Clients.Count);
+
+                await PlayDicePresentationAsync(new[] { 1, 3, 6 }, ServerManager.Clients.Count);
+                await AdjustDicePresentationAsync(4, ServerManager.Clients.Count);
+
+                TargetDiceScenarioCompleted(
+                    caller,
+                    true,
+                    "Dice test complete: results 1–6, three dice together, and card adjustment.");
+            }
+            catch (Exception exception)
+            {
+                TargetDiceScenarioCompleted(caller, false, $"Dice test failed: {exception.Message}");
+            }
+            finally
+            {
+                _isDebugDiceScenarioRunning = false;
+            }
+        }
+
+        [TargetRpc]
+        private void TargetDiceScenarioCompleted(
+            NetworkConnection connection,
+            bool succeeded,
+            string message)
+        {
+            if (succeeded)
+                UnityEngine.Debug.Log($"[DiceScenario] {message}");
+            else
+                UnityEngine.Debug.LogError($"[DiceScenario] {message}");
+
+            DebugDiceScenarioCompleted?.Invoke(succeeded, message);
         }
 
         private async UniTask RunCardScenarioAsync(
