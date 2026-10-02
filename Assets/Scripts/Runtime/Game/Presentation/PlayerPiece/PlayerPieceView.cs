@@ -20,6 +20,10 @@ namespace Runtime.Game.Presentation.PlayerPiece
         
         [SerializeField] private float jumpDuration = 0.35f; 
         [SerializeField] private float jumpHeight = 0.6f;
+        [SerializeField] private MeshFilter coneMeshFilter;
+        [SerializeField] private MeshRenderer[] pieceRenderers;
+
+        private Mesh _coneMesh;
         
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
@@ -40,6 +44,43 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         #region Init
 
+        private void Awake()
+        {
+            const int segments = 24;
+            const float radius = 0.42f;
+            const float height = 1.05f;
+
+            var vertices = new Vector3[segments + 2];
+            var triangles = new int[segments * 6];
+            vertices[0] = new Vector3(0f, height, 0f);
+            vertices[1] = Vector3.zero;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = Mathf.PI * 2f * i / segments;
+                vertices[i + 2] = new Vector3(
+                    Mathf.Cos(angle) * radius,
+                    0f,
+                    Mathf.Sin(angle) * radius);
+
+                int next = (i + 1) % segments;
+                int triangle = i * 6;
+                triangles[triangle] = 0;
+                triangles[triangle + 1] = next + 2;
+                triangles[triangle + 2] = i + 2;
+                triangles[triangle + 3] = 1;
+                triangles[triangle + 4] = i + 2;
+                triangles[triangle + 5] = next + 2;
+            }
+
+            _coneMesh = new Mesh { name = "Player Piece Cone" };
+            _coneMesh.SetVertices(vertices);
+            _coneMesh.SetTriangles(triangles, 0);
+            _coneMesh.RecalculateNormals();
+            _coneMesh.RecalculateBounds();
+            coneMeshFilter.sharedMesh = _coneMesh;
+        }
+
         [Inject]
         public void Construct(
             GameUIState uiState,
@@ -56,8 +97,23 @@ namespace Runtime.Game.Presentation.PlayerPiece
             Action<PlayerPieceView> onClicked)
         {
             PlayerId = playerId;
+            transform.localScale *= 0.5f;
             _onClicked = onClicked;
             transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, 0);
+
+            Color pieceColor = GetPieceColor(
+                _boardGenerator.GetPlayerBoardInfo(PlayerId).PlayerLine);
+            var propBlock = new MaterialPropertyBlock();
+            for (int i = 0; i < pieceRenderers.Length; i++)
+            {
+                if (pieceRenderers[i] == null)
+                    continue;
+
+                pieceRenderers[i].GetPropertyBlock(propBlock);
+                propBlock.SetColor("_BaseColor", pieceColor);
+                propBlock.SetColor("_Color", pieceColor);
+                pieceRenderers[i].SetPropertyBlock(propBlock);
+            }
 
             // 2. 서버가 보내는 이동 연출 명령(Subject) 구독 개시
             _uiState.OnPlayMovementPresentation
@@ -95,6 +151,10 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     _networkGameManager.CmdNotifyMovementComplete(data.PresentationId);
                 }
             }
+            catch (OperationCanceledException)
+            {
+                _movementQueue.Clear();
+            }
             finally
             {
                 _isProcessingMovementQueue = false;
@@ -125,17 +185,18 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     Vector3 destPos = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
                     transform.position = destPos;
                     _currentTileIndex = data.ToIndex;
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f));
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: destroyCancellationToken);
                     break;
 
                 case MovementType.Slide:
-                    // 함정 등으로 미끄러져 밀려나는 슬라이딩 연출 (0.5초 Direct Lerp 트윈)
-                    Vector3 slideStart = transform.position;
-                    Vector3 slideEnd = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
-                    await LMotion.Create(slideStart, slideEnd, 0.5f)
+                    // 칸 인덱스를 보간해 코너에서도 판 중앙을 가로지르지 않는다.
+                    await LMotion.Create((float)_currentTileIndex, (float)data.ToIndex, 0.65f)
                         .WithEase(Ease.OutQuad)
-                        .BindToPosition(transform)
-                        .ToUniTask();
+                        .Bind(this, (position, view) =>
+                        {
+                            view.transform.position = view._boardGenerator.GetMovementWorldPosition(view.PlayerId, position);
+                        })
+                        .ToUniTask(cancellationToken: destroyCancellationToken);
                     _currentTileIndex = data.ToIndex;
                     break;
             }
@@ -162,7 +223,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
                     // 3. 연산이 모두 끝난 최종 좌표를 Transform에 한 번만 할당
                     target.transform.position = currentPos;
-                }).ToUniTask();
+                }).ToUniTask(cancellationToken: destroyCancellationToken);
         }
 
         #endregion
@@ -202,6 +263,23 @@ namespace Runtime.Game.Presentation.PlayerPiece
             _pressedPointerId = InvalidPointerId;
         }
 
+        private void OnDestroy()
+        {
+            if (_coneMesh != null)
+                Destroy(_coneMesh);
+        }
+
         #endregion
+
+        private static Color GetPieceColor(int playerLine)
+        {
+            return playerLine switch
+            {
+                0 => Color.red,
+                1 => Color.blue,
+                2 => Color.green,
+                _ => Color.yellow,
+            };
+        }
     }
 }

@@ -13,10 +13,12 @@ using ZLinq;
 
 namespace Runtime.Game.Card
 {
+    /// <summary>
+    /// 카드 사용의 전체 생명주기(클라이언트 타깃팅 준비, 서버 유효성 검증, 카운터 체인/대응 창 관리,
+    /// 역순 스택 해결 및 카드 효과/체크포인트 실행)를 관장하는 핵심 서비스입니다.
+    /// </summary>
     public class CardFlowService
     {
-        private static readonly TimeSpan MinimumResponseTime = TimeSpan.FromSeconds(1);
-
         private readonly IGameFlowService _gameFlowService;
         private readonly ICardDatabase _cardDatabase;
         private readonly ICardEffectResolver _cardEffectResolver;
@@ -32,38 +34,18 @@ namespace Runtime.Game.Card
         private readonly UICardTargetSelector _uiTargetSelector;
         private readonly GameSessionSettings _sessionSettings;
         private readonly GameLogService _gameLogService;
+        private readonly CardResponseCoordinator _responseCoordinator;
 
-        private sealed class PendingCardEntry
-        {
-            public int EntryId;
-            public int PlayerId;
-            public CardData Card;
-            public CardUseSelection Selection;
-            public int ResponseTargetEntryId;
-            public bool IsTrapTrigger;
-        }
-
-        private readonly HashSet<int> _noResponseClientIds = new();
-        private readonly List<PendingCardEntry> _pendingStack = new();
-        private UniTaskCompletionSource<bool> _allResponsesTcs;
         private int _nextCardPlayId = 1;
-        private int _nextEntryId = 1;
         private bool _actionCardUsedThisTurn;
         private bool _actionCardLimitDisabledThisTurn;
-        private int _pendingCardPlayId;
-        private int _pendingEntryId;
-        private int _requiredClientCount;
-        private int _expectedResponseCount;
-        private double _responseWindowOpenedAt;
-        private bool _pendingWaitsForCounter;
-        private bool _pendingCounterAccepted;
         private bool _isResolvingCardUse;
 
-        public bool IsCardUsePending => _isResolvingCardUse || _pendingCardPlayId > 0;
+        public bool IsCardUsePending => _isResolvingCardUse || _responseCoordinator.HasPendingCardPlay;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        public int DebugPendingCardPlayId => _pendingCardPlayId;
-        public int DebugPendingEntryId => _pendingEntryId;
+        public int DebugPendingCardPlayId => _responseCoordinator.PendingCardPlayId;
+        public int DebugPendingEntryId => _responseCoordinator.PendingEntryId;
 #endif
 
         public CardFlowService(
@@ -81,7 +63,8 @@ namespace Runtime.Game.Card
             ClientPlayerHandStore playerHandStore,
             UICardTargetSelector uiTargetSelector,
             GameSessionSettings sessionSettings,
-            GameLogService gameLogService)
+            GameLogService gameLogService,
+            CardResponseCoordinator responseCoordinator)
         {
             _gameFlowService = gameFlowService;
             _cardDatabase = cardDatabase;
@@ -98,6 +81,7 @@ namespace Runtime.Game.Card
             _uiTargetSelector = uiTargetSelector;
             _sessionSettings = sessionSettings;
             _gameLogService = gameLogService;
+            _responseCoordinator = responseCoordinator;
         }
 
         public async UniTask<CardUseSelection> ClientPrepareTargetAsync(
@@ -219,6 +203,9 @@ namespace Runtime.Game.Card
             }
         }
 
+        /// <summary>
+        /// 서버 권한으로 카드 사용 요청을 검증하고, 카운터 대응 창을 연 뒤 스택을 역순으로 해결하여 카드 효과를 적용합니다.
+        /// </summary>
         public async UniTask<bool> ServerTryUseCardAsync(
             NetworkPlayer player,
             int handCardInstanceId,
@@ -260,15 +247,15 @@ namespace Runtime.Game.Card
 
             bool announcementConcealed = card.concealUseAnnouncement;
             bool waitsForCounter = !card.skipCounterResponse;
-            var rootEntry = new PendingCardEntry
+            var rootEntry = new CardResponseCoordinator.PendingCardEntry
             {
-                EntryId = NextEntryId(),
+                EntryId = _responseCoordinator.NextEntryId(),
                 PlayerId = player.PlayerId,
                 Card = card,
                 Selection = selection,
                 ResponseTargetEntryId = -1,
             };
-            BeginPendingCardUse(
+            _responseCoordinator.BeginPendingCardUse(
                 cardPlayId,
                 rootEntry,
                 requiredClientCount,
@@ -281,7 +268,7 @@ namespace Runtime.Game.Card
                 rootEntry.Selection,
                 isTrapTrigger: false);
             if (waitsForCounter)
-                RegisterServerKnownNoResponses();
+                _responseCoordinator.RegisterServerKnownNoResponses();
 
             bool announcementClosed = false;
             try
@@ -302,21 +289,21 @@ namespace Runtime.Game.Card
                     rootIsTrapTrigger: false,
                     (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
 
-                await WaitForCardResponsesAsync();
+                await _responseCoordinator.WaitForCardResponsesAsync();
 
                 // 모든 대응이 끝난 뒤 기존 카드 효과 실행 흐름을 그대로 시작합니다.
                 gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
                 announcementClosed = true;
 
-                CardResponseResolution responseResolution = ResolveResponseStack();
+                CardResponseResolution responseResolution = _responseCoordinator.ResolveResponseStack();
                 bool rootCancelled = responseResolution.IsCancelled(rootEntry.EntryId);
                 CardUseSelection resolvedSelection =
                     responseResolution.GetSelection(rootEntry.EntryId);
-                EndPendingCardUse();
+                _responseCoordinator.EndPendingCardUse();
 
                 // 대상 변경도 서버에서 원본 카드의 대상 규칙을 다시 검증합니다.
                 if (!rootCancelled &&
-                    !IsSelectionValid(player.PlayerId, resolvedSelection, card))
+                    !_responseCoordinator.IsSelectionValid(player.PlayerId, resolvedSelection, card))
                 {
                     Debug.LogError(
                         $"[CardFlowService] Counter chain produced an invalid target for {card.namespaceId}.");
@@ -378,7 +365,7 @@ namespace Runtime.Game.Card
                         movement,
                         requiredClientCount,
                         movementBroadcaster),
-                    movement => _boardSlotResolver.Resolve(movement, result.Output));
+                    movement => _boardSlotResolver.ResolveAsync(movement, result.Output, gameStateBroadcaster, requiredClientCount));
 
                 await _trapTriggerResolver.ResolveDiscardCheckpointsAsync(
                     result.Output,
@@ -413,7 +400,7 @@ namespace Runtime.Game.Card
                 if (!announcementClosed)
                     gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
 
-                EndPendingCardUse();
+                _responseCoordinator.EndPendingCardUse();
                 _gameLogService.Discard(cardPlayId);
                 _isResolvingCardUse = false;
             }
@@ -470,7 +457,7 @@ namespace Runtime.Game.Card
             if (trap?.SourceCard == null || gameStateBroadcaster == null)
                 return true;
 
-            if (_pendingCardPlayId > 0 ||
+            if (_responseCoordinator.HasPendingCardPlay ||
                 !_cardDatabase.TryGetNetworkCardId(
                     trap.SourceCard.namespaceId,
                     out ulong networkCardId))
@@ -481,9 +468,9 @@ namespace Runtime.Game.Card
 
             int cardPlayId = NextCardPlayId();
             var selection = new CardUseSelection(subjectPlayerId);
-            var rootEntry = new PendingCardEntry
+            var rootEntry = new CardResponseCoordinator.PendingCardEntry
             {
-                EntryId = NextEntryId(),
+                EntryId = _responseCoordinator.NextEntryId(),
                 PlayerId = trap.OwnerPlayerId,
                 Card = trap.SourceCard,
                 Selection = selection,
@@ -494,7 +481,7 @@ namespace Runtime.Game.Card
             // 설치 중에는 비공개여도, 발동 순간에는 모든 플레이어에게 정체를 공개합니다.
             bool announcementConcealed = false;
             bool waitsForCounter = !trap.SourceCard.skipCounterResponse;
-            BeginPendingCardUse(
+            _responseCoordinator.BeginPendingCardUse(
                 cardPlayId,
                 rootEntry,
                 requiredClientCount,
@@ -507,7 +494,7 @@ namespace Runtime.Game.Card
                 rootEntry.Selection,
                 isTrapTrigger: true);
             if (waitsForCounter)
-                RegisterServerKnownNoResponses();
+                _responseCoordinator.RegisterServerKnownNoResponses();
 
             try
             {
@@ -528,14 +515,14 @@ namespace Runtime.Game.Card
                     rootIsTrapTrigger: true,
                     (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
 
-                await WaitForCardResponsesAsync();
-                CardResponseResolution resolution = ResolveResponseStack();
+                await _responseCoordinator.WaitForCardResponsesAsync();
+                CardResponseResolution resolution = _responseCoordinator.ResolveResponseStack();
                 _gameLogService.BroadcastResolved(
                     cardPlayId,
                     resolution,
                     gameStateBroadcaster);
                 bool cancelled = resolution.IsCancelled(rootEntry.EntryId);
-                if (cancelled && TryFindRootCanceller(
+                if (cancelled && _responseCoordinator.TryFindRootCanceller(
                         rootEntry.EntryId,
                         resolution,
                         out int neutralizerPlayerId))
@@ -551,40 +538,9 @@ namespace Runtime.Game.Card
             finally
             {
                 gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
-                EndPendingCardUse();
+                _responseCoordinator.EndPendingCardUse();
                 _gameLogService.Discard(cardPlayId);
             }
-        }
-
-        private bool TryFindRootCanceller(
-            int rootEntryId,
-            CardResponseResolution resolution,
-            out int playerId)
-        {
-            for (int i = _pendingStack.Count - 1; i > 0; i--)
-            {
-                PendingCardEntry entry = _pendingStack[i];
-                if (entry.ResponseTargetEntryId != rootEntryId ||
-                    resolution.IsCancelled(entry.EntryId) ||
-                    entry.Card?.responseEffects == null)
-                {
-                    continue;
-                }
-
-                for (int effectIndex = 0;
-                     effectIndex < entry.Card.responseEffects.Count;
-                     effectIndex++)
-                {
-                    if (entry.Card.responseEffects[effectIndex] is CancelCardResponseEffect)
-                    {
-                        playerId = entry.PlayerId;
-                        return true;
-                    }
-                }
-            }
-
-            playerId = -1;
-            return false;
         }
 
         public bool ClientCanUseCounter(
@@ -592,50 +548,10 @@ namespace Runtime.Game.Card
             int responderPlayerId,
             in CardUseAnnouncement announcement)
         {
-            if (!_playerHandStore.TryGetHand(responderPlayerId, out var hand))
-                return false;
-
-            for (int i = 0; i < hand.Count; i++)
-            {
-                HandCard handCard = hand[i];
-                if (handCard.InstanceId != handCardInstanceId ||
-                    !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard))
-                {
-                    continue;
-                }
-
-                CardData currentCard = null;
-                CardData rootCard = null;
-                if ((!string.IsNullOrEmpty(announcement.NamespaceId) &&
-                     !_cardDatabase.TryGetCardData(
-                         announcement.NamespaceId,
-                         out currentCard)) ||
-                    (!string.IsNullOrEmpty(announcement.RootNamespaceId) &&
-                     !_cardDatabase.TryGetCardData(
-                         announcement.RootNamespaceId,
-                         out rootCard)))
-                {
-                    continue;
-                }
-
-                return CardResponseRules.CanRespond(
-                    counterCard,
-                    new CardResponseContext(
-                        responderPlayerId,
-                        announcement.EntryId,
-                        announcement.PlayerId,
-                        currentCard,
-                        announcement.Selection,
-                        announcement.RootEntryId,
-                        announcement.RootPlayerId,
-                        rootCard,
-                        announcement.RootSelection,
-                        rootIsTrapTrigger: announcement.RootIsTrapTrigger),
-                    announcement.IsConcealed,
-                    announcement.RootIsConcealed);
-            }
-
-            return false;
+            return _responseCoordinator.ClientCanUseCounter(
+                handCardInstanceId,
+                responderPlayerId,
+                announcement);
         }
 
         public void ServerRegisterNoResponse(
@@ -643,16 +559,7 @@ namespace Runtime.Game.Card
             int entryId,
             int clientId)
         {
-            if (!_pendingWaitsForCounter ||
-                cardPlayId != _pendingCardPlayId ||
-                entryId != _pendingEntryId ||
-                !_noResponseClientIds.Add(clientId))
-            {
-                return;
-            }
-
-            if (_noResponseClientIds.Count >= _expectedResponseCount)
-                _allResponsesTcs?.TrySetResult(true);
+            _responseCoordinator.ServerRegisterNoResponse(cardPlayId, entryId, clientId);
         }
 
         public bool ServerTryUseCounterCard(
@@ -663,302 +570,18 @@ namespace Runtime.Game.Card
             CardUseSelection counterSelection,
             INetworkGameStateBroadcaster gameStateBroadcaster)
         {
-            PendingCardEntry currentEntry = GetCurrentEntry();
-            PendingCardEntry rootEntry = GetRootEntry();
-            if (responder == null ||
-                currentEntry == null ||
-                rootEntry == null ||
-                !_pendingWaitsForCounter ||
-                _pendingCounterAccepted ||
-                cardPlayId != _pendingCardPlayId ||
-                entryId != _pendingEntryId ||
-                responder.PlayerId == currentEntry.PlayerId ||
-                !responder.Owner.IsValid ||
-                _noResponseClientIds.Contains(responder.Owner.ClientId) ||
-                !responder.ServerTryGetHandCard(handCardInstanceId, out HandCard handCard) ||
-                !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard))
-            {
-                return false;
-            }
-
-            CardResponseContext eligibilityContext =
-                CreateResponseContext(responder.PlayerId);
-            if (!CardResponseRules.CanRespond(
-                    counterCard,
-                    eligibilityContext,
-                    currentEntry.Card.concealUseAnnouncement,
-                    rootEntry.Card.concealUseAnnouncement) ||
-                !IsSelectionValid(responder.PlayerId, counterSelection, counterCard) ||
-                !_cardDatabase.TryGetNetworkCardId(
-                    handCard.NamespaceId,
-                    out ulong networkCardId) ||
-                !_cardDatabase.TryGetNetworkCardId(
-                    rootEntry.Card.namespaceId,
-                    out ulong rootNetworkCardId))
-            {
-                return false;
-            }
-
-            // 현재 응답 창의 첫 요청만 새 스택 항목으로 승격합니다.
-            _pendingCounterAccepted = true;
-            if (!responder.ServerTryRemoveCardByInstanceId(
-                    handCardInstanceId,
-                    out string removedNamespaceId) ||
-                !string.Equals(
-                    removedNamespaceId,
-                    handCard.NamespaceId,
-                    StringComparison.Ordinal))
-            {
-                _pendingCounterAccepted = false;
-                return false;
-            }
-
-            UniTaskCompletionSource<bool> previousWindow = _allResponsesTcs;
-            var counterEntry = new PendingCardEntry
-            {
-                EntryId = NextEntryId(),
-                PlayerId = responder.PlayerId,
-                Card = counterCard,
-                Selection = counterSelection,
-                ResponseTargetEntryId = CardResponseRules.GetResponseTargetEntryId(
-                    counterCard,
-                    eligibilityContext),
-            };
-            _pendingStack.Add(counterEntry);
-            _gameLogService.AddCounter(
+            return _responseCoordinator.ServerTryUseCounterCard(
+                responder,
+                handCardInstanceId,
                 cardPlayId,
-                counterEntry.EntryId,
-                counterEntry.PlayerId,
-                counterEntry.Card,
-                counterEntry.Selection,
-                counterEntry.ResponseTargetEntryId);
-            bool announcementConcealed = counterCard.concealUseAnnouncement;
-            bool waitsForCounter = !counterCard.skipCounterResponse;
-            BeginResponseWindow(counterEntry.EntryId, waitsForCounter);
-            if (waitsForCounter)
-                RegisterServerKnownNoResponses();
-
-            PendingCardEntry root = GetRootEntry();
-            bool rootAnnouncementConcealed = root.Card.concealUseAnnouncement &&
-                                             !root.IsTrapTrigger;
-            CardResponseResolution projected = ResolveResponseStack();
-            gameStateBroadcaster.BroadcastCardUseStarted(
-                cardPlayId,
-                counterEntry.EntryId,
-                responder.PlayerId,
-                networkCardId,
-                announcementConcealed,
-                waitsForCounter,
+                entryId,
                 counterSelection,
-                root.EntryId,
-                root.PlayerId,
-                rootNetworkCardId,
-                rootAnnouncementConcealed,
-                projected.GetSelection(root.EntryId),
-                root.IsTrapTrigger,
-                (float)_sessionSettings.CardResponseTimeout.TotalSeconds);
-            previousWindow?.TrySetResult(false);
-            return true;
+                gameStateBroadcaster);
         }
 
-        private void BeginPendingCardUse(
-            int cardPlayId,
-            PendingCardEntry rootEntry,
-            int requiredClientCount,
-            bool waitsForCounter)
+        private bool IsSelectionValid(int ownerPlayerId, in CardUseSelection selection, CardData card)
         {
-            _pendingCardPlayId = cardPlayId;
-            _requiredClientCount = Math.Max(0, requiredClientCount);
-            _pendingStack.Clear();
-            _pendingStack.Add(rootEntry);
-            BeginResponseWindow(rootEntry.EntryId, waitsForCounter);
-        }
-
-        private void BeginResponseWindow(int entryId, bool waitsForCounter)
-        {
-            _pendingEntryId = entryId;
-            _responseWindowOpenedAt = Time.realtimeSinceStartupAsDouble;
-            _expectedResponseCount = waitsForCounter ? _requiredClientCount : 0;
-            _pendingWaitsForCounter = waitsForCounter;
-            _pendingCounterAccepted = false;
-            _noResponseClientIds.Clear();
-            _allResponsesTcs = waitsForCounter
-                ? new UniTaskCompletionSource<bool>()
-                : null;
-
-            if (waitsForCounter && _expectedResponseCount == 0)
-                _allResponsesTcs.TrySetResult(true);
-        }
-
-        private async UniTask WaitForCardResponsesAsync()
-        {
-            while (true)
-            {
-                int entryId = _pendingEntryId;
-                bool waitsForCounter = _pendingWaitsForCounter;
-                UniTaskCompletionSource<bool> responseWindow = _allResponsesTcs;
-                double openedAt = _responseWindowOpenedAt;
-
-                if (waitsForCounter)
-                {
-                    double timeoutSeconds = ResponseWindowTiming.GetRemainingSeconds(
-                        openedAt,
-                        Time.realtimeSinceStartupAsDouble,
-                        _sessionSettings.CardResponseTimeout.TotalSeconds);
-                    (bool responseCompleted, _) = await UniTask.WhenAny(
-                        responseWindow.Task,
-                        UniTask.Delay(
-                            TimeSpan.FromSeconds(timeoutSeconds),
-                            ignoreTimeScale: true));
-
-                    // 완료된 응답 창을 즉시 닫아 타임아웃 직후의 늦은 요청을 거부합니다.
-                    if (entryId == _pendingEntryId)
-                    {
-                        _pendingWaitsForCounter = false;
-                        _allResponsesTcs = null;
-                        if (!responseCompleted)
-                        {
-                            Debug.Log(
-                                $"[CardFlowService] Response window {entryId} timed out after " +
-                                $"{_sessionSettings.CardResponseTimeout.TotalSeconds:0.##} seconds.");
-                        }
-                    }
-                }
-
-                double minimumSeconds = ResponseWindowTiming.GetRemainingSeconds(
-                    openedAt,
-                    Time.realtimeSinceStartupAsDouble,
-                    MinimumResponseTime.TotalSeconds);
-                if (minimumSeconds > 0d)
-                {
-                    await UniTask.Delay(
-                        TimeSpan.FromSeconds(minimumSeconds),
-                        ignoreTimeScale: true);
-                }
-
-                // 대기 중 새 카운터가 쌓였다면 새로 열린 응답 창을 이어서 기다립니다.
-                if (entryId == _pendingEntryId)
-                    return;
-            }
-        }
-
-        private void RegisterServerKnownNoResponses()
-        {
-            PendingCardEntry currentEntry = GetCurrentEntry();
-            PendingCardEntry rootEntry = GetRootEntry();
-            if (currentEntry == null || rootEntry == null)
-                return;
-
-            var allClientIds = new HashSet<int>();
-            var clientsWithCounter = new HashSet<int>();
-            IReadOnlyList<CardData> counterCards =
-                _cardDatabase.GetCardAllCardsByType(CardType.Counter);
-
-            List<int> playerIds = _playerRegistry.GetSortedPlayerIds();
-            for (int playerIndex = 0; playerIndex < playerIds.Count; playerIndex++)
-            {
-                int playerId = playerIds[playerIndex];
-                if (!_playerRegistry.TryGet(playerId, out NetworkPlayer player) ||
-                    !player.Owner.IsValid)
-                {
-                    continue;
-                }
-
-                int clientId = player.Owner.ClientId;
-                allClientIds.Add(clientId);
-                if (playerId == currentEntry.PlayerId || counterCards == null)
-                    continue;
-
-                for (int cardIndex = 0; cardIndex < counterCards.Count; cardIndex++)
-                {
-                    CardData counterCard = counterCards[cardIndex];
-                    if (player.ServerHasCard(counterCard.namespaceId) &&
-                        CardResponseRules.CanRespond(
-                            counterCard,
-                            CreateResponseContext(playerId),
-                            currentEntry.Card.concealUseAnnouncement,
-                            rootEntry.Card.concealUseAnnouncement))
-                    {
-                        clientsWithCounter.Add(clientId);
-                        break;
-                    }
-                }
-            }
-
-            // 손패 판정은 서버에서도 수행해 클라이언트 누락이나 변조가 진행을 막지 않게 합니다.
-            foreach (int clientId in allClientIds)
-            {
-                if (!clientsWithCounter.Contains(clientId))
-                {
-                    ServerRegisterNoResponse(
-                        _pendingCardPlayId,
-                        _pendingEntryId,
-                        clientId);
-                }
-            }
-        }
-
-        private CardResponseContext CreateResponseContext(int responderPlayerId)
-        {
-            PendingCardEntry current = GetCurrentEntry();
-            PendingCardEntry root = GetRootEntry();
-            CardResponseResolution projected = ResolveResponseStack();
-            return new CardResponseContext(
-                responderPlayerId,
-                current.EntryId,
-                current.PlayerId,
-                current.Card,
-                projected.GetSelection(current.EntryId),
-                root.EntryId,
-                root.PlayerId,
-                root.Card,
-                projected.GetSelection(root.EntryId),
-                rootIsTrapTrigger: root.IsTrapTrigger);
-        }
-
-        private CardResponseResolution ResolveResponseStack()
-        {
-            PendingCardEntry root = GetRootEntry();
-            return CardResponseStackResolver.Resolve(
-                _pendingStack,
-                new CardResponseResolution(),
-                counter => counter.EntryId,
-                counter => counter.Selection,
-                (counter, resolution) =>
-                {
-                    var context = new CardResponseContext(
-                        counter.PlayerId,
-                        counter.EntryId,
-                        counter.PlayerId,
-                        counter.Card,
-                        resolution.GetSelection(counter.EntryId),
-                        root.EntryId,
-                        root.PlayerId,
-                        root.Card,
-                        resolution.GetSelection(root.EntryId),
-                        counter.ResponseTargetEntryId,
-                        counter.Selection,
-                        root.IsTrapTrigger);
-                    CardResponseRules.Apply(counter.Card, context, resolution);
-                });
-        }
-
-        private PendingCardEntry GetRootEntry()
-        {
-            return _pendingStack.Count > 0 ? _pendingStack[0] : null;
-        }
-
-        private PendingCardEntry GetCurrentEntry()
-        {
-            return _pendingStack.Count > 0 ? _pendingStack[^1] : null;
-        }
-
-        private int NextEntryId()
-        {
-            int entryId = _nextEntryId++;
-            if (_nextEntryId <= 0)
-                _nextEntryId = 1;
-            return entryId;
+            return _responseCoordinator.IsSelectionValid(ownerPlayerId, selection, card);
         }
 
         private int NextCardPlayId()
@@ -968,46 +591,5 @@ namespace Runtime.Game.Card
                 _nextCardPlayId = 1;
             return cardPlayId;
         }
-
-        private void EndPendingCardUse()
-        {
-            _pendingCardPlayId = 0;
-            _pendingEntryId = 0;
-            _requiredClientCount = 0;
-            _expectedResponseCount = 0;
-            _responseWindowOpenedAt = 0d;
-            _pendingWaitsForCounter = false;
-            _pendingCounterAccepted = false;
-            _pendingStack.Clear();
-            _noResponseClientIds.Clear();
-            _allResponsesTcs = null;
-        }
-
-        private bool IsSelectionValid(int ownerPlayerId, in CardUseSelection selection, CardData card)
-        {
-            if (!selection.IsValid || card == null)
-                return false;
-
-            CardTargetSelector.CardTargetSelectionMode mode =
-                card.targetSelector?.SelectionMode ?? CardTargetSelector.CardTargetSelectionMode.Self;
-
-            if (mode == CardTargetSelector.CardTargetSelectionMode.Self)
-                return selection.PlayerId == ownerPlayerId && selection.TileIndex < 0;
-
-            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectNumber)
-            {
-                return selection.PlayerId == ownerPlayerId &&
-                       selection.TileIndex is >= 1 and <= 6;
-            }
-
-            if (!_playerRegistry.TryGet(selection.PlayerId, out _))
-                return false;
-
-            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectPlayer)
-                return selection.TileIndex < 0;
-
-            return selection.TileIndex >= 0 && selection.TileIndex < _boardService.TrackLength;
-        }
-
     }
 }

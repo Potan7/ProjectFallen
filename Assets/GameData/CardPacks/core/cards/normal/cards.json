@@ -273,5 +273,22 @@
     "effects": [
       { "kind": "armEvenTile" }
     ]
+  },
+  {
+    "id": "steal_card",
+    "name": "카드 강탈",
+    "description": "지정한 플레이어의 손패에서 카드 1장을 무작위로 빼앗습니다.",
+    "detailedDescription": "대상 플레이어를 지정하여 손패에서 카드 1장을 무작위로 빼앗아 내 패로 가져옵니다. 대상의 손패가 비어 있으면 불발합니다.",
+    "logDescription": "지정한 플레이어의 손패에서 카드 1장을 무작위로 빼앗습니다.",
+    "type": "Normal",
+    "pools": ["turn_draft", "effect_draw"],
+    "imageAssetPath": "",
+    "conditions": [
+      { "kind": "selectedPlayerIsOther" }
+    ],
+    "target": { "kind": "selectedPlayer" },
+    "effects": [
+      { "kind": "stealTargetPlayerCard" }
+    ]
   }
 ]

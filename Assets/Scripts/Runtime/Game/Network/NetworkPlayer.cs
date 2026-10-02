@@ -96,7 +96,7 @@ namespace Runtime.Game.Network
         }
 
         [Server]
-        public void ServerAddCard(string namespaceId)
+        public void ServerAddCard(string namespaceId, int sourcePlayerId = -1)
         {
             if (string.IsNullOrWhiteSpace(namespaceId))
                 return;
@@ -104,8 +104,23 @@ namespace Runtime.Game.Network
             var handCard = new HandCard(_nextHandCardInstanceId++, namespaceId);
             _hand.Add(handCard);
             HandCount.Value = _hand.Count;
-            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload(), sourcePlayerId);
             _gameManager.Value?.BroadcastCardAcquired(PlayerId);
+        }
+
+        [Server]
+        public bool ServerTransferCardTo(NetworkPlayer recipient, bool random = false)
+        {
+            if (recipient == null || recipient == this || _hand.Count == 0)
+                return false;
+
+            int index = random ? Random.Range(0, _hand.Count) : 0;
+            string namespaceId = _hand[index].NamespaceId;
+            _hand.RemoveAt(index);
+            // 이동 상대와 손패를 같은 RPC에 담아 연출과 상태의 수신 순서를 보장합니다.
+            ServerSyncHand(recipient.PlayerId);
+            recipient.ServerAddCard(namespaceId, PlayerId);
+            return true;
         }
 
         [Server]
@@ -305,12 +320,13 @@ namespace Runtime.Game.Network
         private void TargetUpdateHand(
             NetworkConnection conn,
             int playerId,
-            NetworkHandCard[] handCards)
+            NetworkHandCard[] handCards,
+            int transferPlayerId = -1)
         {
             UnityEngine.Debug.Log($"My hand updated. Count: {handCards.Length}");
 
             // TargetRpc 수신 Connection이 여러 플레이어를 소유할 수 있으므로 PlayerId를 함께 전달한다.
-            _stateBridge?.ApplyNetworkPlayerHand(playerId, handCards);
+            _stateBridge?.ApplyNetworkPlayerHand(playerId, handCards, transferPlayerId);
         }
 
         [TargetRpc]
@@ -340,10 +356,10 @@ namespace Runtime.Game.Network
         }
 
         [Server]
-        private void ServerSyncHand()
+        private void ServerSyncHand(int transferPlayerId = -1)
         {
             HandCount.Value = _hand.Count;
-            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload(), transferPlayerId);
         }
 
         private void OnGameManagerChanged(

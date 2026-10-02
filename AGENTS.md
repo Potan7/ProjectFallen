@@ -45,6 +45,23 @@ ProjectFallen은 2~4인용 캐주얼 보드 카드 게임이다. 예측 불가�
 - 기존 DI 구조는 유지하되, 작은 기능 때문에 서비스와 인터페이스를 여러 겹 추가하지 않는다.
 - 정적 전역 싱글톤은 피한다. 꼭 필요한 정적 상태는 Domain Reload 비활성화 환경에서도 초기화되도록 처리한다.
 
+## Unity CLI / Pipeline 연결 복구 (Windows)
+
+- 이 프로젝트의 CLI 실행 파일은 PATH에 없을 수 있다. 다음 절대 경로를 사용한다.
+  `C:\Users\whwo1\AppData\Local\Unity\bin\unity.exe`
+- 모든 Editor 제어 명령에는 프로젝트 대상을 명시한다.
+  ```powershell
+  & 'C:\Users\whwo1\AppData\Local\Unity\bin\unity.exe' status `
+    --project-path 'E:\Unity\Projects\ProjectFallen' --format json
+  ```
+- `status` 결과의 인스턴스가 `state: "ready"`이고 Pipeline 포트(현재 7800)가 표시되면 연결된 상태다. 이후 `command` 명령도 같은 `--project-path`를 사용한다.
+- 연결 실패·타임아웃이면 먼저 C# 컴파일 오류로 인한 Safe Mode를 의심한다. Pipeline 패키지는 Safe Mode에서 로드되지 않는다. `pipeline list`와 `command recompile_status`로 상태를 확인하고, 오류를 수정한 뒤 Unity Editor를 재시작한다.
+- `com.unity.pipeline` 패키지가 프로젝트에 있어도 Editor 재시작 전에는 연결이 열리지 않을 수 있다. 패키지 설치·컴파일 오류 수정 뒤에는 재시작 후 `status`가 `ready`인지 다시 확인한다.
+- `pipeline list`는 `--project-path`를 받지 않는다. 이 명령으로 실행 중인 `ProjectFallen` 인스턴스의 `hasPipelinePackage`, `pipelineServer.isReachable`, `safeMode`를 먼저 확인한다. 패키지가 설치되고 컴파일도 정상인데 서버만 응답하지 않으면 Unity Editor를 완전히 재시작한다.
+- 샌드박스/권한 제한 환경에서는 `status` 또는 `pipeline list`에 `Could not check which editors are running` 경고가 나며 실제 Editor를 놓칠 수 있다. 이때는 같은 읽기 명령을 권한 상승으로 한 번 재실행해 판단하고, 결과가 `port: 7800`, `state: "ready"`이면 연결은 정상이다.
+- Safe Mode 여부를 CLI가 반환하지 못할 때는 `%LOCALAPPDATA%\\Unity\\Editor\\Editor.log`의 최근 `error CS`, `Compilation failed`, `Safe Mode`, `Pipeline` 항목을 확인한다. 컴파일 오류가 없는데 서버가 응답하지 않는 경우에는 소스 수정보다 Editor 재시작을 우선한다.
+- CLI 업데이트는 먼저 `unity self-update --check --channel beta`로 확인한다. 업데이트가 성공으로 표시돼도 `unity --version`이 그대로라면 실행 중인 `unity.exe mcp` 프로세스가 실행 파일을 점유했는지 확인한다. 사용자 승인 후 **확인된 `unity.exe mcp` 프로세스만** 종료하고(Unity Editor 프로세스는 종료하지 않음), Unity 공식 CLI 설치 스크립트로 재설치한 뒤 버전을 재확인한다.
+
 ## 코드 작성 기준
 
 - 읽기 쉬운 명시적 C#을 사용한다. 짧게 만들기 위한 영리한 코드보다 바로 이해되는 코드를 선호한다.

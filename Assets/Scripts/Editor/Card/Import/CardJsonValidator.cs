@@ -32,6 +32,7 @@ namespace ProjectFallen.Editor.Card.Import
                 "resolveCooperation", "armPopstar", "retreatByEmoteCount",
                 "stealRandomHostCard", "armToiletGhost",
                 "resolvePrisonersDilemma", "armEvenTile",
+                "stealTargetPlayerCard",
             };
         private static readonly HashSet<string> DelayedTrapEffectKinds =
             new(StringComparer.OrdinalIgnoreCase)

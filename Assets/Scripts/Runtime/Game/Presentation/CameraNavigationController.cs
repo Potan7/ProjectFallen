@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using R3;
 using Runtime.Shared.Input;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -17,7 +19,9 @@ namespace Runtime.Game.Presentation
         [Header("Movement")]
         [SerializeField, Min(0f)] private float keyboardPanSpeed = 8f;
         [SerializeField, Min(0f)] private float pointerDragThreshold = 6f;
-        [SerializeField] private Vector3 navigationPlaneLocalNormal = Vector3.forward;
+        [SerializeField] private Vector3 navigationPlaneLocalNormal = Vector3.up;
+        [SerializeField, Min(0f)] private float rotationSpeed = 90f;
+        [SerializeField, Range(0.01f, 0.5f)] private float zoomStep = 0.1f;
 
         private readonly List<RaycastResult> _uiRaycastResults = new List<RaycastResult>(8);
         private InputSystemManager _inputSystem;
@@ -53,6 +57,16 @@ namespace Runtime.Game.Presentation
             }
 
             cameraTracker.FocusChanged += OnFocusChanged;
+            _inputSystem.OnMouseScrollInputChanged
+                .Subscribe(this, (scroll, controller) =>
+                {
+                    if (controller.isActiveAndEnabled && scroll != 0f &&
+                        !controller.IsPointerOverBlockingUi(controller._inputSystem.GetMousePosition()))
+                    {
+                        controller.cameraTracker.Zoom(Mathf.Exp(-Mathf.Sign(scroll) * controller.zoomStep));
+                    }
+                })
+                .AddTo(destroyCancellationToken);
         }
 
         private void OnDestroy()
@@ -65,6 +79,9 @@ namespace Runtime.Game.Presentation
         {
             if (_inputSystem == null)
                 return;
+
+            cameraTracker.Rotate(
+                _inputSystem.GetCameraRotateInput() * rotationSpeed * Time.unscaledDeltaTime);
 
             UpdatePointerNavigation();
             if (_isPointerDragging)

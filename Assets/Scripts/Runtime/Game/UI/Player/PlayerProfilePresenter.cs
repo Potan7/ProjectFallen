@@ -101,6 +101,12 @@ namespace Runtime.Game.UI.Player
                     presenter.UpdateTurnHighlight(playerId))
                 .AddTo(ref _disposableBag);
 
+            // 핫시트에서도 현재 조작하는 플레이어의 '나' 표시를 함께 전환합니다.
+            _localPlayerContext.ActivePlayerId
+                .Subscribe(this, static (playerId, presenter) =>
+                    presenter.UpdateLocalPlayer(playerId))
+                .AddTo(ref _disposableBag);
+
             _gameUIState.PlayerPositions
                 .ObserveDictionaryAdd()
                 .Subscribe(this, static (change, presenter) =>
@@ -162,6 +168,16 @@ namespace Runtime.Game.UI.Player
                 profileView.ShowEmote();
         }
 
+        private void UpdateLocalPlayer(int localPlayerId)
+        {
+            for (int i = 0; i < _orderedPlayers.Length; i++)
+            {
+                int playerId = _orderedPlayers[i].PlayerId;
+                if (_containerView.TryGetPlayerProfile(playerId, out PlayerProfileView profileView))
+                    profileView.SetLocalPlayer(playerId == localPlayerId);
+            }
+        }
+
         private void UpdateTurnHighlight(int currentTurnPlayerId)
         {
             for (int i = 0; i < _orderedPlayers.Length; i++)
@@ -178,11 +194,18 @@ namespace Runtime.Game.UI.Player
 
         private void UpdatePlayerPosition(int playerId, int position)
         {
-            if (_containerView.TryGetPlayerProfile(
-                    playerId,
-                    out PlayerProfileView profileView))
+            int leaderPosition = 0;
+            foreach (var player in _orderedPlayers)
             {
-                profileView.SetPlayerLineText(position);
+                if (_gameUIState.PlayerPositions.TryGetValue(player.PlayerId, out int current))
+                    leaderPosition = System.Math.Max(leaderPosition, current);
+            }
+            // 선두가 이동하면 다른 플레이어의 격차도 함께 갱신합니다.
+            foreach (var player in _orderedPlayers)
+            {
+                _gameUIState.PlayerPositions.TryGetValue(player.PlayerId, out int current);
+                if (_containerView.TryGetPlayerProfile(player.PlayerId, out PlayerProfileView profileView))
+                    profileView.SetRaceProgress(_boardGeneratorView.GetSectionName(current), current, leaderPosition - current);
             }
         }
 

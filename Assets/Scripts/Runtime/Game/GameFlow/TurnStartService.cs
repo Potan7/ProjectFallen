@@ -1,4 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 using Runtime.Game.Network;
 using Runtime.Game.Board;
@@ -7,6 +7,9 @@ using Runtime.Game.Serialization;
 
 namespace Runtime.Game.GameFlow
 {
+    /// <summary>
+    /// 매 턴 시작 시 실행되는 서버 처리(Phase 효과 수명 갱신, '히히 못가' 스킵/후퇴 판정, 턴 카드 드래프트)를 총괄합니다.
+    /// </summary>
     public class TurnStartService
     {
         private const int TurnDraftCandidateCount = 3;
@@ -48,6 +51,10 @@ namespace Runtime.Game.GameFlow
             _victory = victory;
         }
 
+        /// <summary>
+        /// 턴 시작 이벤트를 처리합니다.
+        /// 반환값이 true이면 턴이 스킵된 상태이므로 즉시 다음 턴으로 순환해야 함을 나타냅니다.
+        /// </summary>
         public async UniTask<bool> HandleTurnStartedAsync(
             int playerId,
             INetworkGameStateBroadcaster gameBroadcaster = null,
@@ -106,10 +113,26 @@ namespace Runtime.Game.GameFlow
                 return true;
             }
 
-            int diceSum = forcedDiceSum ??
-                          (_diceService.RollDice() +
-                           _diceService.RollDice() +
-                           _diceService.RollDice());
+            var diceResults = new int[3];
+            if (forcedDiceSum.HasValue)
+            {
+                // 시나리오에서 지정한 합계를 실제 1~6 눈 세 개로 분해합니다.
+                int remaining = System.Math.Clamp(forcedDiceSum.Value, 3, 18);
+                for (int i = 0; i < diceResults.Length; i++)
+                {
+                    int minimumForRest = diceResults.Length - i - 1;
+                    diceResults[i] = System.Math.Min(6, remaining - minimumForRest);
+                    remaining -= diceResults[i];
+                }
+            }
+            else
+            {
+                for (int i = 0; i < diceResults.Length; i++)
+                    diceResults[i] = _diceService.RollDice();
+            }
+            int diceSum = diceResults[0] + diceResults[1] + diceResults[2];
+            if (gameBroadcaster != null)
+                await gameBroadcaster.PlayDicePresentationAsync(diceResults, _players.Count);
             var output = new GameplayResolutionOutput();
             if (_movement.TryMoveBy(
                     targetPlayerId,
@@ -140,7 +163,7 @@ namespace Runtime.Game.GameFlow
                         value,
                         requiredClientCount,
                         movementBroadcaster),
-                value => _boardSlotResolver.Resolve(value, output));
+                value => _boardSlotResolver.ResolveAsync(value, output, gameBroadcaster, requiredClientCount));
             await _trapResolver.ResolveDiscardCheckpointsAsync(
                 output,
                 gameBroadcaster == null

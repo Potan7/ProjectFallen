@@ -26,6 +26,7 @@ namespace Runtime.Game.Network
         private readonly SyncVar<int> _syncBoardSeed = new(0);
 
         [SerializeField] private SceneReference mainMenuScene;
+        [SerializeField] private DicePresentationView dicePresentationView;
 
         private IGameFlowService _gameFlowService;
         private MovementPresentationCoordinator _movementPresentationCoordinator;
@@ -39,6 +40,7 @@ namespace Runtime.Game.Network
         private IBoardService _boardService;
         private GameLogService _gameLogService;
         private PlayerStatisticsService _statistics;
+        private CardUseVisualPresenter _cardUseVisualPresenter;
 
         private IDisposable _currentPlayerIdDisposable;
 
@@ -58,7 +60,8 @@ namespace Runtime.Game.Network
             GameLaunchCoordinator gameLaunchCoordinator,
             IBoardService boardService,
             GameLogService gameLogService,
-            PlayerStatisticsService statistics)
+            PlayerStatisticsService statistics,
+            CardUseVisualPresenter cardUseVisualPresenter)
         {
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
@@ -72,6 +75,7 @@ namespace Runtime.Game.Network
             _boardService = boardService;
             _gameLogService = gameLogService;
             _statistics = statistics;
+            _cardUseVisualPresenter = cardUseVisualPresenter;
 
             UnityEngine.Debug.Log("[NetworkGameManager] Services injected successfully.", this);
         }
@@ -449,6 +453,79 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public UniTask PlayDicePresentationAsync(int result, int requiredClientCount)
+        {
+            return PresentDiceAsync(new[] { result }, requiredClientCount, isAdjustment: false);
+        }
+
+        [Server]
+        public UniTask PlayDicePresentationAsync(int[] results, int requiredClientCount)
+        {
+            return PresentDiceAsync(results, requiredClientCount, isAdjustment: false);
+        }
+
+        [Server]
+        public UniTask AdjustDicePresentationAsync(int result, int requiredClientCount)
+        {
+            return PresentDiceAsync(new[] { result }, requiredClientCount, isAdjustment: true);
+        }
+
+        private async UniTask PresentDiceAsync(int[] results, int requiredClientCount, bool isAdjustment)
+        {
+            int presentationId = _movementPresentationCoordinator.BeginNext();
+            RpcPlayDicePresentation(presentationId, results, isAdjustment);
+            await _movementPresentationCoordinator.WaitForAllClientsAsync(
+                presentationId,
+                Mathf.Min(requiredClientCount, ServerManager.Clients.Count),
+                destroyCancellationToken,
+                timeoutSeconds: 7.0);
+        }
+
+        [ObserversRpc]
+        private void RpcPlayDicePresentation(int presentationId, int[] results, bool isAdjustment)
+        {
+            PlayDicePresentationOnClientAsync(presentationId, results, isAdjustment).Forget();
+        }
+
+        private async UniTaskVoid PlayDicePresentationOnClientAsync(
+            int presentationId,
+            int[] results,
+            bool isAdjustment)
+        {
+            try
+            {
+                if (dicePresentationView != null)
+                {
+                    // 카드 굴림도 카드 사용 연출이 끝난 뒤 결과를 보여줍니다.
+                    await UniTask.WaitUntil(
+                        () => !_cardUseVisualPresenter.IsPresentationActive && !dicePresentationView.IsPlaying,
+                        cancellationToken: destroyCancellationToken);
+                    if (isAdjustment)
+                    {
+                        await dicePresentationView.AdjustAsync(results[0]);
+                    }
+                    else
+                        await dicePresentationView.PlayAsync(results);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // 씬 종료 중에는 서버의 타임아웃이 진행을 복구합니다.
+            }
+            finally
+            {
+                if (IsClientInitialized)
+                    CmdNotifyMovementComplete(presentationId);
+            }
+        }
+
+        [Server]
+        public void BroadcastBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
+        {
+            RpcBoardSlotTriggered(presentationId, playerId, tileIndex, description);
+        }
+
+        [Server]
         public void BroadcastCardAcquired(int playerId)
         {
             BroadcastGameLog(_gameLogService.CardAcquired(playerId));
@@ -615,6 +692,12 @@ namespace Runtime.Game.Network
         private void RpcGameLog(string message)
         {
             _stateBridge.ApplyGameLog(message);
+        }
+
+        [ObserversRpc]
+        private void RpcBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
+        {
+            _stateBridge.ApplyBoardSlotTriggered(presentationId, playerId, tileIndex, description);
         }
 
         [ObserversRpc]

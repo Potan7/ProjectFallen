@@ -8,7 +8,6 @@ namespace Runtime.Game.Presentation
     public sealed class MovementPresentationDispatcher : IMovementPresentationDispatcher
     {
         private readonly MovementPresentationCoordinator _coordinator;
-        private int _nextPresentationId = 1;
 
         public MovementPresentationDispatcher(MovementPresentationCoordinator coordinator)
         {
@@ -21,8 +20,7 @@ namespace Runtime.Game.Presentation
             INetworkMovementBroadcaster broadcaster,
             CancellationToken cancellationToken = default)
         {
-            movement.PresentationId = GetNextPresentationId();
-            _coordinator.Begin(movement.PresentationId);
+            movement.PresentationId = _coordinator.BeginNext();
             broadcaster.BroadcastMovementPresentation(movement);
             await _coordinator.WaitForAllClientsAsync(
                 movement.PresentationId,
@@ -30,13 +28,5 @@ namespace Runtime.Game.Presentation
                 cancellationToken);
         }
 
-        private int GetNextPresentationId()
-        {
-            int id = _nextPresentationId++;
-            if (_nextPresentationId <= 0)
-                _nextPresentationId = 1;
-
-            return id;
-        }
     }
 }

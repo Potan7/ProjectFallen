@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Runtime.Game.Board;
 
 namespace Runtime.Game.Card
 {
     public sealed class TrapRegistry : ITrapRegistry, IDisposable
     {
-        private readonly Dictionary<TileKey, List<ArmedTrapInstance>> _trapsByTile = new();
+        private readonly Dictionary<BoardTileKey, List<ArmedTrapInstance>> _trapsByTile = new();
         private readonly Dictionary<int, List<ArmedTrapInstance>> _trapsByPlayer = new();
         private readonly List<ArmedTrapInstance> _globalTraps = new();
         private readonly Dictionary<int, TrapNeutralizationRecord> _lastNeutralizedByOwner = new();
@@ -49,7 +50,7 @@ namespace Runtime.Game.Card
 
             if (payload is PlayerLandedTriggerPayload landed)
             {
-                var key = new TileKey(landed.SubjectPlayerId, landed.TileIndex);
+                var key = new BoardTileKey(landed.SubjectPlayerId, landed.TileIndex);
                 if (_trapsByTile.TryGetValue(key, out List<ArmedTrapInstance> tileTraps))
                     results.AddRange(tileTraps);
             }
@@ -129,7 +130,7 @@ namespace Runtime.Game.Card
                 return playerBucket;
             }
 
-            var key = new TileKey(binding.PlayerId, binding.TileIndex);
+            var key = new BoardTileKey(binding.PlayerId, binding.TileIndex);
             if (!_trapsByTile.TryGetValue(key, out List<ArmedTrapInstance> tileBucket))
             {
                 tileBucket = new List<ArmedTrapInstance>();
@@ -151,7 +152,7 @@ namespace Runtime.Game.Card
             }
 
             _trapsByTile.TryGetValue(
-                new TileKey(binding.PlayerId, binding.TileIndex),
+                new BoardTileKey(binding.PlayerId, binding.TileIndex),
                 out List<ArmedTrapInstance> tileBucket);
             return tileBucket;
         }
@@ -167,34 +168,7 @@ namespace Runtime.Game.Card
                 return;
             }
 
-            _trapsByTile.Remove(new TileKey(binding.PlayerId, binding.TileIndex));
-        }
-
-        private readonly struct TileKey : IEquatable<TileKey>
-        {
-            private readonly int _playerId;
-            private readonly int _tileIndex;
-
-            public TileKey(int playerId, int tileIndex)
-            {
-                _playerId = playerId;
-                _tileIndex = tileIndex;
-            }
-
-            public bool Equals(TileKey other)
-            {
-                return _playerId == other._playerId && _tileIndex == other._tileIndex;
-            }
-
-            public override bool Equals(object obj)
-            {
-                return obj is TileKey other && Equals(other);
-            }
-
-            public override int GetHashCode()
-            {
-                return HashCode.Combine(_playerId, _tileIndex);
-            }
+            _trapsByTile.Remove(new BoardTileKey(binding.PlayerId, binding.TileIndex));
         }
     }
 }

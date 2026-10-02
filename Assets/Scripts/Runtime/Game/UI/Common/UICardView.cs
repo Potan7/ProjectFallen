@@ -30,7 +30,6 @@ namespace Runtime.Game.UI.Common
         [SerializeField] private float hoverScale = 1.05f;
         [SerializeField] private float dragScale = 0.85f;
         [SerializeField] private float transitionDuration = 0.15f;
-        [SerializeField] private float fadeDuration = 0.2f;
 
         private Action<int> _onClicked;
         private Action<UICardView, PointerEventData> _onBeginDrag;
@@ -52,6 +51,72 @@ namespace Runtime.Game.UI.Common
         private MotionHandle _rotationMotion;
         private MotionHandle _scaleMotion;
         private MotionHandle _fadeMotion;
+        private MotionHandle _drawMotion;
+        private bool _isDrawing;
+
+        public struct DrawOrigin
+        {
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public Vector3 Scale;
+            public Vector2 Size;
+        }
+
+        public DrawOrigin CaptureDrawOrigin() => new()
+        {
+            Position = transform.position,
+            Rotation = transform.rotation,
+            Scale = transform.lossyScale,
+            Size = _rectTransform.rect.size
+        };
+
+        public void HoldForDraw()
+        {
+            CloseDetail();
+            CancelMotions();
+            _isDrawing = true;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+        public void AnimateDraw(DrawOrigin origin, float duration)
+        {
+            CancelVisualMotions();
+            _isDrawing = true;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+            _rectTransform.position = origin.Position;
+            _rectTransform.rotation = origin.Rotation;
+            Vector3 parentScale = transform.parent.lossyScale;
+            Vector3 startScale = new(origin.Scale.x / parentScale.x,
+                origin.Scale.y / parentScale.y, origin.Scale.z / parentScale.z);
+            if (origin.Size.x > 0f && origin.Size.y > 0f)
+            {
+                startScale.x *= origin.Size.x / _rectTransform.rect.width;
+                startScale.y *= origin.Size.y / _rectTransform.rect.height;
+            }
+            _rectTransform.localScale = startScale;
+            Vector2 start = _rectTransform.anchoredPosition;
+            float startAngle = _rectTransform.localEulerAngles.z;
+            // 매 프레임 최신 손패 배치를 향하므로 연속 드로우 중에도 제자리로 도착합니다.
+            _drawMotion = LMotion.Create(0f, 1f, duration)
+                .WithOnComplete(() =>
+                {
+                    _isDrawing = false;
+                    canvasGroup.blocksRaycasts = true;
+                    canvasGroup.interactable = true;
+                    SetLayout(_layoutPosition, _layoutAngle, _layoutSiblingIndex, false);
+                })
+                .Bind(t =>
+                {
+                    float eased = 1f - Mathf.Pow(1f - t, 3f);
+                    _rectTransform.anchoredPosition = Vector2.Lerp(start, _layoutPosition, eased)
+                        + Vector2.up * (Mathf.Sin(t * Mathf.PI) * 60f);
+                    _rectTransform.localEulerAngles = new Vector3(0f, 0f,
+                        Mathf.LerpAngle(startAngle, _layoutAngle, eased));
+                    _rectTransform.localScale = Vector3.Lerp(startScale, Vector3.one, eased);
+                }).AddTo(this);
+        }
 
         public CardData cardData;
         public int InstanceId { get; private set; }
@@ -89,6 +154,25 @@ namespace Runtime.Game.UI.Common
             _rectTransform.anchorMin = Vector2.one * 0.5f;
             _rectTransform.anchorMax = Vector2.one * 0.5f;
             _rectTransform.localScale = Vector3.one;
+            gameObject.SetActive(true);
+        }
+
+        public void SetupTileAnnouncement(string title, string description, Color color)
+        {
+            Release();
+            _hoverAnimationEnabled = false;
+            _rectTransform.anchorMin = Vector2.one * 0.5f;
+            _rectTransform.anchorMax = Vector2.one * 0.5f;
+            // 게임 카드 데이터 없이 기존 카드 외형만 안내용으로 사용합니다.
+            cardName.gameObject.SetActive(true);
+            cardDescription.gameObject.SetActive(true);
+            cardName.text = title;
+            cardDescription.text = description;
+            cardImage.sprite = null;
+            cardImage.color = color;
+            canvasGroup.alpha = 1f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
             gameObject.SetActive(true);
         }
 
@@ -141,7 +225,7 @@ namespace Runtime.Game.UI.Common
             _layoutAngle = angle;
             _layoutSiblingIndex = siblingIndex;
 
-            if (_isHovered || _isFading || _isDragging)
+            if (_isHovered || _isFading || _isDragging || _isDrawing)
                 return;
 
             transform.SetSiblingIndex(siblingIndex);
@@ -178,24 +262,47 @@ namespace Runtime.Game.UI.Common
             cardImage.color = faceDown ? cardBackColor : Color.white;
         }
 
-        public void FadeOut(Action onComplete)
+        public void SetPlacementBack(Image target)
         {
+            SetFaceDown(true);
+            if (target == null)
+                return;
+
+            cardImage.sprite = target.sprite;
+            cardImage.color = target.color;
+        }
+
+        public void AnimateRemoval(Vector3 destination, float duration, bool shrink, Action onComplete)
+        {
+            CancelMotions();
             CloseDetail();
             _isFading = true;
+            _isDragging = false;
             _onClicked = null;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
-            CancelVisualMotions();
-            _fadeMotion.TryCancel();
-            _fadeMotion = LMotion.Create(canvasGroup.alpha, 0f, fadeDuration)
+            SetDragFeedback(false, default, 0f);
+            transform.SetAsLastSibling();
+            Vector3 start = transform.position;
+            Vector3 startScale = transform.localScale;
+            float startAlpha = canvasGroup.alpha;
+            _fadeMotion = LMotion.Create(0f, 1f, duration)
                 .WithOnComplete(onComplete)
-                .BindToAlpha(canvasGroup)
+                .Bind(t =>
+                {
+                    float eased = t * t * (3f - 2f * t);
+                    transform.position = Vector3.Lerp(start, destination, eased);
+                    if (shrink)
+                        transform.localScale = Vector3.Lerp(startScale, startScale * 0.35f, eased);
+                    // 도착 방향을 읽을 수 있도록 이동 초반에는 카드를 유지합니다.
+                    canvasGroup.alpha = startAlpha * (1f - Mathf.InverseLerp(0.25f, 1f, t));
+                })
                 .AddTo(this);
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (_isFading || !_hoverAnimationEnabled)
+            if (_isFading || _isDrawing || !_hoverAnimationEnabled)
                 return;
 
             _isHovered = true;
@@ -208,7 +315,7 @@ namespace Runtime.Game.UI.Common
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (_isDragging)
+            if (_isDragging || _isDrawing || _isFading)
                 return;
 
             if (eventData.button == PointerEventData.InputButton.Right)
@@ -237,7 +344,7 @@ namespace Runtime.Game.UI.Common
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (_isFading || eventData.button != PointerEventData.InputButton.Left)
+            if (_isFading || _isDrawing || _onBeginDrag == null || eventData.button != PointerEventData.InputButton.Left)
                 return;
 
             CloseDetail();
@@ -316,7 +423,7 @@ namespace Runtime.Game.UI.Common
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (_isFading || _isDragging)
+            if (_isFading || _isDragging || _isDrawing)
                 return;
 
             CloseDetail();
@@ -385,6 +492,8 @@ namespace Runtime.Game.UI.Common
 
         private void CancelMotions()
         {
+            _drawMotion.TryCancel();
+            _isDrawing = false;
             CancelVisualMotions();
             _fadeMotion.TryCancel();
         }

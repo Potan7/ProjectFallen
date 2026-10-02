@@ -19,16 +19,6 @@ namespace Runtime.Game.UI.GamePlay
 {
     public class GameUIPresenter : IAsyncStartable, IDisposable
     {
-        private static readonly CardData ConcealedAnnouncementCard = new()
-        {
-            namespaceId = "concealed",
-            cardName = "???",
-            cardDescription = "???",
-            cardDetailedDescription = "???",
-            cardLogDescription = "???",
-            skipCounterResponse = true,
-        };
-
         private readonly GameUIView _view;
         private readonly GameMenuView _menuView;
         private readonly DraftWindowView _draftWindow;
@@ -40,9 +30,9 @@ namespace Runtime.Game.UI.GamePlay
         private readonly LocalPlayerContext _localPlayerContext;
         private readonly ClientPlayerHandStore _playerHandStore;
         private readonly PlayerProfileContainerView _playerProfileContainer;
-        private readonly BoardGeneratorView _boardGenerator;
         private readonly NetworkSession _networkSession;
         private readonly InputSystemManager _inputSystem;
+        private readonly CardUseVisualPresenter _cardVisualPresenter;
 
         private readonly List<HandCard> _previousHand = new();
         private readonly Dictionary<int, HandCard> _previousCardsByInstanceId = new();
@@ -52,9 +42,7 @@ namespace Runtime.Game.UI.GamePlay
         private bool _diceRolled;
         private bool _localResponseSubmitted;
         private bool _draftSelectionSubmitted;
-        private bool _cardPresentationActive;
         private bool _menuOpenRequested;
-        private int _pendingLocalCardInstanceId;
         
         // R3 구독 취소용
         private DisposableBag _disposableBag = new();
@@ -73,9 +61,9 @@ namespace Runtime.Game.UI.GamePlay
             LocalPlayerContext localPlayerContext,
             ClientPlayerHandStore playerHandStore,
             PlayerProfileContainerView playerProfileContainer,
-            BoardGeneratorView boardGenerator,
             NetworkSession networkSession,
-            InputSystemManager inputSystem)
+            InputSystemManager inputSystem,
+            CardUseVisualPresenter cardVisualPresenter)
         {
             _view = view;
             _menuView = menuView;
@@ -88,9 +76,15 @@ namespace Runtime.Game.UI.GamePlay
             _localPlayerContext = localPlayerContext;
             _playerHandStore = playerHandStore;
             _playerProfileContainer = playerProfileContainer;
-            _boardGenerator = boardGenerator;
             _networkSession = networkSession;
             _inputSystem = inputSystem;
+            _cardVisualPresenter = cardVisualPresenter;
+        }
+
+        private async UniTask PresentTileAsync(BoardSlotAnnouncement announcement)
+        {
+            await _cardVisualPresenter.PresentTileAsync(announcement, _presenterCts.Token);
+            _networkGameManager.CmdNotifyMovementComplete(announcement.PresentationId);
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
@@ -117,10 +111,6 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (_, presenter) => presenter.RefreshHandCardFilter())
                 .AddTo(ref _disposableBag);
             
-            _state.LastDiceResult
-                .Subscribe(this, (result, p) => p._view.UpdateDiceResultText(result))
-                .AddTo(ref _disposableBag);
-
             _state.OnToiletGhostTriggered
                 .Subscribe(this, (_, presenter) =>
                     presenter.HandleToiletGhostTriggered())
@@ -157,127 +147,7 @@ namespace Runtime.Game.UI.GamePlay
                         presenter.StopResponseCountdown(notifyReset: true);
                     }
                     presenter.RefreshHandCardFilter();
-
-                    bool isFaceDown = string.IsNullOrEmpty(announcement.NamespaceId);
-                    CardData card = ConcealedAnnouncementCard;
-                    if (isFaceDown ||
-                        presenter._cardDatabase.TryGetCardData(
-                            announcement.NamespaceId,
-                            out card))
-                    {
-                        presenter._cardPresentationActive = true;
-                        presenter._view.DisableGameInput();
-                        bool isRootTrapTrigger =
-                            announcement.RootIsTrapTrigger &&
-                            announcement.EntryId == announcement.RootEntryId;
-                        int sourcePlayerId = isRootTrapTrigger
-                            ? announcement.RootSelection.PlayerId
-                            : announcement.PlayerId;
-                        presenter._playerProfileContainer.TryGetPlayerProfile(
-                            sourcePlayerId,
-                            out PlayerProfileView sourceProfile);
-                        Transform sourceTransform = null;
-                        RectTransform handCardTransform = null;
-                        bool startsFromHand =
-                            !isRootTrapTrigger &&
-                            sourcePlayerId == presenter._localPlayerContext.CurrentPlayerId &&
-                            presenter._pendingLocalCardInstanceId > 0 &&
-                            presenter._view.TryTakeHandCardTransform(
-                                presenter._pendingLocalCardInstanceId,
-                                out handCardTransform);
-                        if (startsFromHand)
-                        {
-                            presenter._pendingLocalCardInstanceId = 0;
-                            sourceTransform = handCardTransform;
-                        }
-                        if (isRootTrapTrigger)
-                        {
-                            if (card.trapDefinition?.binding is SelectedBoardTileTrapBinding &&
-                                presenter._state.PlayerPositions.TryGetValue(
-                                    announcement.RootSelection.PlayerId,
-                                    out int triggeredTileIndex) &&
-                                presenter._boardGenerator.TryGetTrapCardTransform(
-                                    announcement.RootSelection.PlayerId,
-                                    triggeredTileIndex,
-                                    out Transform triggeredTrapCardTransform))
-                            {
-                                sourceTransform = triggeredTrapCardTransform;
-                            }
-                            else if (presenter._playerProfileContainer.TryGetPlayerProfile(
-                                         announcement.PlayerId,
-                                         out PlayerProfileView trapOwnerProfile) &&
-                                     trapOwnerProfile.TryGetTrapCardTransform(
-                                         out Transform profileTrapCardTransform))
-                            {
-                                sourceTransform = profileTrapCardTransform;
-                            }
-                        }
-
-                        if (sourceTransform == null && !startsFromHand)
-                        {
-                            sourceTransform = sourceProfile != null
-                                ? sourceProfile.transform
-                                : null;
-                        }
-
-                        Transform exitTarget = null;
-                        bool fadeAtExit = false;
-                        bool isTrapPlacement = !isRootTrapTrigger &&
-                            (card.cardType == CardType.Trap ||
-                             isFaceDown && announcement.IsConcealed);
-                        if (isTrapPlacement)
-                        {
-                            bool isBoardTrap =
-                                card.trapDefinition?.binding is SelectedBoardTileTrapBinding ||
-                                isFaceDown && announcement.Selection.TileIndex >= 0;
-                            if (isBoardTrap &&
-                                presenter._boardGenerator.TryGetTileTransform(
-                                    announcement.Selection.PlayerId,
-                                    announcement.Selection.TileIndex,
-                                    out Transform tileTransform))
-                            {
-                                exitTarget = tileTransform;
-                                fadeAtExit = true;
-                            }
-                            else
-                            {
-                                exitTarget = sourceProfile != null
-                                    ? sourceProfile.transform
-                                    : null;
-                            }
-                        }
-
-                        Transform entranceWaypoint = null;
-                        for (int i = 0; i < (card.responseEffects?.Count ?? 0); i++)
-                        {
-                            if (card.responseEffects[i] is not RedirectCardResponseEffect ||
-                                !presenter._playerProfileContainer.TryGetPlayerProfile(
-                                    announcement.Selection.PlayerId,
-                                    out PlayerProfileView targetProfile))
-                            {
-                                continue;
-                            }
-
-                            entranceWaypoint = targetProfile.transform;
-                            break;
-                        }
-
-                        presenter._view.CardUseWindow.Show(
-                            announcement.CardPlayId,
-                            announcement.EntryId,
-                            announcement.PlayerId,
-                            card,
-                            isFaceDown,
-                            announcement.Selection,
-                            announcement.WaitsForCounter,
-                            announcement.CanLocalRespond,
-                            isRootTrapTrigger,
-                            sourceTransform,
-                            startsFromHand,
-                            exitTarget,
-                            fadeAtExit,
-                            entranceWaypoint);
-                    }
+                    presenter._cardVisualPresenter.Present(announcement);
                 })
                 .AddTo(ref _disposableBag);
 
@@ -287,13 +157,18 @@ namespace Runtime.Game.UI.GamePlay
                     presenter._localResponseSubmitted = false;
                     presenter.StopResponseCountdown(notifyReset: true);
                     presenter.RefreshHandCardFilter();
-                    presenter._view.CardUseWindow.Hide(cardPlayId);
+                    presenter._cardVisualPresenter.Resolve(cardPlayId);
                     presenter.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
 
             _state.OnGameLogAdded
                 .Subscribe(_view.GameLogWindow, (message, window) => window.Append(message))
+                .AddTo(ref _disposableBag);
+
+            _state.OnBoardSlotTriggered
+                .Subscribe(this, (announcement, presenter) =>
+                    presenter.PresentTileAsync(announcement).Forget())
                 .AddTo(ref _disposableBag);
 
             _state.OnDraftStarted
@@ -322,7 +197,7 @@ namespace Runtime.Game.UI.GamePlay
                 {
                     presenter._diceRolled = false;
                     presenter._draftSelectionSubmitted = false;
-                    presenter._draftWindow.Hide();
+                    presenter._draftWindow.Hide(preserveSelection: true);
                     presenter.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
@@ -338,12 +213,8 @@ namespace Runtime.Game.UI.GamePlay
                 .Subscribe(this, (_, presenter) => presenter.HandleNoCardResponse())
                 .AddTo(ref _disposableBag);
 
-            _view.CardUseWindow.OnPresentationCompleted
-                .Subscribe(this, (_, presenter) =>
-                {
-                    presenter._cardPresentationActive = false;
-                    presenter.RefreshRollDiceAvailability();
-                })
+            _cardVisualPresenter.OnPresentationCompleted
+                .Subscribe(this, (_, presenter) => presenter.RefreshRollDiceAvailability())
                 .AddTo(ref _disposableBag);
 
             _state.WinnerPlayerId
@@ -369,8 +240,8 @@ namespace Runtime.Game.UI.GamePlay
                 .AddTo(ref _disposableBag);
 
             _playerHandStore.HandChanged
-                .Subscribe(this, (playerId, presenter) =>
-                    presenter.OnPlayerHandChanged(playerId))
+                .Subscribe(this, (change, presenter) =>
+                    presenter.OnPlayerHandChanged(change.PlayerId, change.TransferPlayerId))
                 .AddTo(ref _disposableBag);
             
             // View의 이벤트를 감지하여 서버(Model)에 신호 전달
@@ -378,7 +249,9 @@ namespace Runtime.Game.UI.GamePlay
                 .ThrottleFirst(TimeSpan.FromMilliseconds(300))
                 .Where(this, (_, presenter) =>
                     !presenter._diceRolled &&
-                    !presenter._cardPresentationActive &&
+                    presenter._localPlayerContext.CurrentPlayerId >= 0 &&
+                    presenter._localPlayerContext.CurrentPlayerId == presenter._state.CurrentTurnPlayerId.CurrentValue &&
+                    !presenter._cardVisualPresenter.IsPresentationActive &&
                     !presenter._state.PendingCardUse.HasValue &&
                     !presenter._state.PendingDraft.HasValue &&
                     presenter._state.WinnerPlayerId.CurrentValue < 0)
@@ -386,6 +259,7 @@ namespace Runtime.Game.UI.GamePlay
                 {
                     p._networkGameManager.RequestRollDiceFromLocalPlayer();
                     p._diceRolled = true;
+                    p.RefreshRollDiceAvailability();
                 })
                 .AddTo(ref _disposableBag);
 
@@ -432,6 +306,7 @@ namespace Runtime.Game.UI.GamePlay
             _networkGameManager.MenuOpenApproved -= HandleMenuOpenApproved;
             _inputSystem.SetInputEnabled(true);
             _disposableBag.Dispose();
+            _cardVisualPresenter.Dispose();
             StopResponseCountdown(notifyReset: false);
             _presenterCts?.Cancel();
             _presenterCts?.Dispose();
@@ -573,7 +448,7 @@ namespace Runtime.Game.UI.GamePlay
                 }
 
                 _localResponseSubmitted = true;
-                _pendingLocalCardInstanceId = request.CardInstanceId;
+                _cardVisualPresenter.SetPendingLocalCardInstance(request.CardInstanceId);
                 _networkGameManager.RequestUseCounterFromLocalPlayer(
                     request.CardInstanceId,
                     pending.CardPlayId,
@@ -585,7 +460,7 @@ namespace Runtime.Game.UI.GamePlay
             if (localPlayerId != _state.CurrentTurnPlayerId.CurrentValue)
                 return;
 
-            _pendingLocalCardInstanceId = request.CardInstanceId;
+            _cardVisualPresenter.SetPendingLocalCardInstance(request.CardInstanceId);
             _networkGameManager.RequestUseCardFromLocalPlayer(
                 request.CardInstanceId,
                 selection);
@@ -602,6 +477,7 @@ namespace Runtime.Game.UI.GamePlay
             }
 
             _draftSelectionSubmitted = true;
+            _draftWindow.CaptureSelection(optionIndex);
             _networkGameManager.RequestDraftSelection(
                 draft.DraftId,
                 optionIndex);
@@ -641,7 +517,7 @@ namespace Runtime.Game.UI.GamePlay
                 return;
             }
 
-            _pendingLocalCardInstanceId = cardInstanceId;
+            _cardVisualPresenter.SetPendingLocalCardInstance(cardInstanceId);
             _networkGameManager.RequestUseCounterFromLocalPlayer(
                 cardInstanceId,
                 pending.CardPlayId,
@@ -657,7 +533,7 @@ namespace Runtime.Game.UI.GamePlay
                 cancellationToken);
             if (selection.IsValid)
             {
-                _pendingLocalCardInstanceId = cardInstanceId;
+                _cardVisualPresenter.SetPendingLocalCardInstance(cardInstanceId);
                 _networkGameManager.RequestUseCardFromLocalPlayer(cardInstanceId, selection);
             }
         }
@@ -683,7 +559,7 @@ namespace Runtime.Game.UI.GamePlay
         {
             _view.UpdateCurrentPlayer(_state.CurrentTurnPlayerId.CurrentValue);
             if (_diceRolled ||
-                _cardPresentationActive ||
+                _cardVisualPresenter.IsPresentationActive ||
                 _state.PendingCardUse.HasValue ||
                 _state.PendingDraft.HasValue ||
                 _state.WinnerPlayerId.CurrentValue >= 0)
@@ -692,7 +568,7 @@ namespace Runtime.Game.UI.GamePlay
             }
         }
 
-        private void OnPlayerHandChanged(int playerId)
+        private void OnPlayerHandChanged(int playerId, int transferPlayerId)
         {
             if (playerId != _localPlayerContext.CurrentPlayerId)
                 return;
@@ -701,12 +577,16 @@ namespace Runtime.Game.UI.GamePlay
                     playerId,
                     out IReadOnlyList<HandCard> hand))
             {
-                RefreshHandDiff(hand);
+                RefreshHandDiff(hand, transferPlayerId);
             }
         }
 
-        private void RefreshHandDiff(IReadOnlyList<HandCard> hand)
+        private void RefreshHandDiff(IReadOnlyList<HandCard> hand, int transferPlayerId = -1)
         {
+            RectTransform transferProfile = null;
+            if (transferPlayerId >= 0 &&
+                _playerProfileContainer.TryGetPlayerProfile(transferPlayerId, out PlayerProfileView profile))
+                transferProfile = profile.CardTransferAnchor;
             BuildCardsByInstanceId(_previousHand, _previousCardsByInstanceId);
             BuildCardsByInstanceId(hand, _currentCardsByInstanceId);
             
@@ -717,7 +597,9 @@ namespace Runtime.Game.UI.GamePlay
 
                 CardData card = _cardDatabase.GetCardData(handCard.NamespaceId);
                 if (card != null)
-                    _view.AddHandCard(handCard, card);
+                    _view.AddHandCard(handCard, card,
+                        transferProfile != null ? null : _draftWindow.TakeDrawOrigin(handCard.NamespaceId),
+                        transferProfile);
             }
 
             foreach (var pair in _previousCardsByInstanceId)
@@ -725,7 +607,7 @@ namespace Runtime.Game.UI.GamePlay
                 if (_currentCardsByInstanceId.ContainsKey(pair.Key))
                     continue;
 
-                _view.RemoveHandCard(pair.Key);
+                _view.RemoveHandCard(pair.Key, transferProfile);
             }
 
             _previousHand.Clear();

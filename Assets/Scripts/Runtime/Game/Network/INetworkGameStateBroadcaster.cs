@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 
 namespace Runtime.Game.Network
@@ -6,6 +7,9 @@ namespace Runtime.Game.Network
     {
         void SetLastDiceResult(int diceResult);
         void BroadcastDiceRoll(int playerId, int rawResult, int resolvedResult);
+        UniTask PlayDicePresentationAsync(int result, int requiredClientCount);
+        UniTask PlayDicePresentationAsync(int[] results, int requiredClientCount);
+        UniTask AdjustDicePresentationAsync(int result, int requiredClientCount);
         void BroadcastCardUseStarted(
             int cardPlayId,
             int entryId,
@@ -24,6 +28,7 @@ namespace Runtime.Game.Network
         void BroadcastCardUseResolved(int cardPlayId);
         void BroadcastActionCardLimitReached(bool reached);
         void BroadcastGameLog(string message);
+        void BroadcastBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description);
         void BroadcastTrapPlacement(ArmedTrapInstance trap);
         void BroadcastTrapRemoval(ArmedTrapInstance trap);
         void BroadcastVictory(int winnerPlayerId);

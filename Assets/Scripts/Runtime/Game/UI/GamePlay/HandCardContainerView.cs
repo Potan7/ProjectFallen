@@ -35,6 +35,9 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private float curveHeight = 25f;
         [SerializeField] private float maxFanAngle = 8f;
         [SerializeField] private bool animateLayout = true;
+        [SerializeField, Min(0.01f)] private float drawDuration = 0.65f;
+        [SerializeField, Min(0.01f)] private float discardDuration = 0.55f;
+        [SerializeField, Min(0f)] private float discardLift = 180f;
 
         [Header("Drag")]
         [SerializeField, Min(0f)] private float targetDetectionRadius = 110f;
@@ -51,7 +54,8 @@ namespace Runtime.Game.UI.GamePlay
         private PlayerPieceView[] _pieces = Array.Empty<PlayerPieceView>();
         private TileObject[] _tiles = Array.Empty<TileObject>();
 
-        public void Add(HandCard handCard, CardData card, Action<int> onClicked)
+        public void Add(HandCard handCard, CardData card, Action<int> onClicked,
+            UICardView.DrawOrigin? drawOrigin = null, RectTransform sourceProfile = null)
         {
             UICardView cardView = TakeCardView();
             cardView.Setup(handCard, card, onClicked);
@@ -60,9 +64,33 @@ namespace Runtime.Game.UI.GamePlay
             cardView.SetUsable(IsCardUsable(cardView));
             _cardViews.Add(cardView);
             RefreshLayout();
+            if (sourceProfile != null)
+            {
+                drawOrigin = new UICardView.DrawOrigin
+                {
+                    Position = GetProfilePosition(sourceProfile),
+                    Rotation = container.rotation,
+                    Scale = container.lossyScale * 0.45f
+                };
+            }
+            if (!drawOrigin.HasValue)
+            {
+                Canvas canvas = container.GetComponentInParent<Canvas>().rootCanvas;
+                RectTransform canvasRect = (RectTransform)canvas.transform;
+                Vector3 position = canvasRect.TransformPoint(new Vector3(
+                    canvasRect.rect.xMin - ((RectTransform)cardView.transform).rect.width,
+                    canvasRect.rect.center.y, 0f));
+                drawOrigin = new UICardView.DrawOrigin
+                {
+                    Position = position,
+                    Rotation = canvasRect.rotation * Quaternion.Euler(0f, 0f, 15f),
+                    Scale = container.lossyScale
+                };
+            }
+            cardView.AnimateDraw(drawOrigin.Value, drawDuration);
         }
 
-        public void Remove(int instanceId)
+        public void Remove(int instanceId, RectTransform destinationProfile = null)
         {
             for (int i = 0; i < _cardViews.Count; i++)
             {
@@ -71,6 +99,11 @@ namespace Runtime.Game.UI.GamePlay
                     continue;
 
                 _cardViews.RemoveAt(i);
+                if (_draggedCard == cardView)
+                {
+                    _draggedCard = null;
+                    SetHandHoverEnabled(true);
+                }
                 RefreshLayout();
 
                 if (!cardView.gameObject.activeSelf)
@@ -80,7 +113,10 @@ namespace Runtime.Game.UI.GamePlay
                 }
 
                 _fadingCardViews.Add(cardView);
-                cardView.FadeOut(() =>
+                Vector3 destination = destinationProfile != null
+                    ? GetProfilePosition(destinationProfile)
+                    : cardView.transform.position + container.TransformVector(Vector3.up * discardLift);
+                cardView.AnimateRemoval(destination, discardDuration, destinationProfile != null, () =>
                 {
                     _fadingCardViews.Remove(cardView);
                     ReturnToPool(cardView);
@@ -100,6 +136,22 @@ namespace Runtime.Game.UI.GamePlay
             _cardViews.Clear();
             _fadingCardViews.Clear();
             _usabilityFilter = null;
+            _draggedCard = null;
+        }
+
+        private Vector3 GetProfilePosition(RectTransform profile)
+        {
+            Canvas sourceCanvas = profile.GetComponentInParent<Canvas>().rootCanvas;
+            Canvas handCanvas = container.GetComponentInParent<Canvas>().rootCanvas;
+            Camera sourceCamera = sourceCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null : sourceCanvas.worldCamera;
+            Camera handCamera = handCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null : handCanvas.worldCamera;
+            Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                sourceCamera, profile.TransformPoint(profile.rect.center));
+            RectTransformUtility.ScreenPointToWorldPointInRectangle(
+                container, screenPosition, handCamera, out Vector3 position);
+            return position;
         }
 
         public void SetUsabilityFilter(Predicate<int> usabilityFilter)
@@ -154,12 +206,12 @@ namespace Runtime.Game.UI.GamePlay
         {
             _draggedCard = cardView;
             SetHandHoverEnabled(false);
-            _profiles = FindObjectsByType<PlayerProfileView>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            _pieces = FindObjectsByType<PlayerPieceView>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            _tiles = FindObjectsByType<TileObject>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (_profiles == null || _profiles.Length == 0)
+                _profiles = FindObjectsByType<PlayerProfileView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (_pieces == null || _pieces.Length == 0)
+                _pieces = FindObjectsByType<PlayerPieceView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (_tiles == null || _tiles.Length == 0)
+                _tiles = FindObjectsByType<TileObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         }
 
         private void OnCardDrag(UICardView cardView, PointerEventData eventData)
@@ -342,16 +394,21 @@ namespace Runtime.Game.UI.GamePlay
                 }
             }
 
-            for (int i = 0; i < _pieces.Length; i++)
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null)
             {
-                Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
-                    Camera.main, _pieces[i].transform.position);
-                float distance = (screenPosition - pointerPosition).sqrMagnitude;
-                if (distance <= bestDistance)
+                for (int i = 0; i < _pieces.Length; i++)
                 {
-                    bestDistance = distance;
-                    profile = null;
-                    piece = _pieces[i];
+                    if (_pieces[i] == null) continue;
+                    Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
+                        mainCamera, _pieces[i].transform.position);
+                    float distance = (screenPosition - pointerPosition).sqrMagnitude;
+                    if (distance <= bestDistance)
+                    {
+                        bestDistance = distance;
+                        profile = null;
+                        piece = _pieces[i];
+                    }
                 }
             }
         }
@@ -364,11 +421,16 @@ namespace Runtime.Game.UI.GamePlay
             if (tile != null || piece != null)
                 return;
 
+            Camera mainCamera = Camera.main;
+            if (mainCamera == null)
+                return;
+
             float bestDistance = targetDetectionRadius * targetDetectionRadius;
             for (int i = 0; i < _tiles.Length; i++)
             {
+                if (_tiles[i] == null) continue;
                 Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
-                    Camera.main, _tiles[i].transform.position);
+                    mainCamera, _tiles[i].transform.position);
                 float distance = (screenPosition - pointerPosition).sqrMagnitude;
                 if (distance <= bestDistance)
                 {
@@ -379,8 +441,9 @@ namespace Runtime.Game.UI.GamePlay
 
             for (int i = 0; i < _pieces.Length; i++)
             {
+                if (_pieces[i] == null) continue;
                 Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(
-                    Camera.main, _pieces[i].transform.position);
+                    mainCamera, _pieces[i].transform.position);
                 float distance = (screenPosition - pointerPosition).sqrMagnitude;
                 if (distance <= bestDistance)
                 {
@@ -409,6 +472,9 @@ namespace Runtime.Game.UI.GamePlay
                 _pooledCardViews.Add(cardView);
         }
 
+        /// <summary>
+        /// 손패 카드들을 중앙 기준으로 균등 정렬하고, 포물선 곡선(-normalized^2 * curveHeight)과 부채꼴 회전각을 적용합니다.
+        /// </summary>
         private void RefreshLayout()
         {
             int visibleCount = 0;

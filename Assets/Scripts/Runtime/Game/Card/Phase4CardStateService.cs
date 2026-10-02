@@ -16,6 +16,7 @@ namespace Runtime.Game.Card
 
     public interface IPhase4ChoiceBroadcaster
     {
+        UniTask PlayDicePresentationAsync(int result, int requiredClientCount);
         void RequestPhase4Choice(
             int requestId,
             int playerId,
@@ -40,7 +41,7 @@ namespace Runtime.Game.Card
         private readonly NetworkPlayerRegistry _players;
         private readonly IBoardService _board;
         private readonly Dictionary<int, PendingChoice> _pendingChoices = new();
-        private readonly Dictionary<TileKey, EvenTileTrap> _evenTiles = new();
+        private readonly Dictionary<BoardTileKey, EvenTileTrap> _evenTiles = new();
         private readonly Dictionary<int, Queue<int>> _debugChoices = new();
         private readonly Queue<int> _debugDice = new();
 
@@ -116,7 +117,7 @@ namespace Runtime.Game.Card
                 return false;
 
             tileIndex = _board.CalculateMovedPosition(target.CurrentPosition.Value, 3);
-            var key = new TileKey(targetPlayerId, tileIndex);
+            var key = new BoardTileKey(targetPlayerId, tileIndex);
             if (!_evenTiles.ContainsKey(key))
             {
                 var trap = new EvenTileTrap(
@@ -138,7 +139,7 @@ namespace Runtime.Game.Card
             int tileIndex,
             GameplayResolutionOutput output)
         {
-            var key = new TileKey(playerId, tileIndex);
+            var key = new BoardTileKey(playerId, tileIndex);
             if (output == null || !_evenTiles.Remove(key, out EvenTileTrap trap))
                 return false;
 
@@ -150,6 +151,8 @@ namespace Runtime.Game.Card
                 false);
             int choice = await RequestChoiceAsync(playerId, Phase4ChoicePrompt.OddEven, 0);
             int dice = _debugDice.Count > 0 ? _debugDice.Dequeue() : _dice.RollDice();
+            if (_broadcaster != null)
+                await _broadcaster.PlayDicePresentationAsync(dice, _players.Count);
             bool hit = dice % 2 == choice;
 
             if (hit)
@@ -204,7 +207,7 @@ namespace Runtime.Game.Card
 
         public void Clear()
         {
-            foreach (KeyValuePair<TileKey, EvenTileTrap> entry in _evenTiles)
+            foreach (KeyValuePair<BoardTileKey, EvenTileTrap> entry in _evenTiles)
             {
                 _broadcaster?.SetEvenTileIndicator(
                     entry.Value.InstanceId,
@@ -278,24 +281,6 @@ namespace Runtime.Game.Card
                 PlayerId = playerId;
                 Completion = completion;
             }
-        }
-
-        private readonly struct TileKey : IEquatable<TileKey>
-        {
-            public int PlayerId { get; }
-            public int TileIndex { get; }
-
-            public TileKey(int playerId, int tileIndex)
-            {
-                PlayerId = playerId;
-                TileIndex = tileIndex;
-            }
-
-            public bool Equals(TileKey other) =>
-                PlayerId == other.PlayerId && TileIndex == other.TileIndex;
-
-            public override bool Equals(object obj) => obj is TileKey other && Equals(other);
-            public override int GetHashCode() => HashCode.Combine(PlayerId, TileIndex);
         }
 
         private readonly struct EvenTileTrap

@@ -64,7 +64,7 @@ namespace Runtime.Game.UI.GamePlay
             _pendingCard = null;
             _shownCard = card;
             cardImage.sprite = card.cardImage;
-            cardImage.enabled = card.cardImage != null;
+            // cardImage.enabled = card.cardImage != null;
             cardNameText.SetText(card.cardName);
             
             cardMetadataText.SetTextFormat("Category: {0}\nType: {1}\n\n", card.category, card.cardType);

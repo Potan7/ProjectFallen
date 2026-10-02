@@ -166,6 +166,13 @@ namespace Runtime.Game.Network
                 _gameUIState.OnGameLogAdded.OnNext(message);
         }
 
+        public void ApplyBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
+        {
+            _gameUIState.OnBoardSlotTriggered.OnNext(
+                new BoardSlotAnnouncement(presentationId, playerId, tileIndex, description));
+            ApplyGameLog($"[타일 효과] P{playerId + 1}의 {tileIndex + 1}번 칸: {description}");
+        }
+
         public void ApplyEmote(int playerId)
         {
             _gameUIState.OnEmoteShown.OnNext(playerId);
@@ -252,7 +259,8 @@ namespace Runtime.Game.Network
 
         public void ApplyNetworkPlayerHand(
             int playerId,
-            NetworkHandCard[] networkHandCards)
+            NetworkHandCard[] networkHandCards,
+            int transferPlayerId = -1)
         {
             _decodedHand.Clear();
             for (int i = 0; i < networkHandCards.Length; i++)
@@ -272,7 +280,7 @@ namespace Runtime.Game.Network
             }
 
             // 네트워크 해시는 수신 경계에서 바로 Namespace ID로 복원한다.
-            _playerHandStore.UpdateHand(playerId, _decodedHand);
+            _playerHandStore.UpdateHand(playerId, _decodedHand, transferPlayerId);
         }
 
         public void ApplyDraftStarted(

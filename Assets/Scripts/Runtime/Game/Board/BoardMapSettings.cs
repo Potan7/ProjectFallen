@@ -13,7 +13,8 @@ namespace Runtime.Game.Board
         menuName = "Project Fallen/Board Map Settings")]
     public sealed class BoardMapSettings : ScriptableObject
     {
-        [Min(2)]
+        [Min(8)]
+        [Tooltip("전체 칸 수. 정사각형 배치를 위해 4의 배수로 올림합니다.")]
         [SerializeField] private int trackLength = 50;
 
         [SerializeReference]
@@ -25,7 +26,8 @@ namespace Runtime.Game.Board
             new MoveBoardSlotDefinition(1, 5),
         };
 
-        public int TrackLength => Mathf.Max(2, trackLength);
+        // 네 변에 같은 수의 칸과 꼭짓점 타일을 배치합니다.
+        public int TrackLength => Mathf.Max(8, Mathf.CeilToInt(trackLength / 4f) * 4);
 
         public BoardSlotDefinition Select(System.Random random)
         {
@@ -64,11 +66,13 @@ namespace Runtime.Game.Board
         [Min(0)]
         [SerializeField] private int weight = 1;
         [SerializeField] private Color displayColor = Color.gray;
+        [SerializeField] private GameObject markerPrefab;
         [TextArea(2, 4)]
         [SerializeField] private string description;
 
         public int Weight => Mathf.Max(0, weight);
         public Color DisplayColor => displayColor;
+        public GameObject MarkerPrefab => markerPrefab;
         public string Description => description;
 
         protected BoardSlotDefinition()

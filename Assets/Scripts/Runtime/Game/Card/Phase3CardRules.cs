@@ -142,4 +142,22 @@ namespace Runtime.Game.Card
             return UniTask.CompletedTask;
         }
     }
+
+    [System.Serializable]
+    public sealed class StealTargetPlayerCardEffect : CardEffect
+    {
+        public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
+        {
+            if (context.Services.Players.TryGet(targetPlayerId, out NetworkPlayer victim) &&
+                context.Services.Players.TryGet(context.OwnerPlayerId, out NetworkPlayer owner) &&
+                victim.PlayerId != context.OwnerPlayerId &&
+                victim.ServerTransferCardTo(owner, random: true))
+            {
+                context.Output.AddGameLog(
+                    $"[카드 강탈] P{context.OwnerPlayerId + 1}이(가) P{targetPlayerId + 1}의 손패에서 카드 1장을 빼앗았습니다.");
+            }
+
+            return UniTask.CompletedTask;
+        }
+    }
 }

@@ -94,6 +94,7 @@ namespace Runtime.DI
             builder.Register<ClientPlayerHandStore>(Lifetime.Singleton)
                 .AsImplementedInterfaces()
                 .AsSelf();
+            builder.Register<CardResponseCoordinator>(Lifetime.Singleton);
             builder.Register<CardFlowService>(Lifetime.Singleton);
             builder.Register<GameLogService>(Lifetime.Singleton);
             builder.Register<PlayerStatisticsService>(Lifetime.Singleton);
@@ -108,6 +109,7 @@ namespace Runtime.DI
             
             // UI MVP 적용
             builder.Register<GameUIState>(Lifetime.Singleton);
+            builder.Register<CardUseVisualPresenter>(Lifetime.Singleton);
             builder.Register<BoardInteractionController>(Lifetime.Singleton)
                 .AsSelf();
             
