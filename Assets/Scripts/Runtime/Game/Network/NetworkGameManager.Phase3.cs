@@ -15,7 +15,9 @@ namespace Runtime.Game.Network
         public void ConstructPhase3(Phase3CardStateService phase3CardState)
         {
             if (_phase3CardState != null)
+            {
                 _phase3CardState.ToiletGhostCountChanged -= OnToiletGhostCountChanged;
+            }
             _phase3CardState = phase3CardState;
             _phase3CardState.ToiletGhostCountChanged += OnToiletGhostCountChanged;
         }

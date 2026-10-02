@@ -82,7 +82,7 @@ namespace Runtime.Game.Card
     {
         public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
         {
-            context.Services.Phase3State.ArmPopstar(context.OwnerPlayerId);
+            context.Services.RangeEffects.Add("core:popstar", context.OwnerPlayerId, 3, 2);
             context.Output.AddGameLog(
                 $"[팝스타!] P{context.OwnerPlayerId + 1} 주변 3칸에 2턴 동안 이동 장막이 생겼습니다.");
             return UniTask.CompletedTask;

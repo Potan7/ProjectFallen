@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Runtime.Game.Serialization;
 
 namespace Runtime.Game.Card
 {
@@ -33,6 +35,7 @@ namespace Runtime.Game.Card
 
         private readonly Dictionary<int, CantGoState> _cantGoByCaster = new();
         private readonly List<GambleState> _gambles = new();
+        public event Action PersistentEffectsChanged;
 
         public void ArmCantGo(int casterPlayerId, int targetPlayerId)
         {
@@ -41,6 +44,7 @@ namespace Runtime.Game.Card
                 TargetPlayerId = targetPlayerId,
                 SkipsRemaining = 2,
             };
+            PersistentEffectsChanged?.Invoke();
         }
 
         public CantGoTurnResult ProcessTurnStart(int playerId, out int targetPlayerId)
@@ -53,16 +57,19 @@ namespace Runtime.Game.Card
             if (state.SkipsRemaining > 0)
             {
                 state.SkipsRemaining--;
+                PersistentEffectsChanged?.Invoke();
                 return CantGoTurnResult.Skip;
             }
 
             _cantGoByCaster.Remove(playerId);
+            PersistentEffectsChanged?.Invoke();
             return CantGoTurnResult.Activate;
         }
 
         public void ArmGamble(int ownerPlayerId, int targetPlayerId, int prediction)
         {
             _gambles.Add(new GambleState(ownerPlayerId, targetPlayerId, prediction));
+            PersistentEffectsChanged?.Invoke();
         }
 
         public void CollectGamblesForRoll(int playerId, List<GambleState> results)
@@ -78,12 +85,35 @@ namespace Runtime.Game.Card
             }
 
             results.Reverse();
+            if (results.Count > 0)
+                PersistentEffectsChanged?.Invoke();
+        }
+
+        public void CollectPersistentEffects(List<PersistentCardEffectState> results)
+        {
+            foreach (var pair in _cantGoByCaster)
+                results.Add(new PersistentCardEffectState
+                {
+                    Kind = PersistentCardEffectKind.CantGo,
+                    PlayerId = pair.Key,
+                    TargetPlayerId = pair.Value.TargetPlayerId,
+                    RemainingTurns = pair.Value.SkipsRemaining,
+                });
+            foreach (GambleState gamble in _gambles)
+                results.Add(new PersistentCardEffectState
+                {
+                    Kind = PersistentCardEffectKind.Gamble,
+                    PlayerId = gamble.OwnerPlayerId,
+                    TargetPlayerId = gamble.TargetPlayerId,
+                    Prediction = gamble.Prediction,
+                });
         }
 
         public void Clear()
         {
             _cantGoByCaster.Clear();
             _gambles.Clear();
+            PersistentEffectsChanged?.Invoke();
         }
     }
 }

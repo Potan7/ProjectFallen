@@ -33,6 +33,7 @@ namespace Runtime.Game.Debugging
         private readonly VictoryService _victoryService;
         private readonly Phase2CardStateService _phase2State;
         private readonly Phase3CardStateService _phase3State;
+        private readonly MovementRangeEffectService _rangeEffects;
         private readonly Phase4CardStateService _phase4State;
         private readonly PlayerStatisticsService _statistics;
         private readonly TurnStartService _turnStartService;
@@ -52,6 +53,7 @@ namespace Runtime.Game.Debugging
             VictoryService victoryService,
             Phase2CardStateService phase2State,
             Phase3CardStateService phase3State,
+            MovementRangeEffectService rangeEffects,
             Phase4CardStateService phase4State,
             PlayerStatisticsService statistics,
             TurnStartService turnStartService)
@@ -70,6 +72,7 @@ namespace Runtime.Game.Debugging
             _victoryService = victoryService;
             _phase2State = phase2State;
             _phase3State = phase3State;
+            _rangeEffects = rangeEffects;
             _phase4State = phase4State;
             _statistics = statistics;
             _turnStartService = turnStartService;
@@ -177,6 +180,7 @@ namespace Runtime.Game.Debugging
             _trapRegistry.Clear();
             _phase2State.Clear();
             _phase3State.Clear();
+            _rangeEffects.Clear();
             _phase4State.Clear();
             _statistics.Clear();
             _cardFlowService.ServerResetActionCardLimit();
@@ -758,11 +762,11 @@ namespace Runtime.Game.Debugging
             }
 
             if (scenario.expect.activePopstarCount >= 0 &&
-                _phase3State.ActivePopstarCount != scenario.expect.activePopstarCount)
+                _rangeEffects.CountSource("core:popstar") != scenario.expect.activePopstarCount)
             {
                 failures.Add(
                     $"active popstar expected {scenario.expect.activePopstarCount}, " +
-                    $"actual {_phase3State.ActivePopstarCount}");
+                    $"actual {_rangeEffects.CountSource("core:popstar")}");
             }
 
             if (scenario.expect.toiletGhostTriggerCount >= 0 &&

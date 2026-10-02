@@ -23,6 +23,8 @@ namespace Runtime.Game.Presentation.PlayerPiece
         [SerializeField] private MeshFilter coneMeshFilter;
         [SerializeField] private MeshRenderer[] pieceRenderers;
         [SerializeField] private Transform localPlayerMarker;
+        [SerializeField] private GameObject rangeEffectCasterIndicator;
+        [SerializeField] private GameObject rangeEffectTargetIndicator;
 
         private Mesh _coneMesh;
         
@@ -34,13 +36,16 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         public int PlayerId { get; private set; }
         public int CurrentTileIndex => _currentTileIndex;
+        public float VisualTilePosition { get; private set; }
 
         private int _currentTileIndex = 0; 
         private readonly Queue<PlayerMovementData> _movementQueue = new();
         private bool _isProcessingMovementQueue;
+        private PlayerMovementData _activeMovement;
 
         private Vector3 _start;
         private Vector3 _end;
+        private int _jumpDestinationIndex;
         
         private int _pressedPointerId = InvalidPointerId;
 
@@ -147,6 +152,14 @@ namespace Runtime.Game.Presentation.PlayerPiece
                 localPlayerMarker.rotation = viewCamera.transform.rotation;
         }
 
+        public void SetRangeEffectIndicators(bool isCaster, bool isAffected)
+        {
+            if (rangeEffectCasterIndicator != null)
+                rangeEffectCasterIndicator.SetActive(isCaster);
+            if (rangeEffectTargetIndicator != null)
+                rangeEffectTargetIndicator.SetActive(isAffected);
+        }
+
         #region Movement Handling
 
         /// <summary>
@@ -170,7 +183,16 @@ namespace Runtime.Game.Presentation.PlayerPiece
                 while (_movementQueue.Count > 0)
                 {
                     PlayerMovementData data = _movementQueue.Dequeue();
-                    await PlayMovementAsync(data);
+                    _activeMovement = data;
+                    try
+                    {
+                        await PlayMovementAsync(data);
+                        UpdateFollowingPieces(data.ToIndex, complete: true);
+                    }
+                    finally
+                    {
+                        _activeMovement = default;
+                    }
                     _networkGameManager.CmdNotifyMovementComplete(data.PresentationId);
                 }
             }
@@ -186,6 +208,29 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         private async UniTask PlayMovementAsync(PlayerMovementData data)
         {
+            if (data.Path != null && data.Path.Length > 0)
+            {
+                foreach (MovementPathStep step in data.Path)
+                {
+                    if (step.MoveType == MovementType.WalkAndJump)
+                    {
+                        await JumpToNextTile(
+                            _boardGenerator.GetTileWorldPosition(PlayerId, _currentTileIndex),
+                            _boardGenerator.GetTileWorldPosition(PlayerId, step.ToIndex), step.ToIndex);
+                    }
+                    else if (step.MoveType == MovementType.Teleport)
+                    {
+                        transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, step.ToIndex);
+                        VisualTilePosition = step.ToIndex;
+                        UpdateFollowingPieces(step.ToIndex);
+                    }
+                    else
+                        await SlideToAsync(step.ToIndex, step.ToIndex == data.ToIndex ? 0.18f : 0.65f);
+                    _currentTileIndex = step.ToIndex;
+                    VisualTilePosition = step.ToIndex;
+                }
+                return;
+            }
 
             // 1. 이동 타입에 따른 비주얼 연출 분기 처리
             switch (data.MoveType)
@@ -198,7 +243,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
                         int nextIndex = _currentTileIndex + direction;
                         Vector3 startPos = _boardGenerator.GetTileWorldPosition(PlayerId, _currentTileIndex);
                         Vector3 endPos = _boardGenerator.GetTileWorldPosition(PlayerId, nextIndex);
-                        await JumpToNextTile(startPos, endPos);
+                        await JumpToNextTile(startPos, endPos, nextIndex);
                         _currentTileIndex = nextIndex;
                     }
                     break;
@@ -208,30 +253,66 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     Vector3 destPos = _boardGenerator.GetTileWorldPosition(PlayerId, data.ToIndex);
                     transform.position = destPos;
                     _currentTileIndex = data.ToIndex;
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: destroyCancellationToken);
+                    VisualTilePosition = data.ToIndex;
+                    if (data.FollowingMovements != null && data.FollowingMovements.Length > 0)
+                    {
+                        // 순간이동에도 대상은 즉시 슬라이딩을 시작하고 함께 완료 보고합니다.
+                        await LMotion.Create((float)data.FromIndex, (float)data.ToIndex, 0.65f)
+                            .WithEase(Ease.OutQuad)
+                            .Bind(this, (position, view) => view.UpdateFollowingPieces(position))
+                            .ToUniTask(cancellationToken: destroyCancellationToken);
+                    }
+                    else
+                        await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: destroyCancellationToken);
                     break;
 
                 case MovementType.Slide:
                     // 칸 인덱스를 보간해 코너에서도 판 중앙을 가로지르지 않는다.
-                    await LMotion.Create((float)_currentTileIndex, (float)data.ToIndex, 0.65f)
-                        .WithEase(Ease.OutQuad)
-                        .Bind(this, (position, view) =>
-                        {
-                            view.transform.position = view._boardGenerator.GetMovementWorldPosition(view.PlayerId, position);
-                        })
-                        .ToUniTask(cancellationToken: destroyCancellationToken);
+                    await SlideToAsync(data.ToIndex, 0.65f);
                     _currentTileIndex = data.ToIndex;
                     break;
             }
+            VisualTilePosition = _currentTileIndex;
 
-            // 2. [완료 보고 통보]: 연출이 정상적으로 종료되었음을 서버에 보고합니다.
-                // 내 로컬 커넥션 ID를 서버에 보고
         }
 
-        private async UniTask JumpToNextTile(Vector3 start, Vector3 end)
+        private UniTask SlideToAsync(int destination, float duration)
+        {
+            return LMotion.Create(VisualTilePosition, (float)destination, duration)
+                .WithEase(Ease.OutQuad)
+                .Bind(this, (position, view) =>
+                {
+                    view.transform.position = view._boardGenerator.GetMovementWorldPosition(view.PlayerId, position);
+                    view.VisualTilePosition = position;
+                    view.UpdateFollowingPieces(position);
+                })
+                .ToUniTask(cancellationToken: destroyCancellationToken);
+        }
+
+        private void UpdateFollowingPieces(float casterPosition, bool complete = false)
+        {
+            FollowingMovementData[] followers = _activeMovement.FollowingMovements;
+            for (int i = 0; i < (followers?.Length ?? 0); i++)
+            {
+                FollowingMovementData movement = followers[i];
+                PlayerPieceView piece = _boardGenerator.GetPlayerPiece(movement.PlayerId);
+                if (piece == null)
+                    continue;
+
+                float position = complete ? movement.ToIndex :
+                    movement.GetVisualPosition(casterPosition, _activeMovement.ToIndex);
+                piece.transform.position = _boardGenerator.GetMovementWorldPosition(piece.PlayerId, position);
+                piece.VisualTilePosition = position;
+                if (complete)
+                    piece._currentTileIndex = movement.ToIndex;
+            }
+        }
+
+        private async UniTask JumpToNextTile(Vector3 start, Vector3 end, int nextTileIndex)
         {
             _start = start;
             _end = end;
+            _jumpDestinationIndex = nextTileIndex;
             await LMotion.Create(0f, 1f, jumpDuration)
                 .WithEase(Ease.InOutSine)
                 .Bind(this, (t, target) =>
@@ -246,6 +327,8 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
                     // 3. 연산이 모두 끝난 최종 좌표를 Transform에 한 번만 할당
                     target.transform.position = currentPos;
+                    target.VisualTilePosition = Mathf.Lerp(target._currentTileIndex, target._jumpDestinationIndex, t);
+                    target.UpdateFollowingPieces(target.VisualTilePosition);
                 }).ToUniTask(cancellationToken: destroyCancellationToken);
         }
 

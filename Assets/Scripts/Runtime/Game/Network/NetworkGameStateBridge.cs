@@ -41,6 +41,14 @@ namespace Runtime.Game.Network
             _localPlayerContext.ApplyCurrentTurn(playerId);
         }
 
+        public void ApplyPersistentEffects(PersistentCardEffectState[] effects)
+        {
+            _gameUIState.PersistentEffects.Clear();
+            if (effects != null)
+                _gameUIState.PersistentEffects.AddRange(effects);
+            _gameUIState.OnPersistentEffectsChanged.OnNext(R3.Unit.Default);
+        }
+
         public void ApplyActionCardLimitReached(bool reached)
         {
             _gameUIState.ActionCardLimitReached.Value = reached;

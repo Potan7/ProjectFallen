@@ -48,6 +48,7 @@ namespace Runtime.Game.Board
         private IBoardService _boardService;
         private IObjectResolver _container;
         private NetworkSession _networkSession;
+        private GameUIState _gameUIState;
         private Action<TileObject> _tileClickAction;
         private Action<PlayerPieceView> _playerPieceClickAction;
         private Action<TrapCardDisplayData> _trapHoverAction;
@@ -136,11 +137,13 @@ namespace Runtime.Game.Board
             IObjectResolver container,
             NetworkSession networkSession,
             BoardInteractionController interactionController,
-            GameUIView gameUIView)
+            GameUIView gameUIView,
+            GameUIState gameUIState)
         {
             _boardService = boardService;
             _container = container;
             _networkSession = networkSession;
+            _gameUIState = gameUIState;
             _tileClickAction = interactionController.TileClickAction;
             _playerPieceClickAction = interactionController.PlayerPieceClickAction;
             _trapHoverAction = gameUIView.ShowTrapDetail;
@@ -160,6 +163,51 @@ namespace Runtime.Game.Board
             catch (Exception e)
             {
                 UnityEngine.Debug.LogError(e);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_gameUIState == null)
+                return;
+
+            // 서버의 도착 좌표보다 이동 연출 위치를 따라가며 코너에서도 앞뒤 칸을 표시합니다.
+            foreach (PlayerBoardInfo info in PlayerBoardInfos.Values)
+            {
+                PlayerPieceView piece = info.PlayerPiece;
+                if (piece == null)
+                    continue;
+                bool isCaster = false;
+                bool isAffected = false;
+                foreach (var effect in _gameUIState.PersistentEffects)
+                {
+                    if (effect.BlockRadius <= 0)
+                        continue;
+                    PlayerPieceView caster = GetPlayerPiece(effect.PlayerId);
+                    if (caster == null)
+                        continue;
+                    isCaster |= effect.PlayerId == info.PlayerId;
+                    isAffected |= effect.PlayerId != info.PlayerId &&
+                        effect.ContainsPosition(caster.VisualTilePosition, piece.VisualTilePosition);
+                }
+                piece.SetRangeEffectIndicators(isCaster, isAffected);
+            }
+
+            if (_tileObjects == null)
+                return;
+            foreach (TileObject tile in _tileObjects)
+            {
+                bool inRange = false;
+                foreach (var effect in _gameUIState.PersistentEffects)
+                {
+                    PlayerPieceView caster = effect.BlockRadius > 0 ? GetPlayerPiece(effect.PlayerId) : null;
+                    if (caster != null && effect.ContainsPosition(Mathf.RoundToInt(caster.VisualTilePosition), tile.TileIndex))
+                    {
+                        inRange = true;
+                        break;
+                    }
+                }
+                tile.SetEffectRangeVisible(inRange);
             }
         }
 
@@ -225,7 +273,6 @@ namespace Runtime.Game.Board
             for (int section = 0; section < 4; section++)
             {
                 int tile = section * (trackLength / 4);
-                CreateGate(tile, $"{section + 1}. {SectionNames[section]}", SectionColors[section]);
                 if (section == 0 || stepHeight <= 0f)
                     continue;
                 Vector3 corner = GetSharedTileWorldPosition(tile);

@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Runtime.Game.UI.GamePlay;
+using Runtime.Game.Card;
 
 namespace Runtime.Game.UI.Player
 {
@@ -37,6 +38,8 @@ namespace Runtime.Game.UI.Player
         private Action<TrapCardDisplayData> _onTrapExited;
         private Coroutine _emoteCoroutine;
         private Vector2 _globalTrapCardBasePosition;
+        private Sprite _trapCardBackSprite;
+        private Color _trapCardBackColor;
 
         private int _playerId;
         private string _playerName;
@@ -111,6 +114,8 @@ namespace Runtime.Game.UI.Player
             if (_globalTrapCards.Count == 0)
             {
                 _globalTrapCardBasePosition = globalTrapIndicator.rectTransform.anchoredPosition;
+                _trapCardBackSprite = globalTrapIndicator.sprite;
+                _trapCardBackColor = globalTrapIndicator.color;
                 _globalTrapCards.Add(globalTrapIndicator);
             }
 
@@ -131,7 +136,7 @@ namespace Runtime.Game.UI.Player
             }
         }
 
-        public void SetGlobalTraps(IReadOnlyList<TrapCardDisplayData> traps)
+        public void SetGlobalTraps(IReadOnlyList<TrapCardDisplayData> traps, ICardDatabase cardDatabase)
         {
             ClearTrapHover();
             _globalTrapData.Clear();
@@ -142,6 +147,21 @@ namespace Runtime.Game.UI.Player
             }
 
             SetGlobalTrapCount(_globalTrapData.Count);
+            for (int i = 0; i < _globalTrapData.Count && i < _globalTrapCards.Count; i++)
+            {
+                TrapCardDisplayData data = _globalTrapData[i];
+                Image card = _globalTrapCards[i];
+                CardData revealed = data.IsPersistentEffect ? cardDatabase.GetCardData(data.CardNamespaceId) : null;
+                card.sprite = revealed?.cardImage != null ? revealed.cardImage : _trapCardBackSprite;
+                card.color = data.IsPersistentEffect && revealed?.cardImage == null
+                    ? new Color(0.55f, 0.95f, 1f) : _trapCardBackColor;
+                TMP_Text label = card.GetComponentInChildren<TMP_Text>(true);
+                if (label != null)
+                {
+                    label.gameObject.SetActive(data.IsPersistentEffect);
+                    label.SetText(revealed?.cardName ?? data.CardNamespaceId);
+                }
+            }
         }
 
         public Transform GetTrapPlacementTransform()

@@ -141,8 +141,11 @@ namespace Runtime.Game.Card
 
                 PlayerMovementData movement = output.Movements[movementIndex++];
                 // 도착 연출이 끝난 뒤 해당 칸의 함정 발동과 대응창을 시작합니다.
-                if (presentMovement != null)
+                if (presentMovement != null && !movement.SkipPresentation)
                     await presentMovement(movement);
+                // 전진 시도만 연출하고 제자리로 돌아오면 도착 효과를 재발동하지 않습니다.
+                if (movement.SkipArrival)
+                    continue;
 
                 await ResolveAsync(
                     new PlayerLandedTriggerPayload(movement.PlayerId, movement.ToIndex),

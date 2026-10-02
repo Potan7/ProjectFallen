@@ -15,6 +15,7 @@ namespace Runtime.Game.Board
         [SerializeField] private MeshRenderer tileRenderer;
         [SerializeField] private GameObject trapIndicator;
         [SerializeField] private GameObject secretTrapIndicator;
+        [SerializeField] private GameObject effectRangeIndicator;
 
         private const int InvalidPointerId = int.MinValue;
         private const float TrapCardSpacing = 0.37f;
@@ -34,6 +35,12 @@ namespace Runtime.Game.Board
         public int PlayerId { get; private set; } = -1;
         public int TileIndex { get; private set; } = -1;
         public BoardSlotDefinition Slot { get; private set; }
+
+        public void SetEffectRangeVisible(bool visible)
+        {
+            if (effectRangeIndicator != null)
+                effectRangeIndicator.SetActive(visible);
+        }
 
         public void SetFootprint(float width, float depth)
         {
