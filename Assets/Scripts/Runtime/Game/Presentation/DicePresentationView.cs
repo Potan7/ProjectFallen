@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using LitMotion;
+using LitMotion.Extensions;
 using Runtime.Game.Board;
 using TMPro;
 using UnityEngine;
@@ -247,13 +249,35 @@ namespace Runtime.Game.Presentation
 
         private async UniTask HoldResultAsync(int result)
         {
-            if (resultText != null)
-            {
-                resultText.SetText("{0}", result);
-                resultText.gameObject.SetActive(true);
-            }
+            MotionHandle resultMotion = default;
+            Vector3 originalScale = resultText != null ? resultText.transform.localScale : Vector3.one;
+            float originalAlpha = resultText != null ? resultText.alpha : 1f;
             try
             {
+                if (resultText != null)
+                {
+                    resultText.SetText("{0}", result);
+                    resultText.transform.localScale = originalScale * 0.7f;
+                    resultText.alpha = 0f;
+                    resultText.gameObject.SetActive(true);
+
+                    // 표시 시간 안에 진입·퇴장을 넣어 기존 턴 진행 속도를 유지합니다.
+                    float enterDuration = Mathf.Min(0.25f, resultHoldDuration * 0.5f);
+                    float exitDuration = Mathf.Min(0.2f, resultHoldDuration * 0.5f);
+                    resultMotion = LSequence.Create()
+                        .Append(LMotion.Create(originalScale * 0.7f, originalScale, enterDuration)
+                            .WithEase(Ease.OutBack)
+                            .BindToLocalScale(resultText.transform))
+                        .Join(LMotion.Create(0f, originalAlpha, enterDuration)
+                            .WithEase(Ease.OutQuad)
+                            .Bind(alpha => resultText.alpha = alpha))
+                        .AppendInterval(Mathf.Max(0f, resultHoldDuration - enterDuration - exitDuration))
+                        .Append(LMotion.Create(originalAlpha, 0f, exitDuration)
+                            .WithEase(Ease.InQuad)
+                            .Bind(alpha => resultText.alpha = alpha))
+                        .Run();
+                }
+
                 float elapsed = 0f;
                 while (elapsed < resultHoldDuration && !_skipRequested)
                 {
@@ -263,7 +287,13 @@ namespace Runtime.Game.Presentation
             }
             finally
             {
-                if (resultText != null) resultText.gameObject.SetActive(false);
+                resultMotion.TryCancel();
+                if (resultText != null)
+                {
+                    resultText.gameObject.SetActive(false);
+                    resultText.transform.localScale = originalScale;
+                    resultText.alpha = originalAlpha;
+                }
             }
         }
 

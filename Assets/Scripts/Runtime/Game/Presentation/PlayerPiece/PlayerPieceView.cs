@@ -22,12 +22,14 @@ namespace Runtime.Game.Presentation.PlayerPiece
         [SerializeField] private float jumpHeight = 0.6f;
         [SerializeField] private MeshFilter coneMeshFilter;
         [SerializeField] private MeshRenderer[] pieceRenderers;
+        [SerializeField] private Transform localPlayerMarker;
 
         private Mesh _coneMesh;
         
         private GameUIState _uiState;
         private BoardGeneratorView _boardGenerator;
         private NetworkGameManager _networkGameManager;
+        private LocalPlayerContext _localPlayerContext;
         private Action<PlayerPieceView> _onClicked;
 
         public int PlayerId { get; private set; }
@@ -85,11 +87,13 @@ namespace Runtime.Game.Presentation.PlayerPiece
         public void Construct(
             GameUIState uiState,
             BoardGeneratorView boardGenerator,
-            NetworkGameManager networkGameManager)
+            NetworkGameManager networkGameManager,
+            LocalPlayerContext localPlayerContext)
         {
             _uiState = uiState;
             _boardGenerator = boardGenerator;
             _networkGameManager = networkGameManager;
+            _localPlayerContext = localPlayerContext;
         }
 
         public void Initialize(
@@ -100,6 +104,15 @@ namespace Runtime.Game.Presentation.PlayerPiece
             transform.localScale *= 0.5f;
             _onClicked = onClicked;
             transform.position = _boardGenerator.GetTileWorldPosition(PlayerId, 0);
+
+            // 로컬 플레이의 조작 대상 변경도 표시와 함께 반영합니다.
+            _localPlayerContext.ActivePlayerId
+                .Subscribe(this, (playerId, view) =>
+                {
+                    if (view.localPlayerMarker != null)
+                        view.localPlayerMarker.gameObject.SetActive(playerId == view.PlayerId);
+                })
+                .AddTo(destroyCancellationToken);
 
             Color pieceColor = GetPieceColor(
                 _boardGenerator.GetPlayerBoardInfo(PlayerId).PlayerLine);
@@ -123,6 +136,16 @@ namespace Runtime.Game.Presentation.PlayerPiece
         }
 
         #endregion
+
+        private void LateUpdate()
+        {
+            if (localPlayerMarker == null || !localPlayerMarker.gameObject.activeSelf)
+                return;
+
+            Camera viewCamera = Camera.main;
+            if (viewCamera != null)
+                localPlayerMarker.rotation = viewCamera.transform.rotation;
+        }
 
         #region Movement Handling
 
