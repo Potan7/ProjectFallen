@@ -213,7 +213,7 @@ namespace Runtime.Game.UI.Player
             {
                 _gameUIState.PlayerPositions.TryGetValue(player.PlayerId, out int current);
                 if (_containerView.TryGetPlayerProfile(player.PlayerId, out PlayerProfileView profileView))
-                    profileView.SetRaceProgress(_boardGeneratorView.GetSectionName(current), current, leaderPosition - current);
+                    profileView.SetRaceProgress(current, leaderPosition - current);
             }
         }
 

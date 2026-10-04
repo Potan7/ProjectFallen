@@ -123,11 +123,18 @@ namespace Runtime.Game.Presentation
 
         public void MoveManual(Vector3 worldDelta)
         {
-            if (_presentationZoomActive || _focusAnchor == null || worldDelta.sqrMagnitude <= Mathf.Epsilon)
+            if (_presentationZoomActive || _focusAnchor == null || _view.FieldSize <= 0f ||
+                worldDelta.sqrMagnitude <= Mathf.Epsilon)
                 return;
 
             BeginManualNavigation();
-            _focusAnchor.position += worldDelta;
+            Vector3 position = _focusAnchor.position + worldDelta;
+            Vector3 center = _view.BoardCenter;
+            float halfSize = _view.FieldSize * 0.5f;
+            // 키보드와 드래그 모두 생성된 보드 바닥 안에서만 포커스를 이동합니다.
+            position.x = Mathf.Clamp(position.x, center.x - halfSize, center.x + halfSize);
+            position.z = Mathf.Clamp(position.z, center.z - halfSize, center.z + halfSize);
+            _focusAnchor.position = position;
         }
 
         public void ResumeFocus()
