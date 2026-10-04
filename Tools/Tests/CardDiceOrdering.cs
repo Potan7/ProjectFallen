@@ -25,7 +25,7 @@ public static class CardDiceOrdering
             var movement = new Movement();
             var broadcaster = new Broadcaster();
             var service = new TurnStartService(null, players, phase2, null, new DiceService(), movement,
-                new TrapTriggerResolver(null, null), null, null, null, new VictoryService(null, players, new GameFlowService()));
+                new TrapTriggerResolver(null, null), null, null, null, new VictoryService(null, players, new GameFlowService()), null);
             var task = (UniTask<bool>)typeof(TurnStartService).GetMethod("ResolveCantGoAsync", flags)
                 .Invoke(service, new object[] { 0, sum, broadcaster, null });
             if (task.Status != UniTaskStatus.Pending || movement.Calls != 0 || broadcaster.Results.Length != 3 ||

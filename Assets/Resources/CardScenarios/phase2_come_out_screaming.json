@@ -3,7 +3,8 @@
   "turnPlayerId": 0,
   "players": [
     { "playerId": 0, "position": 0, "hand": ["core:come_out_screaming"] },
-    { "playerId": 1, "position": 0, "hand": ["core:draw_card", "core:move_card"] }
+    { "playerId": 1, "position": 0, "hand": ["core:draw_card", "core:move_card"] },
+    { "playerId": 2, "position": 0, "hand": [] }
   ],
   "actions": [
     {

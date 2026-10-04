@@ -12,6 +12,7 @@ namespace Runtime.Game.Card
     {
         PrisonersDilemma,
         OddEven,
+        PotatoDirection,
     }
 
     public interface IPhase4ChoiceBroadcaster

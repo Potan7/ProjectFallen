@@ -21,6 +21,18 @@ namespace Runtime.Game.Board
             _slots = new BoardSlotDefinition[TrackLength];
             for (int i = 0; i < _slots.Length; i++)
                 _slots[i] = _settings.Select(random);
+
+            DrawBoardSlotDefinition wildSlot = _settings.WildDrawSlot;
+            if (wildSlot == null)
+                return;
+
+            // 출발부터 결승까지의 간격을 나눠 지정한 개수만 배치합니다.
+            int wildCount = _settings.WildTileCount;
+            for (int i = 0; i < wildCount; i++)
+            {
+                int tileIndex = (int)((long)(i + 1) * (_slots.Length - 1) / (wildCount + 1));
+                _slots[tileIndex] = wildSlot;
+            }
         }
 
         public BoardSlotDefinition GetSlot(int tileIndex)

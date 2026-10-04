@@ -17,6 +17,7 @@ namespace Runtime.Game.Card
         public Phase2CardStateService Phase2State { get; }
         public Phase3CardStateService Phase3State { get; }
         public Phase4CardStateService Phase4State { get; }
+        public Phase5CardStateService Phase5State { get; }
         public MovementRangeEffectService RangeEffects { get; }
 
         public CardRuleServices(
@@ -31,7 +32,8 @@ namespace Runtime.Game.Card
             Phase2CardStateService phase2State,
             Phase3CardStateService phase3State,
             Phase4CardStateService phase4State,
-            MovementRangeEffectService rangeEffects)
+            MovementRangeEffectService rangeEffects,
+            Phase5CardStateService phase5State)
         {
             Movement = movement;
             Cards = cards;
@@ -45,6 +47,7 @@ namespace Runtime.Game.Card
             Phase3State = phase3State;
             Phase4State = phase4State;
             RangeEffects = rangeEffects;
+            Phase5State = phase5State;
         }
     }
 }

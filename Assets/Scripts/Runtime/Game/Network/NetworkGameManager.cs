@@ -102,6 +102,8 @@ namespace Runtime.Game.Network
             if (_rangeEffects != null)
                 _rangeEffects.Changed -= OnPersistentEffectsChanged;
             _syncPersistentEffects.OnChange -= OnPersistentEffectsSynced;
+            if (_phase5CardState != null)
+                _phase5CardState.Changed -= OnPersistentEffectsChanged;
         }
 
         public override void OnStartServer()

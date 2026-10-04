@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: DefaultBoardMapSettings
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Game.Board.BoardMapSettings
   trackLength: 50
+  wildTileCount: 3
   slots:
   - rid: 1
   - rid: 2
   - rid: 3
   - rid: 4
+  - rid: 7980011405726187962
   references:
     version: 2
     RefIds:
@@ -57,3 +59,12 @@ MonoBehaviour:
         moveAmount: 1
         movementType: 2
         triggerDestinationSlot: 0
+    - rid: 7980011405726187962
+      type: {class: DrawBoardSlotDefinition, ns: Runtime.Game.Board, asm: Assembly-CSharp}
+      data:
+        weight: 5
+        displayColor: {r: 0.75, g: 0.35, b: 1, a: 1}
+        markerPrefab: {fileID: 3876335781868634337, guid: 682b9d97b9037bb4fafc2b5125d026d8, type: 3}
+        description: "\uC640\uC77C\uB4DC \uCE74\uB4DC\uB97C 1\uC7A5 \uD68D\uB4DD\uD569\uB2C8\uB2E4."
+        drawCount: 1
+        drawPoolId: wild_only

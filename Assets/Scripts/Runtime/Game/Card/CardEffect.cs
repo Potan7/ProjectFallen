@@ -44,6 +44,7 @@ namespace Runtime.Game.Card
             SelectPlayer,
             SelectBoardTile,
             SelectNumber,
+            SelectDirection,
         }
         
         public abstract CardTargetSelectionMode SelectionMode { get; }

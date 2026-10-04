@@ -102,6 +102,7 @@ namespace Runtime.DI
             builder.Register<Phase3CardStateService>(Lifetime.Singleton);
             builder.Register<MovementRangeEffectService>(Lifetime.Singleton);
             builder.Register<Phase4CardStateService>(Lifetime.Singleton);
+            builder.Register<Phase5CardStateService>(Lifetime.Singleton);
             builder.Register<ServerGameSessionService>(Lifetime.Singleton);
             builder.Register<ServerPlayerCommandService>(Lifetime.Singleton);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
