@@ -17,7 +17,7 @@ namespace Runtime.Game.GameFlow
         private readonly DraftService _draftService;
         private readonly NetworkPlayerRegistry _players;
         private readonly Phase2CardStateService _phase2State;
-        private readonly Phase3CardStateService _phase3State;
+        private readonly MovementRangeEffectService _rangeEffects;
         private readonly IDiceService _diceService;
         private readonly IPlayerMovementService _movement;
         private readonly TrapTriggerResolver _trapResolver;
@@ -29,7 +29,7 @@ namespace Runtime.Game.GameFlow
             DraftService draftService,
             NetworkPlayerRegistry players,
             Phase2CardStateService phase2State,
-            Phase3CardStateService phase3State,
+            MovementRangeEffectService rangeEffects,
             IDiceService diceService,
             IPlayerMovementService movement,
             TrapTriggerResolver trapResolver,
@@ -41,7 +41,7 @@ namespace Runtime.Game.GameFlow
             _draftService = draftService;
             _players = players;
             _phase2State = phase2State;
-            _phase3State = phase3State;
+            _rangeEffects = rangeEffects;
             _diceService = diceService;
             _movement = movement;
             _trapResolver = trapResolver;
@@ -60,7 +60,7 @@ namespace Runtime.Game.GameFlow
             INetworkGameStateBroadcaster gameBroadcaster = null,
             INetworkMovementBroadcaster movementBroadcaster = null)
         {
-            _phase3State.ProcessTurnStarted(playerId);
+            _rangeEffects.ProcessTurnStarted(playerId);
             if (!_players.TryGet(playerId, out NetworkPlayer player))
                 return false;
 
@@ -86,7 +86,7 @@ namespace Runtime.Game.GameFlow
             INetworkGameStateBroadcaster gameBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
-            _phase3State.ProcessTurnStarted(playerId);
+            _rangeEffects.ProcessTurnStarted(playerId);
             return ResolveCantGoAsync(
                 playerId,
                 forcedDiceSum,

@@ -22,12 +22,24 @@ namespace Runtime.Game.Card
             PlayerMovementData primary = movement;
             PlayerMovementData[] additional = primary.AdditionalMovements;
             primary.AdditionalMovements = null;
+            if (additional != null && additional.Length > 0)
+            {
+                primary.FollowingMovements = new FollowingMovementData[additional.Length];
+                for (int i = 0; i < additional.Length; i++)
+                    primary.FollowingMovements[i] = new FollowingMovementData
+                    {
+                        PlayerId = additional[i].PlayerId,
+                        FromIndex = additional[i].FromIndex,
+                        ToIndex = additional[i].ToIndex,
+                    };
+            }
             _movements.Add(primary);
 
             for (int i = 0; i < (additional?.Length ?? 0); i++)
             {
                 PlayerMovementData follower = additional[i];
                 follower.AdditionalMovements = null;
+                follower.SkipPresentation = true;
                 _movements.Add(follower);
             }
         }

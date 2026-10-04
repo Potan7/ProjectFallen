@@ -85,6 +85,7 @@ namespace Runtime.Game.Network
             _syncCurrentPlayerId.OnChange += OnCurrentPlayerChanged;
             _syncLastDiceRolled.OnChange += OnLastDiceRolledChanged;
             _syncBoardSeed.OnChange += OnBoardSeedChanged;
+            _syncPersistentEffects.OnChange += OnPersistentEffectsSynced;
             InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
         }
 
@@ -93,7 +94,14 @@ namespace Runtime.Game.Network
             if (InstanceFinder.ClientManager != null)
                 InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             if (_phase3CardState != null)
+            {
                 _phase3CardState.ToiletGhostCountChanged -= OnToiletGhostCountChanged;
+            }
+            if (_phase2CardState != null)
+                _phase2CardState.PersistentEffectsChanged -= OnPersistentEffectsChanged;
+            if (_rangeEffects != null)
+                _rangeEffects.Changed -= OnPersistentEffectsChanged;
+            _syncPersistentEffects.OnChange -= OnPersistentEffectsSynced;
         }
 
         public override void OnStartServer()
@@ -127,6 +135,7 @@ namespace Runtime.Game.Network
             base.OnStartClient();
 
             _localPlayerContext.Initialize(ClientManager.Connection.ClientId);
+            _stateBridge.ApplyPersistentEffects(_syncPersistentEffects.Value);
             if (_syncBoardSeed.Value != 0)
                 _boardService.Initialize(_syncBoardSeed.Value);
             UnityEngine.Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");

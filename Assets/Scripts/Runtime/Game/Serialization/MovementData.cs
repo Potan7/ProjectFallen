@@ -11,7 +11,31 @@ namespace Runtime.Game.Serialization
     }
 
     /// <summary>
-    /// 네트워크 상에서 플레이어 이동 이벤트 연출 정보를 전달하기 위한 구조체 페이로드입니다.
+    /// 시전자와 함께 움직이는 대상의 서버 확정 이동 정보입니다.
+    /// </summary>
+    public struct FollowingMovementData
+    {
+        public int PlayerId;
+        public int FromIndex;
+        public int ToIndex;
+
+        public float GetVisualPosition(float casterPosition, int casterDestination)
+        {
+            // 서버가 확정한 도착 위치의 간격을 유지하되, 범위를 벗어나기 전에는 움직이지 않습니다.
+            float position = casterPosition + ToIndex - casterDestination;
+            return UnityEngine.Mathf.Clamp(position,
+                System.Math.Min(FromIndex, ToIndex), System.Math.Max(FromIndex, ToIndex));
+        }
+    }
+
+    public struct MovementPathStep
+    {
+        public int ToIndex;
+        public MovementType MoveType;
+    }
+
+    /// <summary>
+    /// 네트워크 상에서 플레이어 이동 이벤트 연출 정보를 전달합니다.
     /// </summary>
     public struct PlayerMovementData
     {
@@ -22,8 +46,16 @@ namespace Runtime.Game.Serialization
         public MovementType MoveType;
         // 능력 이동은 명시적으로 허용한 경우에만 도착 슬롯을 연쇄 발동합니다.
         public bool TriggerBoardSlot;
+        public FollowingMovementData[] FollowingMovements;
+        public MovementPathStep[] Path;
 
-        // 서버 해석 단계에서만 사용하며 GameplayResolutionOutput이 개별 이동으로 펼칩니다.
+        // 함께 연출한 대상도 도착 판정은 개별적으로 처리합니다.
+        [System.NonSerialized]
+        internal bool SkipPresentation;
+        [System.NonSerialized]
+        internal bool SkipArrival;
+
+        // 서버 해석 단계에서만 사용하며 GameplayResolutionOutput이 개별 도착 판정으로 펼칩니다.
         [System.NonSerialized]
         internal PlayerMovementData[] AdditionalMovements;
     }

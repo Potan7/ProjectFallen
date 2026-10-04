@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Runtime.Game.Board;
 using Runtime.Game.Network;
 using Runtime.Game.Serialization;
-using Runtime.Game.Card;
 
 namespace Runtime.Game.GameFlow
 {
@@ -11,18 +10,18 @@ namespace Runtime.Game.GameFlow
         private readonly IBoardService _boardService;
         private readonly NetworkPlayerRegistry _players;
         private readonly PlayerStatisticsService _statistics;
-        private readonly Phase3CardStateService _phase3State;
+        private readonly MovementRangeEffectService _rangeEffects;
 
         public PlayerMovementService(
             IBoardService boardService,
             NetworkPlayerRegistry players,
             PlayerStatisticsService statistics,
-            Phase3CardStateService phase3State)
+            MovementRangeEffectService rangeEffects)
         {
             _boardService = boardService;
             _players = players;
             _statistics = statistics;
-            _phase3State = phase3State;
+            _rangeEffects = rangeEffects;
         }
 
         public bool TryMoveBy(int playerId, int amount, MovementType moveType, out PlayerMovementData movement)
@@ -32,11 +31,6 @@ namespace Runtime.Game.GameFlow
                 return false;
 
             int destination = _boardService.CalculateMovedPosition(player.CurrentPosition.Value, amount);
-            destination = _phase3State.ClampDestination(
-                playerId,
-                player.CurrentPosition.Value,
-                destination,
-                _players);
             return TryMove(player, destination, moveType, out movement);
         }
 
@@ -47,11 +41,6 @@ namespace Runtime.Game.GameFlow
                 return false;
 
             int clampedDestination = _boardService.CalculateMovedPosition(0, destination);
-            clampedDestination = _phase3State.ClampDestination(
-                playerId,
-                player.CurrentPosition.Value,
-                clampedDestination,
-                _players);
             return TryMove(player, clampedDestination, moveType, out movement);
         }
 
@@ -62,28 +51,34 @@ namespace Runtime.Game.GameFlow
             out PlayerMovementData movement)
         {
             int currentPosition = player.CurrentPosition.Value;
+            MovementPathStep[] path = _rangeEffects.BuildBlockedPath(
+                player.PlayerId, currentPosition, destination, moveType, _players, out destination);
             movement = new PlayerMovementData
             {
                 PlayerId = player.PlayerId,
                 FromIndex = currentPosition,
                 ToIndex = destination,
-                MoveType = moveType
+                MoveType = moveType,
+                Path = path,
+                SkipArrival = currentPosition == destination,
             };
 
-            if (currentPosition == destination)
+            if (currentPosition == destination && path == null)
                 return false;
 
             List<NetworkPlayer> followers = null;
-            if (_phase3State.IsPopstarCaster(player.PlayerId))
+            if (currentPosition != destination)
             {
                 List<int> playerIds = _players.GetSortedPlayerIds();
                 for (int i = 0; i < playerIds.Count; i++)
                 {
                     if (playerIds[i] != player.PlayerId &&
                         _players.TryGet(playerIds[i], out NetworkPlayer candidate) &&
-                        _phase3State.IsInsidePopstarRadius(
+                        _rangeEffects.TryGetFollowerDestination(
+                            player.PlayerId,
                             currentPosition,
-                            candidate.CurrentPosition.Value))
+                            destination,
+                            candidate.CurrentPosition.Value, out _))
                     {
                         (followers ??= new List<NetworkPlayer>()).Add(candidate);
                     }
@@ -100,10 +95,11 @@ namespace Runtime.Game.GameFlow
                 {
                     NetworkPlayer follower = followers[i];
                     int from = follower.CurrentPosition.Value;
-                    int to = _phase3State.GetPopstarFollowerDestination(
+                    _rangeEffects.TryGetFollowerDestination(
+                        player.PlayerId,
                         currentPosition,
                         destination,
-                        from);
+                        from, out int to);
                     to = _boardService.CalculateMovedPosition(0, to);
                     if (from == to)
                         continue;

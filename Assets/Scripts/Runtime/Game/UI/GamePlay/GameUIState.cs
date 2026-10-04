@@ -3,6 +3,7 @@ using R3;
 using ObservableCollections;
 using Runtime.Game.Card;
 using Runtime.Game.GameFlow;
+using Runtime.Game.Serialization;
 using UnityEngine;
 
 namespace Runtime.Game.UI.GamePlay
@@ -28,15 +29,21 @@ namespace Runtime.Game.UI.GamePlay
         public readonly int InstanceId;
         public readonly int OwnerPlayerId;
         public readonly string CardNamespaceId;
+        public readonly bool IsPersistentEffect;
+        public readonly string StatusText;
 
         public TrapCardDisplayData(
             int instanceId,
             int ownerPlayerId,
-            string cardNamespaceId)
+            string cardNamespaceId,
+            bool isPersistentEffect = false,
+            string statusText = null)
         {
             InstanceId = instanceId;
             OwnerPlayerId = ownerPlayerId;
             CardNamespaceId = cardNamespaceId;
+            IsPersistentEffect = isPersistentEffect;
+            StatusText = statusText;
         }
     }
 
@@ -123,6 +130,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public readonly ObservableDictionary<int, int> PlayerPositions = new();
         public readonly Dictionary<int, List<TrapCardDisplayData>> ProfileTraps = new();
+        public readonly List<PersistentCardEffectState> PersistentEffects = new();
         public readonly Dictionary<int, PlayerStatisticsData> PlayerStatistics = new();
 
         // 현재 대응 창을 카드 클릭 처리에서도 동일하게 참조합니다.
@@ -140,6 +148,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly Subject<int> OnEmoteShown = new();
         public readonly Subject<int> OnToiletGhostTriggered = new();
         public readonly Subject<int> OnProfileTrapsChanged = new();
+        public readonly Subject<Unit> OnPersistentEffectsChanged = new();
         
     }
 }

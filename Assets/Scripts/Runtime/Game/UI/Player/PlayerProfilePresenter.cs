@@ -2,6 +2,7 @@
 using ObservableCollections;
 using R3;
 using Runtime.Game.Board;
+using Runtime.Game.Card;
 using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.Presentation.PlayerPiece;
@@ -23,6 +24,8 @@ namespace Runtime.Game.UI.Player
         private readonly LocalPlayerContext _localPlayerContext;
         private readonly NetworkGameManager _networkGameManager;
         private readonly GameUIView _gameUIView;
+        private readonly ICardDatabase _cardDatabase;
+        private readonly System.Collections.Generic.List<TrapCardDisplayData> _profileCards = new();
 
         private DisposableBag _disposableBag = new();
         private PlayerInfo[] _orderedPlayers = Array.Empty<PlayerInfo>();
@@ -35,7 +38,8 @@ namespace Runtime.Game.UI.Player
             BoardInteractionController interactionController,
             LocalPlayerContext localPlayerContext,
             NetworkGameManager networkGameManager,
-            GameUIView gameUIView)
+            GameUIView gameUIView,
+            ICardDatabase cardDatabase)
         {
             _containerView = containerView;
             _networkSession = networkSession;
@@ -48,6 +52,7 @@ namespace Runtime.Game.UI.Player
             _localPlayerContext = localPlayerContext;
             _networkGameManager = networkGameManager;
             _gameUIView = gameUIView;
+            _cardDatabase = cardDatabase;
         }
 
         public void Start()
@@ -88,12 +93,7 @@ namespace Runtime.Game.UI.Player
                     UpdatePlayerPosition(player.PlayerId, position);
                 }
 
-                if (_gameUIState.ProfileTraps.TryGetValue(
-                        player.PlayerId,
-                        out var traps))
-                {
-                    UpdateProfileTraps(player.PlayerId, traps);
-                }
+                UpdateProfileTraps(player.PlayerId);
             }
 
             _gameUIState.CurrentTurnPlayerId
@@ -127,6 +127,14 @@ namespace Runtime.Game.UI.Player
             _gameUIState.OnProfileTrapsChanged
                 .Subscribe(this, static (playerId, presenter) =>
                     presenter.UpdateProfileTraps(playerId))
+                .AddTo(ref _disposableBag);
+
+            _gameUIState.OnPersistentEffectsChanged
+                .Subscribe(this, static (_, presenter) =>
+                {
+                    foreach (PlayerInfo player in presenter._orderedPlayers)
+                        presenter.UpdateProfileTraps(player.PlayerId);
+                })
                 .AddTo(ref _disposableBag);
         }
 
@@ -205,7 +213,7 @@ namespace Runtime.Game.UI.Player
             {
                 _gameUIState.PlayerPositions.TryGetValue(player.PlayerId, out int current);
                 if (_containerView.TryGetPlayerProfile(player.PlayerId, out PlayerProfileView profileView))
-                    profileView.SetRaceProgress(_boardGeneratorView.GetSectionName(current), current, leaderPosition - current);
+                    profileView.SetRaceProgress(current, leaderPosition - current);
             }
         }
 
@@ -219,11 +227,21 @@ namespace Runtime.Game.UI.Player
             int playerId,
             System.Collections.Generic.IReadOnlyList<TrapCardDisplayData> traps)
         {
+            _profileCards.Clear();
+            if (traps != null)
+                _profileCards.AddRange(traps);
+            for (int i = 0; i < _gameUIState.PersistentEffects.Count; i++)
+            {
+                var effect = _gameUIState.PersistentEffects[i];
+                if (effect.PlayerId == playerId)
+                    _profileCards.Add(new TrapCardDisplayData(
+                        -2000000 - i, playerId, effect.CardNamespaceId, true, effect.StatusText));
+            }
             if (_containerView.TryGetPlayerProfile(
                     playerId,
                     out PlayerProfileView profileView))
             {
-                profileView.SetGlobalTraps(traps);
+                profileView.SetGlobalTraps(_profileCards, _cardDatabase);
             }
         }
     }

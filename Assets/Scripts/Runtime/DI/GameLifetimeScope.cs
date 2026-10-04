@@ -100,6 +100,7 @@ namespace Runtime.DI
             builder.Register<PlayerStatisticsService>(Lifetime.Singleton);
             builder.Register<Phase2CardStateService>(Lifetime.Singleton);
             builder.Register<Phase3CardStateService>(Lifetime.Singleton);
+            builder.Register<MovementRangeEffectService>(Lifetime.Singleton);
             builder.Register<Phase4CardStateService>(Lifetime.Singleton);
             builder.Register<ServerGameSessionService>(Lifetime.Singleton);
             builder.Register<ServerPlayerCommandService>(Lifetime.Singleton);

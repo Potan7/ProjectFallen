@@ -211,6 +211,7 @@ namespace Runtime.Game.Network
         public void ServerSetReverseNextDiceMovement()
         {
             _reverseNextDiceMovement = true;
+            _gameManager.Value?.ServerRefreshPersistentEffects();
         }
 
         [Server]
@@ -220,6 +221,7 @@ namespace Runtime.Game.Network
                 return false;
 
             _reverseNextDiceMovement = false;
+            _gameManager.Value?.ServerRefreshPersistentEffects();
             return true;
         }
 
@@ -227,6 +229,7 @@ namespace Runtime.Game.Network
         public void ServerSetAutoDraftPick()
         {
             _autoDraftPick = true;
+            _gameManager.Value?.ServerRefreshPersistentEffects();
         }
 
         [Server]
@@ -242,7 +245,25 @@ namespace Runtime.Game.Network
                 return false;
 
             _autoDraftPick = false;
+            _gameManager.Value?.ServerRefreshPersistentEffects();
             return true;
+        }
+
+        [Server]
+        public void CollectPersistentEffects(List<Serialization.PersistentCardEffectState> effects)
+        {
+            if (_reverseNextDiceMovement)
+                effects.Add(new Serialization.PersistentCardEffectState
+                {
+                    Kind = Serialization.PersistentCardEffectKind.ReverseDice,
+                    PlayerId = PlayerId,
+                });
+            if (_autoDraftPick)
+                effects.Add(new Serialization.PersistentCardEffectState
+                {
+                    Kind = Serialization.PersistentCardEffectKind.AutoDraft,
+                    PlayerId = PlayerId,
+                });
         }
 
         [Server]
@@ -275,6 +296,7 @@ namespace Runtime.Game.Network
             _hand.Clear();
             _reverseNextDiceMovement = false;
             _autoDraftPick = false;
+            _gameManager.Value?.ServerRefreshPersistentEffects();
             HandCount.Value = 0;
             TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
         }

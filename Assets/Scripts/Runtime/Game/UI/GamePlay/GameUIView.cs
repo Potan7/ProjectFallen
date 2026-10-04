@@ -142,8 +142,8 @@ namespace Runtime.Game.UI.GamePlay
 
             string ownerName = GetPlayerName(trap.OwnerPlayerId);
             CardData revealedCard = null;
-            if (_localPlayerContext != null &&
-                trap.OwnerPlayerId == _localPlayerContext.CurrentPlayerId &&
+            if ((trap.IsPersistentEffect || (_localPlayerContext != null &&
+                trap.OwnerPlayerId == _localPlayerContext.CurrentPlayerId)) &&
                 !string.IsNullOrWhiteSpace(trap.CardNamespaceId))
             {
                 _cardDatabase.TryGetCardData(trap.CardNamespaceId, out revealedCard);
@@ -160,6 +160,9 @@ namespace Runtime.Game.UI.GamePlay
                     string.IsNullOrWhiteSpace(revealedCard.cardDetailedDescription)
                         ? revealedCard.cardDescription
                         : $"{revealedCard.cardDescription}\n{revealedCard.cardDetailedDescription}");
+                if (trap.IsPersistentEffect)
+                    trapTooltipDescriptionText.SetText(
+                        $"{trapTooltipDescriptionText.text}\n{trap.StatusText}");
             }
             else
             {
