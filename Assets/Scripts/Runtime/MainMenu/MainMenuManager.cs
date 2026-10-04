@@ -166,6 +166,7 @@ namespace Runtime.MainMenu
             if (_connectionAttempt != ConnectionAttempt.None)
                 return false;
 
+            uiManager.SavePlayerName();
             _connectionAttempt = attempt;
             uiManager.SetConnectionButtonsInteractable(false);
             uiManager.SetLoadingScreenActive(true);

@@ -1,9 +1,36 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Runtime.Shared
 {
     public class NetworkSession
     {
+        public const int MaxPlayerNameLength = 20;
+        public const string PlayerNamePreferenceKey = "ProjectFallen.PlayerName";
+
+        // Steam 연동 시 로컬 이름의 출처만 교체하고 로비 전달 경로는 유지합니다.
+        public string LocalPlayerName => NormalizePlayerName(
+            UnityEngine.PlayerPrefs.GetString(PlayerNamePreferenceKey, ""));
+
+        public static string NormalizePlayerName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return "";
+
+            var result = new System.Text.StringBuilder(MaxPlayerNameLength);
+            foreach (char character in name.Trim())
+            {
+                // 표시용 이름으로 TMP 태그나 줄바꿈을 전달하지 않습니다.
+                if (char.IsControl(character) || character == '<' || character == '>')
+                    continue;
+                if (result.Length == MaxPlayerNameLength)
+                    break;
+                result.Append(character);
+            }
+            if (result.Length > 0 && char.IsHighSurrogate(result[result.Length - 1]))
+                result.Length--;
+            return result.ToString().Trim();
+        }
+
         // 한 Connection이 여러 참가자를 제어할 수 있으므로 씬 진입 완료는 ClientId로 기록한다.
         private readonly HashSet<int> _loadedClientIds = new();
 

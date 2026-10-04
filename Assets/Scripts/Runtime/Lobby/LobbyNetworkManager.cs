@@ -99,12 +99,13 @@ namespace Runtime.Lobby
             if (!IsClientInitialized || !_cardCatalogService.IsValid)
                 return;
 
-            CmdSubmitCardCatalogHash(_cardCatalogService.CatalogHash);
+            CmdSubmitPlayerProfile(_cardCatalogService.CatalogHash, _networkSession.LocalPlayerName);
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void CmdSubmitCardCatalogHash(
+        private void CmdSubmitPlayerProfile(
             CardCatalogHash catalogHash,
+            string playerName,
             NetworkConnection caller = null)
         {
             if (caller == null || !caller.IsValid)
@@ -119,6 +120,8 @@ namespace Runtime.Lobby
                 if (playerInfo.PlayerId != caller.ClientId)
                     continue;
 
+                string name = NetworkSession.NormalizePlayerName(playerName);
+                playerInfo.PlayerName = string.IsNullOrEmpty(name) ? $"Player {caller.ClientId}" : name;
                 playerInfo.IsCardCatalogValid = isValid;
                 PlayerInfos[i] = playerInfo;
                 if (!isValid)
