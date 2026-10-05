@@ -8,11 +8,13 @@ namespace ProjectFallen.EditorTools
     public sealed class BoardMapSettingsEditor : UnityEditor.Editor
     {
         private SerializedProperty _trackLength;
+        private SerializedProperty _wildTileCount;
         private SerializedProperty _slots;
 
         private void OnEnable()
         {
             _trackLength = serializedObject.FindProperty("trackLength");
+            _wildTileCount = serializedObject.FindProperty("wildTileCount");
             _slots = serializedObject.FindProperty("slots");
         }
 
@@ -21,6 +23,7 @@ namespace ProjectFallen.EditorTools
             serializedObject.Update();
 
             EditorGUILayout.PropertyField(_trackLength);
+            EditorGUILayout.PropertyField(_wildTileCount);
             EditorGUILayout.Space();
             DrawWeightSummary();
             EditorGUILayout.Space();
@@ -40,6 +43,8 @@ namespace ProjectFallen.EditorTools
             int totalWeight = 0;
             for (int i = 0; i < _slots.arraySize; i++)
             {
+                if (_slots.GetArrayElementAtIndex(i).managedReferenceValue is DrawBoardSlotDefinition draw && draw.IsWildDraw)
+                    continue;
                 SerializedProperty weight =
                     _slots.GetArrayElementAtIndex(i).FindPropertyRelative("weight");
                 if (weight != null)
@@ -60,6 +65,11 @@ namespace ProjectFallen.EditorTools
             for (int i = 0; i < _slots.arraySize; i++)
             {
                 SerializedProperty slot = _slots.GetArrayElementAtIndex(i);
+                if (slot.managedReferenceValue is DrawBoardSlotDefinition draw && draw.IsWildDraw)
+                {
+                    EditorGUILayout.LabelField("Wild Draw", $"{((BoardMapSettings)target).WildTileCount} fixed tiles (even spacing)");
+                    continue;
+                }
                 SerializedProperty weight = slot.FindPropertyRelative("weight");
                 int value = weight != null ? Mathf.Max(0, weight.intValue) : 0;
                 float probability = value * 100f / totalWeight;
@@ -94,6 +104,8 @@ namespace ProjectFallen.EditorTools
                 }
 
                 EditorGUILayout.PropertyField(slot, GUIContent.none, true);
+                if (slot.managedReferenceValue is DrawBoardSlotDefinition draw && draw.IsWildDraw)
+                    EditorGUILayout.HelpBox("Wild Draw uses Wild Tile Count and even spacing; its Weight is ignored.", MessageType.Info);
             }
         }
 
@@ -108,6 +120,10 @@ namespace ProjectFallen.EditorTools
                 new GUIContent("Draw"),
                 false,
                 () => AddSlot(new DrawBoardSlotDefinition(1)));
+            menu.AddItem(
+                new GUIContent("Wild Draw"),
+                false,
+                () => AddSlot(new DrawBoardSlotDefinition(1, Runtime.Game.Card.CardPoolIds.WildOnly)));
             menu.AddItem(
                 new GUIContent("Move/Backward"),
                 false,
@@ -146,7 +162,9 @@ namespace ProjectFallen.EditorTools
             if (value is NormalBoardSlotDefinition)
                 return "Normal";
             if (value is DrawBoardSlotDefinition)
-                return "Draw";
+                return slot.FindPropertyRelative("drawPoolId").stringValue == Runtime.Game.Card.CardPoolIds.WildOnly
+                    ? "Wild Draw"
+                    : "Draw";
             if (value is MoveBoardSlotDefinition)
             {
                 SerializedProperty amount = slot.FindPropertyRelative("moveAmount");

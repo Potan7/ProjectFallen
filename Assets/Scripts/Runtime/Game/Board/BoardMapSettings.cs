@@ -17,17 +17,27 @@ namespace Runtime.Game.Board
         [Tooltip("전체 칸 수. 정사각형 배치를 위해 4의 배수로 올림합니다.")]
         [SerializeField] private int trackLength = 50;
 
+        [Min(0)]
+        [Tooltip("출발·결승 사이에 고른 간격으로 배치할 와일드 카드 타일 수입니다.")]
+        [SerializeField] private int wildTileCount = 3;
+
         [SerializeReference]
         private List<BoardSlotDefinition> slots = new()
         {
             new NormalBoardSlotDefinition(70),
             new DrawBoardSlotDefinition(20),
+            new DrawBoardSlotDefinition(5, CardPoolIds.WildOnly),
             new MoveBoardSlotDefinition(-1, 5),
             new MoveBoardSlotDefinition(1, 5),
         };
 
         // 네 변에 같은 수의 칸과 꼭짓점 타일을 배치합니다.
         public int TrackLength => Mathf.Max(8, Mathf.CeilToInt(trackLength / 4f) * 4);
+        public int WildTileCount => Mathf.Clamp(wildTileCount, 0, TrackLength - 2);
+
+        public DrawBoardSlotDefinition WildDrawSlot =>
+            slots?.Find(slot => slot is DrawBoardSlotDefinition draw && draw.IsWildDraw)
+                as DrawBoardSlotDefinition;
 
         public BoardSlotDefinition Select(System.Random random)
         {
@@ -37,7 +47,7 @@ namespace Runtime.Game.Board
             int totalWeight = 0;
             for (int i = 0; i < slots.Count; i++)
             {
-                if (slots[i] != null)
+                if (slots[i] != null && !(slots[i] is DrawBoardSlotDefinition draw && draw.IsWildDraw))
                     totalWeight += slots[i].Weight;
             }
 
@@ -48,7 +58,7 @@ namespace Runtime.Game.Board
             for (int i = 0; i < slots.Count; i++)
             {
                 BoardSlotDefinition slot = slots[i];
-                if (slot == null)
+                if (slot == null || slot is DrawBoardSlotDefinition draw && draw.IsWildDraw)
                     continue;
 
                 value -= slot.Weight;
@@ -119,16 +129,24 @@ namespace Runtime.Game.Board
         [SerializeField] private int drawCount = 1;
         [SerializeField] private string drawPoolId = CardPoolIds.EffectDraw;
 
+        public bool IsWildDraw => drawPoolId == CardPoolIds.WildOnly;
+
         public DrawBoardSlotDefinition()
         {
         }
 
-        public DrawBoardSlotDefinition(int weight)
+        public DrawBoardSlotDefinition(int weight, string drawPoolId = CardPoolIds.EffectDraw)
             : base(
                 weight,
-                new Color(0.2f, 0.65f, 1f),
-                "카드를 1장 추가로 뽑습니다.")
+                drawPoolId == CardPoolIds.WildOnly
+                    ? new Color(0.75f, 0.35f, 1f)
+                    : new Color(0.2f, 0.65f, 1f),
+                drawPoolId == CardPoolIds.WildOnly
+                    ? "와일드 카드를 1장 획득합니다."
+                    : "카드를 1장 추가로 뽑습니다.")
         {
+            // 같은 서버 지급 경로를 사용하며 획득 풀만 타일 설정으로 구분합니다.
+            this.drawPoolId = drawPoolId;
         }
 
         public override void Resolve(in BoardSlotContext context)

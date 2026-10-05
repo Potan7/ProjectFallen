@@ -14,6 +14,7 @@ namespace ProjectFallen.Editor.Card.Import
                 "always" => new AlwaysCardCondition(),
                 "selectedplayerisother" => new SelectedPlayerIsOtherCondition(),
                 "cooperationready" => new CooperationReadyCondition(),
+                "atstarttile" => new AtStartTileCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -26,6 +27,7 @@ namespace ProjectFallen.Editor.Card.Import
                 "selectedplayer" => new SelectedPlayerTargetSelector(),
                 "selectedboardtile" => new SelectedBoardTileTargetSelector(),
                 "diceprediction" => new DicePredictionTargetSelector(),
+                "potatodirection" => new PotatoDirectionTargetSelector(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
@@ -55,6 +57,10 @@ namespace ProjectFallen.Editor.Card.Import
                 "resolveprisonersdilemma" => new ResolvePrisonersDilemmaEffect(),
                 "armeventile" => new ArmEvenTileEffect(),
                 "stealtargetplayercard" => new StealTargetPlayerCardEffect(),
+                "greatdepression" => new GreatDepressionEffect(),
+                "armlawless" => new ArmLawlessEffect(),
+                "armredbutton" => new ArmRedButtonEffect(),
+                "movepotato" => new MovePotatoEffect(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }

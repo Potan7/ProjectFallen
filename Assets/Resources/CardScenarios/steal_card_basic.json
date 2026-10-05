@@ -1,0 +1,20 @@
+{
+  "name": "카드 강탈 - 대상의 무작위 손패 1장 획득",
+  "turnPlayerId": 0,
+  "players": [
+    { "playerId": 0, "position": 0, "hand": ["core:steal_card"] },
+    { "playerId": 1, "position": 0, "hand": ["core:move_card"] },
+    { "playerId": 2, "position": 0, "hand": [] }
+  ],
+  "actions": [
+    { "type": "useCard", "playerId": 0, "card": "core:steal_card", "selection": { "playerId": 1 } }
+  ],
+  "expect": {
+    "turnPlayerId": 0, "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 0, "handCount": 1, "hasCards": ["core:move_card"] },
+      { "playerId": 1, "position": 0, "handCount": 0 },
+      { "playerId": 2, "position": 0, "handCount": 0 }
+    ]
+  }
+}

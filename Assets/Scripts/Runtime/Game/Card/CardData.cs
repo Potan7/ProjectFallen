@@ -9,6 +9,7 @@ namespace Runtime.Game.Card
     {
         public const string TurnDraft = "turn_draft";
         public const string EffectDraw = "effect_draw";
+        public const string WildOnly = "wild_only";
     }
 
     public enum CardType

@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: CardCatalogManifest
   m_EditorClassIdentifier: Assembly-CSharp::Runtime.Shared.CardCatalogManifest
   schemaVersion: 1
-  cardCount: 27
+  cardCount: 31
   catalogHash:
-    Part0: 17283185665317431738
-    Part1: 6638950597114496994
-    Part2: 12265650503415114107
-    Part3: 11381487521824987771
+    Part0: 6217659055718130120
+    Part1: 11313081727483588362
+    Part2: 5477739818737515317
+    Part3: 6464318380047813147
   dataPacks:
   - DataPackName: core
     Version: 1
-    ContentHash: e8e9b491daf8a9925f824ff5b73b233a101a600a6d3f53c90be5aee8c4cc5640
+    ContentHash: ed1f9d0c23088c11b4fc79d11beac886edb0d9fb98dbd9dc72ec7684aa9b63a0

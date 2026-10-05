@@ -1,0 +1,18 @@
+{
+  "name": "5단계 - 대공황 패 교체와 빈 손패",
+  "turnPlayerId": 0,
+  "players": [
+    { "playerId": 0, "position": 4, "hand": ["core:great_depression", "core:move_card", "core:dead_cat"] },
+    { "playerId": 1, "position": 6, "hand": ["core:kidnap", "core:reverse_direction", "core:classic_trap"] },
+    { "playerId": 2, "position": 8, "hand": [] }
+  ],
+  "actions": [{ "type": "useCard", "playerId": 0, "card": "core:great_depression" }],
+  "expect": {
+    "turnPlayerId": 0, "winnerPlayerId": -1,
+    "players": [
+      { "playerId": 0, "position": 4, "handCount": 2, "hasCards": ["core:sick_potato"], "missingCards": ["core:move_card", "core:dead_cat"] },
+      { "playerId": 1, "position": 6, "handCount": 3, "hasCards": ["core:sick_potato"], "missingCards": ["core:kidnap", "core:reverse_direction", "core:classic_trap"] },
+      { "playerId": 2, "position": 8, "handCount": 0 }
+    ]
+  }
+}

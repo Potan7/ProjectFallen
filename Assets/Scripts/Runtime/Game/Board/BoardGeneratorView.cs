@@ -24,14 +24,12 @@ namespace Runtime.Game.Board
         [SerializeField] private float tileSpacingX = 1f;
         [Min(0f)] [SerializeField] private float stepHeight = 0.08f;
         [SerializeField] private GameObject sectionGatePrefab;
-        private static readonly string[] SectionNames = { "출발 평원", "두 번째 단", "높은 성벽", "정상 도전" };
         private static readonly Color[] SectionColors =
         {
             new(0.35f, 0.7f, 0.46f), new(0.86f, 0.64f, 0.32f),
             new(0.45f, 0.62f, 0.82f), new(0.77f, 0.48f, 0.68f),
         };
 
-        public string GetSectionName(int tileIndex) => SectionNames[Mathf.Clamp(tileIndex / (_boardService.TrackLength / 4), 0, 3)];
         [SerializeField] private Color[] laneColors =
         {
             new(0.95f, 0.60f, 0.32f),
@@ -111,7 +109,8 @@ namespace Runtime.Game.Board
 
         public void ShowSlotDescription(TileObject tile)
         {
-            if (tile == null)
+            if (tile?.Slot == null || tile.Slot is NormalBoardSlotDefinition ||
+                string.IsNullOrWhiteSpace(tile.Slot.Description))
             {
                 HideSlotDescription();
                 return;
@@ -122,13 +121,18 @@ namespace Runtime.Game.Board
             string position = tile.TileIndex == 0 ? "출발" : remaining == 0 ? "결승" : $"{tile.TileIndex + 1}번 칸";
 
             slotDescriptionRoot.transform.position = tile.transform.position + slotDescriptionOffset;
-            slotDescriptionText.SetText($"{GetSectionName(tile.TileIndex)} · {position} · 결승까지 {remaining}칸\n{description}");
+            slotDescriptionText.SetText($"{position} · 결승까지 {remaining}칸\n{description}");
             slotDescriptionRoot.SetActive(true);
         }
 
         public void HideSlotDescription()
         {
             slotDescriptionRoot.SetActive(false);
+        }
+
+        private void Awake()
+        {
+            HideSlotDescription();
         }
 
         [Inject]
@@ -330,7 +334,7 @@ namespace Runtime.Game.Board
                         playerId,
                         tileIndex,
                         slot,
-                        playerId >= 0 ? _tileClickAction : null,
+                        _tileClickAction,
                         _trapHoverAction,
                         _trapExitAction);
                     _tileObjects[flatIndex].SetTileColor(

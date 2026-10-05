@@ -85,6 +85,16 @@ namespace Runtime.Game.Board
                     source.localScale.x / Mathf.Abs(parentScale.x),
                     source.localScale.y / Mathf.Abs(parentScale.y),
                     source.localScale.z / Mathf.Abs(parentScale.z));
+
+                // 레인 바닥색은 유지하고 표식 색으로 슬롯 효과를 구분합니다.
+                var markerColor = new MaterialPropertyBlock();
+                foreach (MeshRenderer renderer in _slotMarker.GetComponentsInChildren<MeshRenderer>())
+                {
+                    renderer.GetPropertyBlock(markerColor);
+                    markerColor.SetColor(BaseColorId, slot.DisplayColor);
+                    markerColor.SetColor(ColorId, slot.DisplayColor);
+                    renderer.SetPropertyBlock(markerColor);
+                }
             }
         }
 

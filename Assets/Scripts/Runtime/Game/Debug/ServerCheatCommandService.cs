@@ -37,6 +37,7 @@ namespace Runtime.Game.Debugging
         private readonly Phase4CardStateService _phase4State;
         private readonly PlayerStatisticsService _statistics;
         private readonly TurnStartService _turnStartService;
+        private readonly Phase5CardStateService _phase5State;
 
         public ServerCheatCommandService(
             IGameFlowService gameFlowService,
@@ -56,7 +57,8 @@ namespace Runtime.Game.Debugging
             MovementRangeEffectService rangeEffects,
             Phase4CardStateService phase4State,
             PlayerStatisticsService statistics,
-            TurnStartService turnStartService)
+            TurnStartService turnStartService,
+            Phase5CardStateService phase5State)
         {
             _gameFlowService = gameFlowService;
             _playerRegistry = playerRegistry;
@@ -76,6 +78,7 @@ namespace Runtime.Game.Debugging
             _phase4State = phase4State;
             _statistics = statistics;
             _turnStartService = turnStartService;
+            _phase5State = phase5State;
         }
 
         public async UniTask<CardScenarioRunResult> HandleRunCardScenarioAsync(
@@ -182,6 +185,7 @@ namespace Runtime.Game.Debugging
             _phase3State.Clear();
             _rangeEffects.Clear();
             _phase4State.Clear();
+            _phase5State.Clear();
             _statistics.Clear();
             _cardFlowService.ServerResetActionCardLimit();
             gameStateBroadcaster.BroadcastActionCardLimitReached(false);
@@ -214,6 +218,8 @@ namespace Runtime.Game.Debugging
                     $"손패 [{string.Join(", ", setup.hand)}]");
             }
 
+            // 이전 시나리오의 승리 상태도 지워 다음 검증이 독립적으로 시작되게 합니다.
+            _gameFlowService.StartGame(registeredPlayerIds);
             if (!TrySetTurn(scenario.turnPlayerId))
             {
                 return FailScenario(
@@ -787,6 +793,16 @@ namespace Runtime.Game.Debugging
                     $"actual {_phase4State.ActiveEvenTileCount}");
             }
 
+            if (scenario.expect.totalHandCount >= 0)
+            {
+                int total = 0;
+                foreach (int playerId in _playerRegistry.GetSortedPlayerIds())
+                    if (_playerRegistry.TryGet(playerId, out NetworkPlayer player)) total += player.HandCount.Value;
+                executionLog.Add($"검증 전체 손패: {total}/{scenario.expect.totalHandCount}");
+                if (total != scenario.expect.totalHandCount)
+                    failures.Add($"total hand count expected {scenario.expect.totalHandCount}, actual {total}");
+            }
+
             CardScenarioExpectedPlayer[] players =
                 scenario.expect.players ?? Array.Empty<CardScenarioExpectedPlayer>();
             for (int i = 0; i < players.Length; i++)
@@ -917,6 +933,13 @@ namespace Runtime.Game.Debugging
                 int number = configured?.number ?? 0;
                 selection = new CardUseSelection(ownerPlayerId, number);
                 return number is >= 1 and <= 6;
+            }
+
+            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectDirection)
+            {
+                int direction = configured?.number ?? 0;
+                selection = new CardUseSelection(ownerPlayerId, direction);
+                return direction is -1 or 1;
             }
 
             if (configured == null || configured.playerId < 0)
@@ -1053,6 +1076,7 @@ namespace Runtime.Game.Debugging
         public int activePopstarCount = -1;
         public int toiletGhostTriggerCount = -1;
         public int activeEvenTileCount = -1;
+        public int totalHandCount = -1;
     }
 
     [Serializable]

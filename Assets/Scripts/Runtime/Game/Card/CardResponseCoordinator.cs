@@ -496,6 +496,9 @@ namespace Runtime.Game.Card
             if (mode == CardTargetSelector.CardTargetSelectionMode.Self)
                 return selection.PlayerId == ownerPlayerId && selection.TileIndex < 0;
 
+            if (mode == CardTargetSelector.CardTargetSelectionMode.SelectDirection)
+                return selection.PlayerId == ownerPlayerId && selection.TileIndex is -1 or 1;
+
             if (mode == CardTargetSelector.CardTargetSelectionMode.SelectNumber)
             {
                 return selection.PlayerId == ownerPlayerId &&

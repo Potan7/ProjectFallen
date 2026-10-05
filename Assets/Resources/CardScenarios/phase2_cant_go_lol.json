@@ -3,7 +3,8 @@
   "turnPlayerId": 0,
   "players": [
     { "playerId": 0, "position": 0, "hand": ["core:cant_go_lol"] },
-    { "playerId": 1, "position": 20, "hand": [] }
+    { "playerId": 1, "position": 20, "hand": [] },
+    { "playerId": 2, "position": 0, "hand": [] }
   ],
   "actions": [
     {
@@ -12,6 +13,9 @@
       "card": "core:cant_go_lol",
       "selection": { "playerId": 1 }
     },
+    { "type": "nextTurn" },
+    { "type": "nextTurn" },
+    { "type": "nextTurn" },
     { "type": "nextTurn" },
     { "type": "nextTurn" },
     { "type": "nextTurn" },

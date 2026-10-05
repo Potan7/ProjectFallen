@@ -35,6 +35,7 @@ namespace Runtime.Game.Card
         private readonly GameSessionSettings _sessionSettings;
         private readonly GameLogService _gameLogService;
         private readonly CardResponseCoordinator _responseCoordinator;
+        private readonly Phase5CardStateService _phase5State;
 
         private int _nextCardPlayId = 1;
         private bool _actionCardUsedThisTurn;
@@ -64,7 +65,8 @@ namespace Runtime.Game.Card
             UICardTargetSelector uiTargetSelector,
             GameSessionSettings sessionSettings,
             GameLogService gameLogService,
-            CardResponseCoordinator responseCoordinator)
+            CardResponseCoordinator responseCoordinator,
+            Phase5CardStateService phase5State)
         {
             _gameFlowService = gameFlowService;
             _cardDatabase = cardDatabase;
@@ -82,6 +84,7 @@ namespace Runtime.Game.Card
             _sessionSettings = sessionSettings;
             _gameLogService = gameLogService;
             _responseCoordinator = responseCoordinator;
+            _phase5State = phase5State;
         }
 
         public async UniTask<CardUseSelection> ClientPrepareTargetAsync(
@@ -161,6 +164,12 @@ namespace Runtime.Game.Card
             {
                 if (selectionMode == CardTargetSelector.CardTargetSelectionMode.Self)
                     return new CardUseSelection(localPlayerId);
+
+                if (selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectDirection)
+                {
+                    int choice = await _uiTargetSelector.SelectChoiceAsync(Phase4ChoicePrompt.PotatoDirection, cancellationToken);
+                    return new CardUseSelection(localPlayerId, choice == 0 ? -1 : 1);
+                }
 
                 if (selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectNumber)
                 {
@@ -329,7 +338,7 @@ namespace Runtime.Game.Card
                     card.actionCardLimitBehavior == ActionCardLimitBehavior.Consume)
                 {
                     _actionCardUsedThisTurn = true;
-                    gameStateBroadcaster.BroadcastActionCardLimitReached(true);
+                    gameStateBroadcaster.BroadcastActionCardLimitReached(!IsActionLimitDisabled());
                 }
 
                 _gameLogService.BroadcastResolved(
@@ -348,7 +357,8 @@ namespace Runtime.Game.Card
                 if (!result.Succeeded)
                     return false;
 
-                if (card.actionCardLimitBehavior == ActionCardLimitBehavior.DisableForTurn)
+                if (card.actionCardLimitBehavior == ActionCardLimitBehavior.DisableForTurn ||
+                    _phase5State.IsLawless(player.PlayerId))
                 {
                     _actionCardLimitDisabledThisTurn = true;
                     gameStateBroadcaster.BroadcastActionCardLimitReached(false);
@@ -420,8 +430,11 @@ namespace Runtime.Game.Card
                 return true;
             }
 
-            return !_actionCardUsedThisTurn || _actionCardLimitDisabledThisTurn;
+            return !_actionCardUsedThisTurn || IsActionLimitDisabled();
         }
+
+        private bool IsActionLimitDisabled() => _actionCardLimitDisabledThisTurn ||
+            _phase5State.IsLawless(_gameFlowService.CurrentTurnPlayerId.CurrentValue);
 
         public bool ClientCanUseTurnCard(int handCardInstanceId, int playerId)
         {
@@ -439,6 +452,11 @@ namespace Runtime.Game.Card
 
                 if (card.cardType == CardType.Counter)
                     return false;
+
+                for (int conditionIndex = 0; conditionIndex < (card.useConditions?.Count ?? 0); conditionIndex++)
+                    if (card.useConditions[conditionIndex] is AtStartTileCondition &&
+                        (!_uiState.PlayerPositions.TryGetValue(playerId, out int position) || position != 0))
+                        return false;
 
                 return card.cardType != CardType.Normal ||
                        card.actionCardLimitBehavior != ActionCardLimitBehavior.Consume ||

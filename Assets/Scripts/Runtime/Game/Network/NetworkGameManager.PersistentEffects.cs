@@ -14,18 +14,23 @@ namespace Runtime.Game.Network
         private readonly SyncVar<PersistentCardEffectState[]> _syncPersistentEffects = new(Array.Empty<PersistentCardEffectState>());
         private Phase2CardStateService _phase2CardState;
         private MovementRangeEffectService _rangeEffects;
+        private Phase5CardStateService _phase5CardState;
 
         [Inject]
-        public void ConstructPersistentEffects(Phase2CardStateService phase2CardState, MovementRangeEffectService rangeEffects)
+        public void ConstructPersistentEffects(Phase2CardStateService phase2CardState, MovementRangeEffectService rangeEffects, Phase5CardStateService phase5CardState)
         {
             if (_phase2CardState != null)
                 _phase2CardState.PersistentEffectsChanged -= OnPersistentEffectsChanged;
             if (_rangeEffects != null)
                 _rangeEffects.Changed -= OnPersistentEffectsChanged;
+            if (_phase5CardState != null)
+                _phase5CardState.Changed -= OnPersistentEffectsChanged;
             _phase2CardState = phase2CardState;
             _rangeEffects = rangeEffects;
+            _phase5CardState = phase5CardState;
             _phase2CardState.PersistentEffectsChanged += OnPersistentEffectsChanged;
             _rangeEffects.Changed += OnPersistentEffectsChanged;
+            _phase5CardState.Changed += OnPersistentEffectsChanged;
         }
 
         [Server]
@@ -34,6 +39,7 @@ namespace Runtime.Game.Network
             var effects = new List<PersistentCardEffectState>();
             _phase2CardState?.CollectPersistentEffects(effects);
             _rangeEffects?.CollectPersistentEffects(effects);
+            _phase5CardState?.CollectPersistentEffects(effects);
             foreach (int playerId in _playerRegistry.GetSortedPlayerIds())
                 if (_playerRegistry.TryGet(playerId, out NetworkPlayer player))
                     player.CollectPersistentEffects(effects);

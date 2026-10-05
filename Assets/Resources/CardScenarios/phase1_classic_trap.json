@@ -11,7 +11,8 @@
       "playerId": 1,
       "position": 3,
       "hand": ["core:move_card", "core:draw_card"]
-    }
+    },
+    { "playerId": 2, "position": 0, "hand": [] }
   ],
   "actions": [
     {

@@ -11,17 +11,20 @@ namespace Runtime.Game.GameFlow
         private readonly NetworkPlayerRegistry _players;
         private readonly PlayerStatisticsService _statistics;
         private readonly MovementRangeEffectService _rangeEffects;
+        private readonly Card.Phase5CardStateService _phase5State;
 
         public PlayerMovementService(
             IBoardService boardService,
             NetworkPlayerRegistry players,
             PlayerStatisticsService statistics,
-            MovementRangeEffectService rangeEffects)
+            MovementRangeEffectService rangeEffects,
+            Card.Phase5CardStateService phase5State)
         {
             _boardService = boardService;
             _players = players;
             _statistics = statistics;
             _rangeEffects = rangeEffects;
+            _phase5State = phase5State;
         }
 
         public bool TryMoveBy(int playerId, int amount, MovementType moveType, out PlayerMovementData movement)
@@ -86,6 +89,7 @@ namespace Runtime.Game.GameFlow
             }
 
             player.ServerSetPosition(destination);
+            if (currentPosition != destination) _phase5State.ProcessArrival(player.PlayerId, destination);
             _statistics.RecordMovement(player.PlayerId, currentPosition, destination);
 
             if (followers != null)
@@ -105,6 +109,7 @@ namespace Runtime.Game.GameFlow
                         continue;
 
                     follower.ServerSetPosition(to);
+                    _phase5State.ProcessArrival(follower.PlayerId, to);
                     _statistics.RecordMovement(follower.PlayerId, from, to);
                     additional.Add(new PlayerMovementData
                     {

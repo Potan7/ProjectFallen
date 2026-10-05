@@ -25,6 +25,7 @@ namespace Runtime.Game.GameFlow
         private readonly IMovementPresentationDispatcher _movementDispatcher;
         private readonly BoardSlotResolver _boardSlotResolver;
         private readonly VictoryService _victory;
+        private readonly Phase5CardStateService _phase5State;
         public TurnStartService(
             DraftService draftService,
             NetworkPlayerRegistry players,
@@ -36,7 +37,8 @@ namespace Runtime.Game.GameFlow
             CardFlowService cardFlow,
             IMovementPresentationDispatcher movementDispatcher,
             BoardSlotResolver boardSlotResolver,
-            VictoryService victory)
+            VictoryService victory,
+            Phase5CardStateService phase5State)
         {
             _draftService = draftService;
             _players = players;
@@ -49,6 +51,7 @@ namespace Runtime.Game.GameFlow
             _movementDispatcher = movementDispatcher;
             _boardSlotResolver = boardSlotResolver;
             _victory = victory;
+            _phase5State = phase5State;
         }
 
         /// <summary>
@@ -60,10 +63,12 @@ namespace Runtime.Game.GameFlow
             INetworkGameStateBroadcaster gameBroadcaster = null,
             INetworkMovementBroadcaster movementBroadcaster = null)
         {
+            if (_phase5State.ProcessTurnStarted(gameBroadcaster)) return false;
             _rangeEffects.ProcessTurnStarted(playerId);
             if (!_players.TryGet(playerId, out NetworkPlayer player))
                 return false;
 
+            await RefreshLawlessHandAsync(playerId, gameBroadcaster);
             if (await ResolveCantGoAsync(
                     playerId,
                     null,
@@ -71,6 +76,8 @@ namespace Runtime.Game.GameFlow
                     movementBroadcaster))
                 return true;
 
+            // 무법지대의 5장 교체가 해당 플레이어의 턴 드래프트를 대체합니다.
+            if (_phase5State.IsLawless(playerId)) return false;
             string namespaceId = await _draftService.SelectCardAsync(
                 playerId,
                 CardPoolIds.TurnDraft,
@@ -80,18 +87,33 @@ namespace Runtime.Game.GameFlow
             return false;
         }
 
-        public UniTask<bool> HandleScenarioTurnStartedAsync(
+        public async UniTask<bool> HandleScenarioTurnStartedAsync(
             int playerId,
             int? forcedDiceSum,
             INetworkGameStateBroadcaster gameBroadcaster,
             INetworkMovementBroadcaster movementBroadcaster)
         {
+            if (_phase5State.ProcessTurnStarted(gameBroadcaster)) return false;
             _rangeEffects.ProcessTurnStarted(playerId);
-            return ResolveCantGoAsync(
+            await RefreshLawlessHandAsync(playerId, gameBroadcaster);
+            bool skipped = await ResolveCantGoAsync(
                 playerId,
                 forcedDiceSum,
                 gameBroadcaster,
                 movementBroadcaster);
+            return skipped;
+        }
+
+        private async UniTask RefreshLawlessHandAsync(int playerId, INetworkGameStateBroadcaster broadcaster)
+        {
+            if (!_phase5State.IsLawless(playerId)) return;
+            var output = new GameplayResolutionOutput();
+            _phase5State.RefreshLawlessHand(playerId, output);
+            await _trapResolver.ResolveDiscardCheckpointsAsync(output, broadcaster == null ? null :
+                (trap, subject) => _cardFlow.ServerConfirmTrapActivationAsync(trap, subject, _players.Count, broadcaster));
+            broadcaster?.BroadcastActionCardLimitReached(false);
+            foreach (var trap in output.ConsumedTraps) broadcaster?.BroadcastTrapRemoval(trap);
+            foreach (string log in output.GameLogs) broadcaster?.BroadcastGameLog(log);
         }
 
         private async UniTask<bool> ResolveCantGoAsync(

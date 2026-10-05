@@ -456,6 +456,11 @@ namespace Runtime.Game.UI.GamePlay
                     "주사위 결과의 홀짝을 예측하세요.\n\n적중  +3칸 이동 및 카드 1장 획득\n실패  -2칸 이동 및 카드 1장 버림\n\n10초 안에 선택하지 않으면 짝수를 선택합니다.",
                     "짝수",
                     "홀수"),
+                Phase4ChoicePrompt.PotatoDirection => (
+                    "병든 감자",
+                    "이동 방향을 선택하세요. 도착한 칸의 함정은 발동합니다.",
+                    "-1칸 후퇴",
+                    "+1칸 전진"),
                 _ => throw new ArgumentOutOfRangeException(nameof(prompt), prompt, null),
             };
 

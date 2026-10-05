@@ -15,11 +15,13 @@ namespace ProjectFallen.Editor.Card.Import
             new(StringComparer.OrdinalIgnoreCase)
             {
                 "always", "selectedPlayerIsOther", "cooperationReady",
+                "atStartTile",
             };
         private static readonly HashSet<string> TargetKinds =
             new(StringComparer.OrdinalIgnoreCase)
             {
                 "self", "selectedPlayer", "selectedBoardTile", "dicePrediction",
+                "potatoDirection",
             };
         private static readonly HashSet<string> EffectKinds =
             new(StringComparer.OrdinalIgnoreCase)
@@ -33,6 +35,7 @@ namespace ProjectFallen.Editor.Card.Import
                 "stealRandomHostCard", "armToiletGhost",
                 "resolvePrisonersDilemma", "armEvenTile",
                 "stealTargetPlayerCard",
+                "greatDepression", "armLawless", "armRedButton", "movePotato",
             };
         private static readonly HashSet<string> DelayedTrapEffectKinds =
             new(StringComparer.OrdinalIgnoreCase)

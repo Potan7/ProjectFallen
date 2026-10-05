@@ -26,9 +26,18 @@ for (int i = 0; i < slots.arraySize; i++)
                 throw new System.Exception("Marker must retain its scale on corner tiles.");
             if (marker.GetComponentsInChildren<UnityEngine.Collider>().Length != 0)
                 throw new System.Exception("Marker must not block tile clicks.");
+            var block = new UnityEngine.MaterialPropertyBlock();
+            var renderers = marker.GetComponentsInChildren<UnityEngine.MeshRenderer>();
+            if (renderers.Length == 0) throw new System.Exception("Marker must have a visible renderer.");
+            foreach (var renderer in renderers)
+            {
+                renderer.GetPropertyBlock(block);
+                if (block.GetColor("_BaseColor") != slot.DisplayColor || block.GetColor("_Color") != slot.DisplayColor)
+                    throw new System.Exception("Marker must display its slot color, including the purple wild tile.");
+            }
         }
         finally { UnityEngine.Object.DestroyImmediate(tile.gameObject); }
     }
     checkedMarkers++;
 }
-return "PASS: " + checkedMarkers + " special marker types, normal tile exclusion, corner scale and unobstructed input.";
+return "PASS: " + checkedMarkers + " special marker types, slot colors, normal tile exclusion, corner scale and unobstructed input.";

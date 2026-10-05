@@ -3,7 +3,8 @@
   "turnPlayerId": 0,
   "players": [
     { "playerId": 0, "position": 0, "hand": ["core:this_is_even"] },
-    { "playerId": 1, "position": 0, "hand": [] }
+    { "playerId": 1, "position": 0, "hand": [] },
+    { "playerId": 2, "position": 0, "hand": [] }
   ],
   "actions": [
     {
