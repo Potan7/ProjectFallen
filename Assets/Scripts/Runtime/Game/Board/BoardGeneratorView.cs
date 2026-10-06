@@ -300,7 +300,7 @@ namespace Runtime.Game.Board
                 newPiece.name = $"Player_{playerId}";
 #endif
                 _container.InjectGameObject(newPiece.gameObject);
-                newPiece.Initialize(playerId, _playerPieceClickAction);
+                newPiece.Initialize(playerId, orderedPlayers[playerIndex].PlayerColor, _playerPieceClickAction);
                 
                 // _playerPieces[playerId] = newPiece;
                 var playerBoardInfo = PlayerBoardInfos[playerId];

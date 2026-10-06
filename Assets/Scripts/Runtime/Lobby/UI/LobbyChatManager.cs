@@ -6,7 +6,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
 using R3;
-using Runtime.Shared;
 
 namespace Runtime.Lobby.UI
 {
@@ -39,7 +38,7 @@ namespace Runtime.Lobby.UI
                 .Subscribe(this, (message, chat) => chat.AddChatMessage(
                     message.SenderName, message.Message,
                     message.SenderClientId == chat._lobbyNetworkManager.LocalConnection.ClientId,
-                    message.PlayerIndex))
+                    message.PlayerColor))
                 .AddTo(destroyCancellationToken);
         }
 
@@ -73,14 +72,14 @@ namespace Runtime.Lobby.UI
             chatInputField.ActivateInputField();
         }
 
-        public void AddChatMessage(string user, string message, bool isLocal = false, int playerIndex = 0)
+        public void AddChatMessage(string user, string message, bool isLocal = false, Color? playerColor = null)
         {
             if (string.IsNullOrWhiteSpace(message))
                 return;
 
             RebuildLayout();
             bool followLatest = IsAtLatest;
-            string nameColor = ColorUtility.ToHtmlStringRGB(PlayerColors.GetColor(playerIndex));
+            string nameColor = ColorUtility.ToHtmlStringRGB(playerColor ?? Color.white);
             string ownLabel = isLocal ? " · 나" : "";
             _messages.Enqueue(
                 $"<color=#{nameColor}><b>{EscapeMarkup(user)}{ownLabel}</b></color>\n{EscapeMarkup(message)}");

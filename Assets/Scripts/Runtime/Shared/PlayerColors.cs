@@ -4,8 +4,8 @@ namespace Runtime.Shared
 {
     public static class PlayerColors
     {
-        // 접속 ID가 아닌 로스터 순서(게임의 레인 번호)로 색을 선택합니다.
-        public static Color GetColor(int playerIndex) => playerIndex switch
+        // 최초 배정에만 사용하고, 표시할 때는 플레이어 정보에 저장된 색을 읽습니다.
+        public static Color GetDefaultColor(int playerIndex) => playerIndex switch
         {
             0 => Color.red,
             1 => Color.blue,

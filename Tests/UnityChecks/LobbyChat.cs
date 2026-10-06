@@ -59,9 +59,16 @@ try
     UnityEngine.Color[] expectedColors = { UnityEngine.Color.red, UnityEngine.Color.blue, UnityEngine.Color.green, UnityEngine.Color.yellow };
     for (int i = 0; i < expectedColors.Length; i++)
     {
-        chat.AddChatMessage("색상 " + i, "게임 말과 동일한 색", i % 2 == 0, i);
+        chat.AddChatMessage("색상 " + i, "게임 말과 동일한 색", i % 2 == 0, expectedColors[i]);
         Check(text.text.Contains("<color=#" + UnityEngine.ColorUtility.ToHtmlStringRGB(expectedColors[i]) + "><b>색상 " + i), "Chat names must use game player colors regardless of local ownership.");
     }
+    var customColor = new UnityEngine.Color(0.3f, 0.7f, 0.5f);
+    var lobbyPlayer = new Runtime.Shared.LobbyPlayerInfo(27, "사용자 지정", UnityEngine.Color.red);
+    lobbyPlayer.PlayerColor = customColor;
+    var gamePlayer = new Runtime.Shared.PlayerInfo(lobbyPlayer, 3);
+    Check(gamePlayer.PlayerColor == customColor, "Lobby-to-game conversion must preserve stored color instead of recomputing it from play order.");
+    chat.AddChatMessage(gamePlayer.PlayerName, "저장된 색 사용", true, gamePlayer.PlayerColor);
+    Check(text.text.Contains("<color=#" + UnityEngine.ColorUtility.ToHtmlStringRGB(customColor) + "><b>사용자 지정"), "Chat must display a custom stored player color.");
 }
 finally
 {

@@ -30,11 +30,11 @@ namespace Runtime.Lobby
 
         public const int MaxChatMessageLength = 200;
         private const double ChatSendInterval = 0.5;
-        private readonly Subject<(int SenderClientId, int PlayerIndex, string SenderName, string Message)> _chatMessages = new();
+        private readonly Subject<(int SenderClientId, Color PlayerColor, string SenderName, string Message)> _chatMessages = new();
         private readonly Dictionary<int, double> _nextChatTimes = new();
         private double _nextLocalChatTime;
 
-        public Observable<(int SenderClientId, int PlayerIndex, string SenderName, string Message)> OnChatMessageReceived => _chatMessages;
+        public Observable<(int SenderClientId, Color PlayerColor, string SenderName, string Message)> OnChatMessageReceived => _chatMessages;
         public bool CanSendChat => IsClientInitialized && Time.unscaledTimeAsDouble >= _nextLocalChatTime;
 
         public bool AreAllPlayersReady
@@ -301,7 +301,31 @@ namespace Runtime.Lobby
                 }
             }
             
-            PlayerInfos.Add(new LobbyPlayerInfo(argsConnection.ClientId, $"Player {argsConnection.ClientId}"));
+            PlayerInfos.Add(new LobbyPlayerInfo(
+                argsConnection.ClientId,
+                $"Player {argsConnection.ClientId}",
+                GetInitialPlayerColor(argsConnection.ClientId)));
+        }
+
+        private Color GetInitialPlayerColor(int clientId)
+        {
+            // 게임에서 로비로 돌아와도 이미 저장된 색을 유지합니다.
+            if (_networkSession.Mode == GameSessionMode.Online && _networkSession.PlayerInfos != null)
+            {
+                foreach (PlayerInfo player in _networkSession.PlayerInfos)
+                {
+                    if (player.PlayerId == clientId)
+                        return player.PlayerColor;
+                }
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Color color = PlayerColors.GetDefaultColor(i);
+                if (!PlayerInfos.Any(player => player.PlayerColor == color))
+                    return color;
+            }
+            return Color.white;
         }
 
         /// <summary>
@@ -483,18 +507,18 @@ namespace Runtime.Lobby
                     name = $"Player {caller.ClientId}";
                 string text = message.Replace('\r', ' ').Replace('\n', ' ').Trim();
                 _nextChatTimes[caller.ClientId] = now + ChatSendInterval;
-                RpcReceiveChatMessage(caller.ClientId, i, name, text);
+                RpcReceiveChatMessage(caller.ClientId, PlayerInfos[i].PlayerColor, name, text);
                 return;
             }
         }
         
         [ObserversRpc]
-        private void RpcReceiveChatMessage(int senderClientId, int playerIndex, string senderName, string message)
+        private void RpcReceiveChatMessage(int senderClientId, Color playerColor, string senderName, string message)
         {
             if (!IsClientInitialized || string.IsNullOrWhiteSpace(message))
                 return;
 
-            _chatMessages.OnNext((senderClientId, playerIndex, senderName, message));
+            _chatMessages.OnNext((senderClientId, playerColor, senderName, message));
         }
     }
 }
