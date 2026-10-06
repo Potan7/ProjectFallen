@@ -119,7 +119,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
                 })
                 .AddTo(destroyCancellationToken);
 
-            Color pieceColor = GetPieceColor(
+            Color pieceColor = Runtime.Shared.PlayerColors.GetColor(
                 _boardGenerator.GetPlayerBoardInfo(PlayerId).PlayerLine);
             var propBlock = new MaterialPropertyBlock();
             for (int i = 0; i < pieceRenderers.Length; i++)
@@ -377,15 +377,5 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         #endregion
 
-        private static Color GetPieceColor(int playerLine)
-        {
-            return playerLine switch
-            {
-                0 => Color.red,
-                1 => Color.blue,
-                2 => Color.green,
-                _ => Color.yellow,
-            };
-        }
     }
 }

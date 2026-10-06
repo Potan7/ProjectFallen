@@ -11,6 +11,7 @@ using Cysharp.Threading.Tasks;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using Potan.CoreUtils;
+using R3;
 using Runtime.Shared;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -26,6 +27,15 @@ namespace Runtime.Lobby
         [SerializeField] private SceneReference mainMenuScene;
 
         public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
+
+        public const int MaxChatMessageLength = 200;
+        private const double ChatSendInterval = 0.5;
+        private readonly Subject<(int SenderClientId, int PlayerIndex, string SenderName, string Message)> _chatMessages = new();
+        private readonly Dictionary<int, double> _nextChatTimes = new();
+        private double _nextLocalChatTime;
+
+        public Observable<(int SenderClientId, int PlayerIndex, string SenderName, string Message)> OnChatMessageReceived => _chatMessages;
+        public bool CanSendChat => IsClientInitialized && Time.unscaledTimeAsDouble >= _nextLocalChatTime;
 
         public bool AreAllPlayersReady
         {
@@ -65,6 +75,7 @@ namespace Runtime.Lobby
             _cardCatalogService = cardCatalogService;
         }
 
+        // 서버 시작 시, 이미 연결된 클라이언트들을 로비 명단에 추가하고, 연결 상태 이벤트를 구독합니다.
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -77,6 +88,7 @@ namespace Runtime.Lobby
                 ServerAddPlayer(connection);
         }
 
+        // 클라이언트 시작 시, 연결 상태 이벤트를 구독하고, 로비 명단을 업데이트하며, 카드 카탈로그를 제출합니다.
         public override void OnStartClient()
         {
             base.OnStartClient();
@@ -88,6 +100,7 @@ namespace Runtime.Lobby
             SubmitCardCatalogWhenReadyAsync(destroyCancellationToken).Forget();
         }
 
+        // 카드 카탈로그가 준비될 때까지 기다린 후, 서버에 제출합니다.
         private async UniTask SubmitCardCatalogWhenReadyAsync(
             System.Threading.CancellationToken cancellationToken)
         {
@@ -102,6 +115,7 @@ namespace Runtime.Lobby
             CmdSubmitPlayerProfile(_cardCatalogService.CatalogHash, _networkSession.LocalPlayerName);
         }
 
+        // 서버에 플레이어 프로필을 제출하는 명령입니다. 소유권이 필요하지 않으며, 호출자 연결이 유효한지 확인합니다.
         [ServerRpc(RequireOwnership = false)]
         private void CmdSubmitPlayerProfile(
             CardCatalogHash catalogHash,
@@ -126,7 +140,7 @@ namespace Runtime.Lobby
                 PlayerInfos[i] = playerInfo;
                 if (!isValid)
                 {
-                    Debug.LogWarning(
+                    DevLog.LogWarning(
                         $"[LobbyNetworkManager] Card catalog mismatch for client " +
                         $"{caller.ClientId}. Server={_cardCatalogService.CatalogHash}, " +
                         $"Client={catalogHash}.");
@@ -135,9 +149,10 @@ namespace Runtime.Lobby
                 return;
             }
         }
-
+        
         private void OnDestroy()
         {
+            _chatMessages.Dispose();
             if (_isPlayerInfosSubscribed)
             {
                 PlayerInfos.OnChange -= OnPlayerInfosChanged;
@@ -154,7 +169,7 @@ namespace Runtime.Lobby
                 InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             }
         }
-
+        
         private void OnPlayerInfosChanged(
             SyncListOperation operation,
             int index,
@@ -167,19 +182,19 @@ namespace Runtime.Lobby
 
             UpdateNetworkSessionPlayerInfos();
         }
-
+        
         private void UpdateNetworkSessionPlayerInfos()
         {
             _networkSession.SetLobbyPlayerInfos(PlayerInfos);
             _playerControlRegistry.Configure(_networkSession.PlayerInfos);
         }
-
+        
         public void ToggleReady()
         {
             if (IsClientInitialized)
                 CmdToggleReady();
         }
-
+        
         public bool CanKickPlayer(int playerId)
         {
             return IsServerInitialized &&
@@ -188,13 +203,13 @@ namespace Runtime.Lobby
                        out NetworkConnection connection) &&
                    !connection.IsLocalClient;
         }
-
+        
         public void KickPlayer(int playerId)
         {
             if (IsClientInitialized)
                 CmdKickPlayer(playerId);
         }
-
+        
         [ServerRpc(RequireOwnership = false)]
         private void CmdToggleReady(NetworkConnection caller = null)
         {
@@ -213,6 +228,9 @@ namespace Runtime.Lobby
             }
         }
 
+        /// <summary>
+        /// 서버 명령으로 특정 플레이어를 강퇴합니다. 호출자 연결이 유효한지 확인하고, 로컬 클라이언트는 강퇴할 수 없습니다.
+        /// </summary>
         [ServerRpc(RequireOwnership = false)]
         private void CmdKickPlayer(int playerId, NetworkConnection caller = null)
         {
@@ -228,6 +246,9 @@ namespace Runtime.Lobby
             target.Disconnect(true);
         }
 
+        /// <summary>
+        /// 클라이언트 연결 상태가 변경될 때 호출되는 콜백입니다.
+        /// </summary>
         private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
             DevLog.LogColor($"connection state changed to {args.ConnectionState}.", Color.cyan, this);
@@ -241,6 +262,11 @@ namespace Runtime.Lobby
             }
         }
 
+        /// <summary>
+        /// 원격 클라이언트 연결 상태가 변경될 때 호출되는 콜백입니다.
+        /// </summary>
+        /// <param name="conn">연결된 클라이언트의 연결 정보</param>
+        /// <param name="args">연결 상태 변경에 대한 정보</param>
         private void OnRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
         {
             int clientId = conn.ClientId;
@@ -259,6 +285,10 @@ namespace Runtime.Lobby
             }
         }
 
+        /// <summary>
+        /// 서버에 플레이어를 추가합니다.
+        /// </summary>
+        /// <param name="argsConnection">추가할 클라이언트의 연결 정보</param>
         [Server]
         private void ServerAddPlayer(NetworkConnection argsConnection)
         {
@@ -274,10 +304,14 @@ namespace Runtime.Lobby
             PlayerInfos.Add(new LobbyPlayerInfo(argsConnection.ClientId, $"Player {argsConnection.ClientId}"));
         }
 
+        /// <summary>
+        /// 서버에서 플레이어를 제거합니다.
+        /// </summary>
         [Server]
         private void ServerRemovePlayer(NetworkConnection argsConnection)
         {
             int targetId = argsConnection.ClientId;
+            _nextChatTimes.Remove(targetId);
             for (int i = 0; i < PlayerInfos.Count; i++)
             {
                 if (PlayerInfos[i].PlayerId == targetId)
@@ -289,6 +323,10 @@ namespace Runtime.Lobby
             DevLog.LogWarning($"Player with ID {targetId} not found in the lobby.", this);
         }
 
+        /// <summary>
+        /// 게임 씬을 로드합니다. 서버에서만 호출 가능하며, 게임 씬 참조가 설정되어 있어야 합니다.
+        /// </summary>
+        /// <returns></returns>
         [Server]
         public bool LoadGameScene()
         {
@@ -315,6 +353,10 @@ namespace Runtime.Lobby
             // InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
         }
 
+        /// <summary>
+        /// 시나리오 테스트용으로 모든 플레이어를 준비 상태로 설정하고 게임 씬을 로드합니다. 개발 빌드에서만 동작합니다.
+        /// </summary>
+        /// <returns></returns>
         [Server]
         public bool LoadGameSceneForScenario()
         {
@@ -332,6 +374,11 @@ namespace Runtime.Lobby
 #endif
         }
 
+        /// <summary>
+        /// 로컬 핫시트 게임을 시작합니다. 개발 빌드에서만 동작하며, 서버에서만 호출 가능합니다. 플레이어 수는 2~4명이어야 합니다.
+        /// </summary>
+        /// <param name="playerCount"></param>
+        /// <returns></returns>
         [Server]
         public bool LoadLocalHotseatGame(int playerCount)
         {
@@ -383,6 +430,9 @@ namespace Runtime.Lobby
 #endif
         }
 
+        /// <summary>
+        /// 로비를 종료하고 서버 또는 클라이언트 연결을 종료합니다. 서버인 경우 모든 클라이언트를 강제 종료하고 서버를 중지하며, 클라이언트인 경우 서버와의 연결을 종료합니다.
+        /// </summary>
         public void ExitLobby()
         {
             if (IsServerInitialized)
@@ -399,6 +449,52 @@ namespace Runtime.Lobby
                 // 클라이언트인 경우, 서버와의 연결을 종료
                 InstanceFinder.ClientManager.StopConnection();
             }
+        }
+        
+        public bool SendChatMessage(string message)
+        {
+            if (!CanSendChat || string.IsNullOrWhiteSpace(message) || message.Length > MaxChatMessageLength)
+                return false;
+
+            _nextLocalChatTime = Time.unscaledTimeAsDouble + ChatSendInterval;
+            CmdSendChatMessage(message);
+            return true;
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdSendChatMessage(string message, NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid || !caller.IsActive ||
+                string.IsNullOrWhiteSpace(message) || message.Length > MaxChatMessageLength)
+                return;
+
+            double now = Time.unscaledTimeAsDouble;
+            if (_nextChatTimes.TryGetValue(caller.ClientId, out double nextTime) && now < nextTime)
+                return;
+
+            // 서버 명단에서 발신자를 확정해 이름 위조와 클라이언트 명단 갱신 순서에 의존하지 않습니다.
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                if (PlayerInfos[i].PlayerId != caller.ClientId)
+                    continue;
+
+                string name = PlayerInfos[i].PlayerName;
+                if (string.IsNullOrWhiteSpace(name))
+                    name = $"Player {caller.ClientId}";
+                string text = message.Replace('\r', ' ').Replace('\n', ' ').Trim();
+                _nextChatTimes[caller.ClientId] = now + ChatSendInterval;
+                RpcReceiveChatMessage(caller.ClientId, i, name, text);
+                return;
+            }
+        }
+        
+        [ObserversRpc]
+        private void RpcReceiveChatMessage(int senderClientId, int playerIndex, string senderName, string message)
+        {
+            if (!IsClientInitialized || string.IsNullOrWhiteSpace(message))
+                return;
+
+            _chatMessages.OnNext((senderClientId, playerIndex, senderName, message));
         }
     }
 }
