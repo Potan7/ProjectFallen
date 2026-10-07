@@ -103,6 +103,7 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         public void Initialize(
             int playerId,
+            Color playerColor,
             Action<PlayerPieceView> onClicked)
         {
             PlayerId = playerId;
@@ -119,8 +120,6 @@ namespace Runtime.Game.Presentation.PlayerPiece
                 })
                 .AddTo(destroyCancellationToken);
 
-            Color pieceColor = GetPieceColor(
-                _boardGenerator.GetPlayerBoardInfo(PlayerId).PlayerLine);
             var propBlock = new MaterialPropertyBlock();
             for (int i = 0; i < pieceRenderers.Length; i++)
             {
@@ -128,8 +127,8 @@ namespace Runtime.Game.Presentation.PlayerPiece
                     continue;
 
                 pieceRenderers[i].GetPropertyBlock(propBlock);
-                propBlock.SetColor("_BaseColor", pieceColor);
-                propBlock.SetColor("_Color", pieceColor);
+                propBlock.SetColor("_BaseColor", playerColor);
+                propBlock.SetColor("_Color", playerColor);
                 pieceRenderers[i].SetPropertyBlock(propBlock);
             }
 
@@ -377,15 +376,5 @@ namespace Runtime.Game.Presentation.PlayerPiece
 
         #endregion
 
-        private static Color GetPieceColor(int playerLine)
-        {
-            return playerLine switch
-            {
-                0 => Color.red,
-                1 => Color.blue,
-                2 => Color.green,
-                _ => Color.yellow,
-            };
-        }
     }
 }

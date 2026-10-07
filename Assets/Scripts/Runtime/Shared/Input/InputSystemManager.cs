@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -36,6 +36,11 @@ namespace Runtime.Shared.Input
 
         private readonly Subject<Unit> _menuPressed = new();
         public Observable<Unit> OnMenuPressed => _menuPressed;
+        private readonly Subject<Unit> _chatPressed = new();
+        public Observable<Unit> OnChatPressed => _chatPressed;
+        public bool IsChatInputActive { get; private set; }
+        private bool _inputEnabled = true;
+
 
         public InputSystemManager()
         {
@@ -54,6 +59,7 @@ namespace Runtime.Shared.Input
             _inputActions.Player.Move.performed += OnCameraMovePerformed;
             _inputActions.Player.Move.canceled += OnCameraMoveCanceled;
             _inputActions.Player.Menu.performed += OnMenuPerformed;
+            _inputActions.Player.Chat.performed += OnChatPerformed;
 
             _inputActions.Enable();
         }
@@ -82,14 +88,33 @@ namespace Runtime.Shared.Input
         private void OnMenuPerformed(InputAction.CallbackContext ctx)
             => _menuPressed.OnNext(Unit.Default);
 
+        private void OnChatPerformed(InputAction.CallbackContext ctx)
+            => _chatPressed.OnNext(Unit.Default);
+
+        public void SetChatInputActive(bool active)
+        {
+            IsChatInputActive = active;
+            // 텍스트 입력과 ESC를 위해 키보드 장치와 UI 액션은 유지합니다.
+            if (active)
+            {
+                _inputActions.Player.Disable();
+                _cameraMoveInput.Value = Vector2.zero;
+            }
+            else if (_inputEnabled)
+                _inputActions.Player.Enable();
+        }
+
         public void SetInputEnabled(bool enabled)
         {
+            _inputEnabled = enabled;
             if (enabled)
             {
                 if (_keyboardDisabled && Keyboard.current != null)
                     InputSystem.EnableDevice(Keyboard.current);
                 _keyboardDisabled = false;
                 _inputActions.Enable();
+                if (IsChatInputActive)
+                    _inputActions.Player.Disable();
                 return;
             }
 
@@ -122,6 +147,7 @@ namespace Runtime.Shared.Input
                 _inputActions.Player.Move.performed -= OnCameraMovePerformed;
                 _inputActions.Player.Move.canceled -= OnCameraMoveCanceled;
                 _inputActions.Player.Menu.performed -= OnMenuPerformed;
+                _inputActions.Player.Chat.performed -= OnChatPerformed;
 
                 _inputActions.Disable();
                 _inputActions.Dispose();
@@ -136,6 +162,7 @@ namespace Runtime.Shared.Input
             _isRightButtonPressed.Dispose();
             _cameraMoveInput.Dispose();
             _menuPressed.Dispose();
+            _chatPressed.Dispose();
         }
     }
 }

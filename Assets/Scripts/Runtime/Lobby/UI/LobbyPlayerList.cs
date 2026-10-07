@@ -1,7 +1,5 @@
-﻿using System;
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
-using Potan.CoreUtils;
 using Runtime.Shared;
 using UnityEngine;
 using VContainer;
@@ -11,83 +9,53 @@ namespace Runtime.Lobby.UI
     public class LobbyPlayerList : MonoBehaviour
     {
         [SerializeField] private LobbyPlayerSlot playerSlotPrefab;
-        
         private LobbyNetworkManager _lobbyNetworkManager;
-        
-        private List<LobbyPlayerSlot> _playerSlots = new List<LobbyPlayerSlot>();
-        
+        private LobbyColorPicker _colorPicker;
+        private readonly List<LobbyPlayerSlot> _playerSlots = new();
         [Inject]
-        public void Initialize(LobbyNetworkManager lobbyNetworkManager)
+        public void Initialize(LobbyNetworkManager lobbyNetworkManager, LobbyColorPicker colorPicker)
         {
             _lobbyNetworkManager = lobbyNetworkManager;
-            
-            // Subscribe to player list updates
+            _colorPicker = colorPicker;
             _lobbyNetworkManager.PlayerInfos.OnChange += OnPlayerListChanged;
-            
             UpdatePlayerList();
         }
-
         private void OnDestroy()
         {
-            if (_lobbyNetworkManager != null)
-            {
-                _lobbyNetworkManager.PlayerInfos.OnChange -= OnPlayerListChanged;
-            }
-
-            for (int i = 0; i < _playerSlots.Count; i++)
-                _playerSlots[i].KickButtonClicked -= OnKickButtonClicked;
+            if (_lobbyNetworkManager != null) _lobbyNetworkManager.PlayerInfos.OnChange -= OnPlayerListChanged;
+            foreach (LobbyPlayerSlot slot in _playerSlots) Unsubscribe(slot);
         }
-
-        private void OnPlayerListChanged(SyncListOperation op, int index, LobbyPlayerInfo oldItem, LobbyPlayerInfo newItem, bool asServer)
-        {
-            // 호스트는 서버 콜백만 받을 수 있으므로 모든 변경에서 현재 목록을 다시 그립니다.
-            UpdatePlayerList();
-        }
-
+        private void OnPlayerListChanged(SyncListOperation operation, int index, LobbyPlayerInfo oldItem, LobbyPlayerInfo newItem, bool asServer) => UpdatePlayerList();
         private void UpdatePlayerList()
         {
-            var playerInfos = _lobbyNetworkManager.PlayerInfos;
-            for (int i = 0; i < playerInfos.Count; i++)
+            var players = _lobbyNetworkManager.PlayerInfos;
+            for (int i = 0; i < players.Count; i++)
             {
-                var playerInfo = playerInfos[i];
-                if (i < _playerSlots.Count)
+                if (i == _playerSlots.Count)
                 {
-                    _playerSlots[i].SetPlayerInfo(playerInfo.PlayerName, playerInfo.PlayerId);
-                    _playerSlots[i].SetReady(playerInfo.IsReady);
-                    _playerSlots[i].SetKickButtonActive(
-                        _lobbyNetworkManager.CanKickPlayer(playerInfo.PlayerId));
+                    var slot = Instantiate(playerSlotPrefab, transform);
+                    slot.KickButtonClicked += OnKickButtonClicked;
+                    slot.ColorButtonClicked += OnColorButtonClicked;
+                    _playerSlots.Add(slot);
                 }
-                else
-                {
-                    AddPlayerSlot(playerInfo, i);
-                }
+                LobbyPlayerInfo player = players[i];
+                _playerSlots[i].SetPlayerInfo(player.PlayerName, player.PlayerId, player.PlayerColor, _lobbyNetworkManager.CanChangePlayerColor(player.PlayerId));
+                _playerSlots[i].SetReady(player.IsReady);
+                _playerSlots[i].SetKickButtonActive(_lobbyNetworkManager.CanKickPlayer(player.PlayerId));
             }
-            
-            if (playerInfos.Count < _playerSlots.Count)
+            for (int i = _playerSlots.Count - 1; i >= players.Count; i--)
             {
-                for (int i = _playerSlots.Count - 1; i >= playerInfos.Count; i--)
-                {
-                    _playerSlots[i].KickButtonClicked -= OnKickButtonClicked;
-                    Destroy(_playerSlots[i].gameObject);
-                    _playerSlots.RemoveAt(i);
-                }
+                Unsubscribe(_playerSlots[i]);
+                Destroy(_playerSlots[i].gameObject);
+                _playerSlots.RemoveAt(i);
             }
         }
-
-        private void AddPlayerSlot(LobbyPlayerInfo newItem, int index)
+        private void Unsubscribe(LobbyPlayerSlot slot)
         {
-            var slot = Instantiate(playerSlotPrefab, transform);
-            slot.SetPlayerInfo(newItem.PlayerName, newItem.PlayerId);
-            slot.SetReady(newItem.IsReady);
-            slot.SetKickButtonActive(
-                _lobbyNetworkManager.CanKickPlayer(newItem.PlayerId));
-            slot.KickButtonClicked += OnKickButtonClicked;
-            _playerSlots.Add(slot);
+            slot.KickButtonClicked -= OnKickButtonClicked;
+            slot.ColorButtonClicked -= OnColorButtonClicked;
         }
-
-        private void OnKickButtonClicked(int playerId)
-        {
-            _lobbyNetworkManager.KickPlayer(playerId);
-        }
+        private void OnColorButtonClicked(int playerId) => _colorPicker.Open(playerId);
+        private void OnKickButtonClicked(int playerId) => _lobbyNetworkManager.KickPlayer(playerId);
     }
 }

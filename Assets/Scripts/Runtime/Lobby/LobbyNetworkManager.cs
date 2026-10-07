@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Linq;
 using Cysharp.Text;
 using Eflatun.SceneReference;
@@ -26,6 +25,8 @@ namespace Runtime.Lobby
         [SerializeField] private SceneReference mainMenuScene;
 
         public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
+
+        public event Action<bool> ColorChangeCompleted;
 
         public bool AreAllPlayersReady
         {
@@ -65,6 +66,7 @@ namespace Runtime.Lobby
             _cardCatalogService = cardCatalogService;
         }
 
+        // 서버 시작 시, 이미 연결된 클라이언트들을 로비 명단에 추가하고, 연결 상태 이벤트를 구독합니다.
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -75,19 +77,23 @@ namespace Runtime.Lobby
             // 게임에서 돌아온 경우에도 이미 연결된 전원을 새 로비 명단에 복원합니다.
             foreach (NetworkConnection connection in InstanceFinder.ServerManager.Clients.Values)
                 ServerAddPlayer(connection);
+            // 기존 색 복원 후 구독해 명단 재구성 중 이전 세션 정보를 덮어쓰지 않습니다.
+            SubscribePlayerInfos();
+            UpdateNetworkSessionPlayerInfos();
         }
 
+        // 클라이언트 시작 시, 연결 상태 이벤트를 구독하고, 로비 명단을 업데이트하며, 카드 카탈로그를 제출합니다.
         public override void OnStartClient()
         {
             base.OnStartClient();
             
             InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
-            PlayerInfos.OnChange += OnPlayerInfosChanged;
-            _isPlayerInfosSubscribed = true;
+            SubscribePlayerInfos();
             UpdateNetworkSessionPlayerInfos();
             SubmitCardCatalogWhenReadyAsync(destroyCancellationToken).Forget();
         }
 
+        // 카드 카탈로그가 준비될 때까지 기다린 후, 서버에 제출합니다.
         private async UniTask SubmitCardCatalogWhenReadyAsync(
             System.Threading.CancellationToken cancellationToken)
         {
@@ -102,6 +108,7 @@ namespace Runtime.Lobby
             CmdSubmitPlayerProfile(_cardCatalogService.CatalogHash, _networkSession.LocalPlayerName);
         }
 
+        // 서버에 플레이어 프로필을 제출하는 명령입니다. 소유권이 필요하지 않으며, 호출자 연결이 유효한지 확인합니다.
         [ServerRpc(RequireOwnership = false)]
         private void CmdSubmitPlayerProfile(
             CardCatalogHash catalogHash,
@@ -126,7 +133,7 @@ namespace Runtime.Lobby
                 PlayerInfos[i] = playerInfo;
                 if (!isValid)
                 {
-                    Debug.LogWarning(
+                    DevLog.LogWarning(
                         $"[LobbyNetworkManager] Card catalog mismatch for client " +
                         $"{caller.ClientId}. Server={_cardCatalogService.CatalogHash}, " +
                         $"Client={catalogHash}.");
@@ -135,7 +142,7 @@ namespace Runtime.Lobby
                 return;
             }
         }
-
+        
         private void OnDestroy()
         {
             if (_isPlayerInfosSubscribed)
@@ -154,7 +161,7 @@ namespace Runtime.Lobby
                 InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             }
         }
-
+        
         private void OnPlayerInfosChanged(
             SyncListOperation operation,
             int index,
@@ -162,24 +169,71 @@ namespace Runtime.Lobby
             LobbyPlayerInfo newItem,
             bool asServer)
         {
-            if (asServer)
-                return;
-
             UpdateNetworkSessionPlayerInfos();
         }
 
+        private void SubscribePlayerInfos()
+        {
+            if (_isPlayerInfosSubscribed)
+                return;
+            PlayerInfos.OnChange += OnPlayerInfosChanged;
+            _isPlayerInfosSubscribed = true;
+        }
+        
         private void UpdateNetworkSessionPlayerInfos()
         {
             _networkSession.SetLobbyPlayerInfos(PlayerInfos);
             _playerControlRegistry.Configure(_networkSession.PlayerInfos);
         }
+        
+        public bool CanChangePlayerColor(int playerId) => IsClientInitialized &&
+            playerId == LocalConnection.ClientId && _gameLaunchCoordinator.LaunchState == GameLaunchState.Lobby;
+
+        public bool CanSelectPlayerColor(int playerId, int colorIndex)
+        {
+            if (!PlayerColors.IsValidIndex(colorIndex)) return false;
+            Color color = PlayerColors.GetColor(colorIndex);
+            return !PlayerInfos.Any(player => player.PlayerId != playerId && player.PlayerColor == color);
+        }
+
+        public bool ChangePlayerColor(int colorIndex)
+        {
+            if (!CanChangePlayerColor(LocalConnection.ClientId) || !PlayerColors.IsValidIndex(colorIndex)) return false;
+            CmdChangePlayerColor((byte)colorIndex);
+            return true;
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdChangePlayerColor(byte colorIndex, NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid || !caller.IsActive) return;
+            TargetColorChangeCompleted(caller, TrySetPlayerColor(caller.ClientId, colorIndex));
+        }
+
+        private bool TrySetPlayerColor(int playerId, int colorIndex)
+        {
+            // 발신자 ID는 서버 연결에서만 받고, 허용된 팔레트와 중복 여부를 서버에서 확인합니다.
+            if (_gameLaunchCoordinator.LaunchState != GameLaunchState.Lobby || !CanSelectPlayerColor(playerId, colorIndex)) return false;
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                LobbyPlayerInfo player = PlayerInfos[i];
+                if (player.PlayerId != playerId) continue;
+                player.PlayerColor = PlayerColors.GetColor(colorIndex);
+                PlayerInfos[i] = player;
+                return true;
+            }
+            return false;
+        }
+
+        [TargetRpc]
+        private void TargetColorChangeCompleted(NetworkConnection connection, bool success) => ColorChangeCompleted?.Invoke(success);
 
         public void ToggleReady()
         {
             if (IsClientInitialized)
                 CmdToggleReady();
         }
-
+        
         public bool CanKickPlayer(int playerId)
         {
             return IsServerInitialized &&
@@ -188,13 +242,13 @@ namespace Runtime.Lobby
                        out NetworkConnection connection) &&
                    !connection.IsLocalClient;
         }
-
+        
         public void KickPlayer(int playerId)
         {
             if (IsClientInitialized)
                 CmdKickPlayer(playerId);
         }
-
+        
         [ServerRpc(RequireOwnership = false)]
         private void CmdToggleReady(NetworkConnection caller = null)
         {
@@ -213,6 +267,9 @@ namespace Runtime.Lobby
             }
         }
 
+        /// <summary>
+        /// 서버 명령으로 특정 플레이어를 강퇴합니다. 호출자 연결이 유효한지 확인하고, 로컬 클라이언트는 강퇴할 수 없습니다.
+        /// </summary>
         [ServerRpc(RequireOwnership = false)]
         private void CmdKickPlayer(int playerId, NetworkConnection caller = null)
         {
@@ -228,6 +285,9 @@ namespace Runtime.Lobby
             target.Disconnect(true);
         }
 
+        /// <summary>
+        /// 클라이언트 연결 상태가 변경될 때 호출되는 콜백입니다.
+        /// </summary>
         private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
             DevLog.LogColor($"connection state changed to {args.ConnectionState}.", Color.cyan, this);
@@ -241,6 +301,11 @@ namespace Runtime.Lobby
             }
         }
 
+        /// <summary>
+        /// 원격 클라이언트 연결 상태가 변경될 때 호출되는 콜백입니다.
+        /// </summary>
+        /// <param name="conn">연결된 클라이언트의 연결 정보</param>
+        /// <param name="args">연결 상태 변경에 대한 정보</param>
         private void OnRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
         {
             int clientId = conn.ClientId;
@@ -259,6 +324,10 @@ namespace Runtime.Lobby
             }
         }
 
+        /// <summary>
+        /// 서버에 플레이어를 추가합니다.
+        /// </summary>
+        /// <param name="argsConnection">추가할 클라이언트의 연결 정보</param>
         [Server]
         private void ServerAddPlayer(NetworkConnection argsConnection)
         {
@@ -271,9 +340,36 @@ namespace Runtime.Lobby
                 }
             }
             
-            PlayerInfos.Add(new LobbyPlayerInfo(argsConnection.ClientId, $"Player {argsConnection.ClientId}"));
+            PlayerInfos.Add(new LobbyPlayerInfo(
+                argsConnection.ClientId,
+                $"Player {argsConnection.ClientId}",
+                GetInitialPlayerColor(argsConnection.ClientId)));
         }
 
+        private Color GetInitialPlayerColor(int clientId)
+        {
+            // 게임에서 로비로 돌아와도 이미 저장된 색을 유지합니다.
+            if (_networkSession.Mode == GameSessionMode.Online && _networkSession.PlayerInfos != null)
+            {
+                foreach (PlayerInfo player in _networkSession.PlayerInfos)
+                {
+                    if (player.PlayerId == clientId && PlayerColors.IndexOf(player.PlayerColor) >= 0)
+                        return player.PlayerColor;
+                }
+            }
+
+            for (int i = 0; i < PlayerColors.Count; i++)
+            {
+                Color color = PlayerColors.GetDefaultColor(i);
+                if (!PlayerInfos.Any(player => player.PlayerColor == color))
+                    return color;
+            }
+            return Color.white;
+        }
+
+        /// <summary>
+        /// 서버에서 플레이어를 제거합니다.
+        /// </summary>
         [Server]
         private void ServerRemovePlayer(NetworkConnection argsConnection)
         {
@@ -289,6 +385,10 @@ namespace Runtime.Lobby
             DevLog.LogWarning($"Player with ID {targetId} not found in the lobby.", this);
         }
 
+        /// <summary>
+        /// 게임 씬을 로드합니다. 서버에서만 호출 가능하며, 게임 씬 참조가 설정되어 있어야 합니다.
+        /// </summary>
+        /// <returns></returns>
         [Server]
         public bool LoadGameScene()
         {
@@ -315,6 +415,10 @@ namespace Runtime.Lobby
             // InstanceFinder.SceneManager.LoadGlobalScenes(loadData);
         }
 
+        /// <summary>
+        /// 시나리오 테스트용으로 모든 플레이어를 준비 상태로 설정하고 게임 씬을 로드합니다. 개발 빌드에서만 동작합니다.
+        /// </summary>
+        /// <returns></returns>
         [Server]
         public bool LoadGameSceneForScenario()
         {
@@ -332,6 +436,11 @@ namespace Runtime.Lobby
 #endif
         }
 
+        /// <summary>
+        /// 로컬 핫시트 게임을 시작합니다. 개발 빌드에서만 동작하며, 서버에서만 호출 가능합니다. 플레이어 수는 2~4명이어야 합니다.
+        /// </summary>
+        /// <param name="playerCount"></param>
+        /// <returns></returns>
         [Server]
         public bool LoadLocalHotseatGame(int playerCount)
         {
@@ -383,6 +492,9 @@ namespace Runtime.Lobby
 #endif
         }
 
+        /// <summary>
+        /// 로비를 종료하고 서버 또는 클라이언트 연결을 종료합니다. 서버인 경우 모든 클라이언트를 강제 종료하고 서버를 중지하며, 클라이언트인 경우 서버와의 연결을 종료합니다.
+        /// </summary>
         public void ExitLobby()
         {
             if (IsServerInitialized)
@@ -400,5 +512,6 @@ namespace Runtime.Lobby
                 InstanceFinder.ClientManager.StopConnection();
             }
         }
+        
     }
 }

@@ -1,5 +1,7 @@
 ﻿namespace Runtime.Shared
 {
+    using UnityEngine;
+
     public enum GameSessionMode
     {
         Online,
@@ -11,17 +13,20 @@
         public int PlayerId;
         public int ControllerClientId;
         public string PlayerName;
+        public Color PlayerColor;
         public int PlayOrder;
 
         public PlayerInfo(
             int playerId,
             int controllerClientId,
             string playerName,
-            int playOrder)
+            int playOrder,
+            Color? playerColor = null)
         {
             PlayerId = playerId;
             ControllerClientId = controllerClientId;
             PlayerName = playerName;
+            PlayerColor = playerColor ?? PlayerColors.GetDefaultColor(playOrder);
             PlayOrder = playOrder;
         }
 
@@ -35,7 +40,8 @@
                 lobbyPlayerInfo.PlayerId,
                 lobbyPlayerInfo.PlayerId,
                 lobbyPlayerInfo.PlayerName,
-                playOrder)
+                playOrder,
+                lobbyPlayerInfo.PlayerColor)
         {
         }
     }
@@ -44,14 +50,16 @@
     {
         public int PlayerId;
         public string PlayerName;
+        public Color PlayerColor;
         public bool IsReady;
         public bool IsCardCatalogValid;
 
 
-        public LobbyPlayerInfo(int playerId, string playerName)
+        public LobbyPlayerInfo(int playerId, string playerName, Color? playerColor = null)
         {
             PlayerId = playerId;
             PlayerName = playerName;
+            PlayerColor = playerColor ?? Color.white;
             IsReady = false;
             IsCardCatalogValid = false;
         }
