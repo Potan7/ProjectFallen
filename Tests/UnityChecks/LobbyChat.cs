@@ -1,8 +1,24 @@
 // unity command eval_file Tests/UnityChecks/LobbyChat.cs --project-path <project>
 if (UnityEditor.EditorApplication.isPlaying) throw new System.Exception("Run in Edit Mode with LobbyScene open.");
 void Check(bool value, string message) { if (!value) throw new System.Exception(message); }
-var chat = UnityEngine.Object.FindFirstObjectByType<Runtime.Lobby.UI.LobbyChatManager>(UnityEngine.FindObjectsInactive.Include);
+var chat = UnityEngine.Object.FindFirstObjectByType<Runtime.Shared.Chat.ChatView>(UnityEngine.FindObjectsInactive.Include);
 Check(chat != null, "Open LobbyScene before running this check.");
+var scope = UnityEngine.Object.FindFirstObjectByType<Runtime.DI.LobbyLifetimeScope>(UnityEngine.FindObjectsInactive.Include);
+Check(scope != null, "Lobby scope must exist.");
+var scopeData = new UnityEditor.SerializedObject(scope);
+var injectTargets = scopeData.FindProperty("autoInjectGameObjects");
+bool injectsView = false;
+for (int i = 0; i < injectTargets.arraySize; i++)
+{
+    var target = (UnityEngine.GameObject)injectTargets.GetArrayElementAtIndex(i).objectReferenceValue;
+    if (target != null && System.Array.IndexOf(target.GetComponentsInChildren<Runtime.Shared.Chat.ChatView>(true), chat) >= 0) injectsView = true;
+}
+Check(injectsView, "ChatView must remain a VContainer injection target after moving its script.");
+
+var transport = (Runtime.Shared.Chat.ChatNetworkManager)scopeData.FindProperty("chatNetworkManager").objectReferenceValue;
+Check(transport != null && transport.GetComponent<FishNet.Object.NetworkObject>().IsSceneObject, "Common chat transport must be registered and have a FishNet scene ID.");
+Check(UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Prefabs/Chat/ChatPanel.prefab").GetComponent<Runtime.Shared.Chat.ChatView>() != null, "Reusable chat UI prefab must exist.");
+Check(UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Prefabs/Chat/ChatNetwork.prefab").GetComponent<Runtime.Shared.Chat.ChatNetworkManager>() != null, "Reusable chat transport prefab must exist.");
 var data = new UnityEditor.SerializedObject(chat);
 var text = (TMPro.TextMeshProUGUI)data.FindProperty("chatContentText").objectReferenceValue;
 var scroll = (UnityEngine.UI.ScrollRect)data.FindProperty("scrollRect").objectReferenceValue;
@@ -10,14 +26,14 @@ var input = (TMPro.TMP_InputField)data.FindProperty("chatInputField").objectRefe
 var unreadButton = (UnityEngine.UI.Button)data.FindProperty("unreadButton").objectReferenceValue;
 var unreadText = (TMPro.TMP_Text)data.FindProperty("unreadText").objectReferenceValue;
 Check(text != null && scroll != null && input != null && unreadButton != null && unreadText != null, "Chat UI references must be assigned.");
-Check(input.characterLimit == Runtime.Lobby.LobbyNetworkManager.MaxChatMessageLength, "Input and server length limits must match.");
+Check(input.characterLimit == Runtime.Shared.Chat.ChatNetworkManager.MaxChatMessageLength, "Input and server length limits must match.");
 Check(!scroll.horizontal && text.richText, "Chat must wrap vertically and support styled headings.");
 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-var messages = (System.Collections.Generic.Queue<string>)typeof(Runtime.Lobby.UI.LobbyChatManager).GetField("_messages", flags).GetValue(chat);
-var builder = (System.Text.StringBuilder)typeof(Runtime.Lobby.UI.LobbyChatManager).GetField("_chatHistory", flags).GetValue(chat);
-var unreadCount = typeof(Runtime.Lobby.UI.LobbyChatManager).GetField("_unreadCount", flags);
-var jumpToLatest = typeof(Runtime.Lobby.UI.LobbyChatManager).GetMethod("ScrollToLatest", flags);
-var scrollChanged = typeof(Runtime.Lobby.UI.LobbyChatManager).GetMethod("OnScrollChanged", flags);
+var messages = (System.Collections.Generic.Queue<string>)typeof(Runtime.Shared.Chat.ChatView).GetField("_messages", flags).GetValue(chat);
+var builder = (System.Text.StringBuilder)typeof(Runtime.Shared.Chat.ChatView).GetField("_chatHistory", flags).GetValue(chat);
+var unreadCount = typeof(Runtime.Shared.Chat.ChatView).GetField("_unreadCount", flags);
+var jumpToLatest = typeof(Runtime.Shared.Chat.ChatView).GetMethod("ScrollToLatest", flags);
+var scrollChanged = typeof(Runtime.Shared.Chat.ChatView).GetMethod("OnScrollChanged", flags);
 string originalText = text.text;
 float originalScroll = scroll.verticalNormalizedPosition;
 string originalUnreadText = unreadText.text;
@@ -69,6 +85,33 @@ try
     Check(gamePlayer.PlayerColor == customColor, "Lobby-to-game conversion must preserve stored color instead of recomputing it from play order.");
     chat.AddChatMessage(gamePlayer.PlayerName, "저장된 색 사용", true, gamePlayer.PlayerColor);
     Check(text.text.Contains("<color=#" + UnityEngine.ColorUtility.ToHtmlStringRGB(customColor) + "><b>사용자 지정"), "Chat must display a custom stored player color.");
+    var lobby = (Runtime.Lobby.LobbyNetworkManager)scopeData.FindProperty("lobbyNetworkManager").objectReferenceValue;
+    var sessionField = typeof(Runtime.Lobby.LobbyNetworkManager).GetField("_networkSession", flags);
+    var registryField = typeof(Runtime.Lobby.LobbyNetworkManager).GetField("_playerControlRegistry", flags);
+    var originalSession = sessionField.GetValue(lobby);
+    var originalRegistry = registryField.GetValue(lobby);
+    var originalPlayers = System.Linq.Enumerable.ToArray(lobby.PlayerInfos);
+    var testSession = new Runtime.Shared.NetworkSession();
+    var rosterChanged = typeof(Runtime.Lobby.LobbyNetworkManager).GetMethod("OnPlayerInfosChanged", flags);
+    try
+    {
+        sessionField.SetValue(lobby, testSession);
+        registryField.SetValue(lobby, new Runtime.Shared.PlayerControlRegistry());
+        lobby.PlayerInfos.Clear();
+        lobby.PlayerInfos.Add(lobbyPlayer);
+        rosterChanged.Invoke(lobby, new object[] { FishNet.Object.Synchronizing.SyncListOperation.Add, 0, default(Runtime.Shared.LobbyPlayerInfo), lobbyPlayer, true });
+        Check(testSession.PlayerInfos.Length == 1 && testSession.PlayerInfos[0].PlayerName == lobbyPlayer.PlayerName && testSession.PlayerInfos[0].PlayerColor == customColor, "Server roster events must update common chat identity and color.");
+        lobby.PlayerInfos.Clear();
+        rosterChanged.Invoke(lobby, new object[] { FishNet.Object.Synchronizing.SyncListOperation.Clear, 0, lobbyPlayer, default(Runtime.Shared.LobbyPlayerInfo), true });
+        Check(testSession.PlayerInfos.Length == 0, "Removed participants must leave the shared roster.");
+    }
+    finally
+    {
+        lobby.PlayerInfos.Clear();
+        lobby.PlayerInfos.AddRange(originalPlayers);
+        sessionField.SetValue(lobby, originalSession);
+        registryField.SetValue(lobby, originalRegistry);
+    }
 }
 finally
 {

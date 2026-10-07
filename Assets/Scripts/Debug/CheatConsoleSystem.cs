@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Cysharp.Text;
@@ -11,6 +11,7 @@ using Runtime.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 namespace Debugging
 {
@@ -62,6 +63,8 @@ namespace Debugging
         private void Update()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (EventSystem.current?.currentSelectedGameObject?.GetComponent<TMP_InputField>() is { isFocused: true } focusedInput && focusedInput != cheatInputField)
+                return;
             // 디버그 기능이라 인풋 매니저를 사용하지 않고, 키보드 입력을 직접 체크합니다.
             if (Keyboard.current != null &&
                 Keyboard.current.backquoteKey.wasReleasedThisFrame)

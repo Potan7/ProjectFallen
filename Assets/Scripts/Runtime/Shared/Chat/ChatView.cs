@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using Cysharp.Threading.Tasks;
 using TMPro;
@@ -7,12 +7,15 @@ using UnityEngine.UI;
 using VContainer;
 using R3;
 
-namespace Runtime.Lobby.UI
+namespace Runtime.Shared.Chat
 {
-    public sealed class LobbyChatManager : MonoBehaviour
+    public sealed class ChatView : MonoBehaviour
     {
+        public event System.Action MessageReceived;
+        public event System.Action MessageSent;
+        public TMP_InputField InputField => chatInputField;
         private const int MaxVisibleMessages = 100;
-        private const string EmptyMessage = "<color=#8492A8>아직 대화가 없어요.\n먼저 인사를 건네보세요!</color>";
+        private const string EmptyMessage = "아직 대화가 없어요.\n먼저 인사를 건네보세요!";
 
         [SerializeField] private TextMeshProUGUI chatContentText;
         [SerializeField] private TMP_InputField chatInputField;
@@ -21,7 +24,7 @@ namespace Runtime.Lobby.UI
         [SerializeField] private Button unreadButton;
         [SerializeField] private TextMeshProUGUI unreadText;
 
-        private LobbyNetworkManager _lobbyNetworkManager;
+        private ChatNetworkManager _chatNetworkManager;
         private readonly Queue<string> _messages = new();
         private readonly StringBuilder _chatHistory = new();
         private int _unreadCount;
@@ -31,13 +34,13 @@ namespace Runtime.Lobby.UI
             scrollRect.verticalNormalizedPosition <= 0.05f;
         
         [Inject]
-        public void Initialize(LobbyNetworkManager lobbyNetworkManager)
+        public void Initialize(ChatNetworkManager chatNetworkManager)
         {
-            _lobbyNetworkManager = lobbyNetworkManager;
-            _lobbyNetworkManager.OnChatMessageReceived
+            _chatNetworkManager = chatNetworkManager;
+            _chatNetworkManager.OnChatMessageReceived
                 .Subscribe(this, (message, chat) => chat.AddChatMessage(
                     message.SenderName, message.Message,
-                    message.SenderClientId == chat._lobbyNetworkManager.LocalConnection.ClientId,
+                    message.SenderClientId == chat._chatNetworkManager.LocalConnection.ClientId,
                     message.PlayerColor))
                 .AddTo(destroyCancellationToken);
         }
@@ -48,7 +51,7 @@ namespace Runtime.Lobby.UI
             chatInputField.onSubmit.AddListener(OnInputSubmitted);
             unreadButton.onClick.AddListener(ScrollToLatest);
             scrollRect.onValueChanged.AddListener(OnScrollChanged);
-            chatInputField.characterLimit = LobbyNetworkManager.MaxChatMessageLength;
+            chatInputField.characterLimit = ChatNetworkManager.MaxChatMessageLength;
             chatInputField.lineType = TMP_InputField.LineType.SingleLine;
             chatContentText.SetText(EmptyMessage);
             sendButton.interactable = false;
@@ -57,19 +60,21 @@ namespace Runtime.Lobby.UI
 
         private void Update()
         {
-            sendButton.interactable = _lobbyNetworkManager != null &&
-                _lobbyNetworkManager.CanSendChat && !string.IsNullOrWhiteSpace(chatInputField.text);
+            sendButton.interactable = _chatNetworkManager != null &&
+                _chatNetworkManager.CanSendChat && !string.IsNullOrWhiteSpace(chatInputField.text);
         }
 
         private void OnInputSubmitted(string _) => OnSendButtonClicked();
 
         private void OnSendButtonClicked()
         {
-            if (_lobbyNetworkManager == null || !_lobbyNetworkManager.SendChatMessage(chatInputField.text))
+            if (_chatNetworkManager == null || !_chatNetworkManager.SendChatMessage(chatInputField.text))
                 return;
 
             chatInputField.SetTextWithoutNotify(string.Empty);
-            chatInputField.ActivateInputField();
+            MessageSent?.Invoke();
+            if (chatInputField.gameObject.activeInHierarchy)
+                chatInputField.ActivateInputField();
         }
 
         public void AddChatMessage(string user, string message, bool isLocal = false, Color? playerColor = null)
@@ -77,6 +82,7 @@ namespace Runtime.Lobby.UI
             if (string.IsNullOrWhiteSpace(message))
                 return;
 
+            MessageReceived?.Invoke();
             RebuildLayout();
             bool followLatest = IsAtLatest;
             string nameColor = ColorUtility.ToHtmlStringRGB(playerColor ?? Color.white);

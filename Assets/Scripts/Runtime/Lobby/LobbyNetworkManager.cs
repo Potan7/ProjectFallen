@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Linq;
 using Cysharp.Text;
 using Eflatun.SceneReference;
@@ -11,7 +10,6 @@ using Cysharp.Threading.Tasks;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using Potan.CoreUtils;
-using R3;
 using Runtime.Shared;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -27,15 +25,6 @@ namespace Runtime.Lobby
         [SerializeField] private SceneReference mainMenuScene;
 
         public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
-
-        public const int MaxChatMessageLength = 200;
-        private const double ChatSendInterval = 0.5;
-        private readonly Subject<(int SenderClientId, Color PlayerColor, string SenderName, string Message)> _chatMessages = new();
-        private readonly Dictionary<int, double> _nextChatTimes = new();
-        private double _nextLocalChatTime;
-
-        public Observable<(int SenderClientId, Color PlayerColor, string SenderName, string Message)> OnChatMessageReceived => _chatMessages;
-        public bool CanSendChat => IsClientInitialized && Time.unscaledTimeAsDouble >= _nextLocalChatTime;
 
         public bool AreAllPlayersReady
         {
@@ -86,6 +75,9 @@ namespace Runtime.Lobby
             // 게임에서 돌아온 경우에도 이미 연결된 전원을 새 로비 명단에 복원합니다.
             foreach (NetworkConnection connection in InstanceFinder.ServerManager.Clients.Values)
                 ServerAddPlayer(connection);
+            // 기존 색 복원 후 구독해 명단 재구성 중 이전 세션 정보를 덮어쓰지 않습니다.
+            SubscribePlayerInfos();
+            UpdateNetworkSessionPlayerInfos();
         }
 
         // 클라이언트 시작 시, 연결 상태 이벤트를 구독하고, 로비 명단을 업데이트하며, 카드 카탈로그를 제출합니다.
@@ -94,8 +86,7 @@ namespace Runtime.Lobby
             base.OnStartClient();
             
             InstanceFinder.ClientManager.OnClientConnectionState += OnClientConnectionState;
-            PlayerInfos.OnChange += OnPlayerInfosChanged;
-            _isPlayerInfosSubscribed = true;
+            SubscribePlayerInfos();
             UpdateNetworkSessionPlayerInfos();
             SubmitCardCatalogWhenReadyAsync(destroyCancellationToken).Forget();
         }
@@ -152,7 +143,6 @@ namespace Runtime.Lobby
         
         private void OnDestroy()
         {
-            _chatMessages.Dispose();
             if (_isPlayerInfosSubscribed)
             {
                 PlayerInfos.OnChange -= OnPlayerInfosChanged;
@@ -177,10 +167,15 @@ namespace Runtime.Lobby
             LobbyPlayerInfo newItem,
             bool asServer)
         {
-            if (asServer)
-                return;
-
             UpdateNetworkSessionPlayerInfos();
+        }
+
+        private void SubscribePlayerInfos()
+        {
+            if (_isPlayerInfosSubscribed)
+                return;
+            PlayerInfos.OnChange += OnPlayerInfosChanged;
+            _isPlayerInfosSubscribed = true;
         }
         
         private void UpdateNetworkSessionPlayerInfos()
@@ -335,7 +330,6 @@ namespace Runtime.Lobby
         private void ServerRemovePlayer(NetworkConnection argsConnection)
         {
             int targetId = argsConnection.ClientId;
-            _nextChatTimes.Remove(targetId);
             for (int i = 0; i < PlayerInfos.Count; i++)
             {
                 if (PlayerInfos[i].PlayerId == targetId)
@@ -475,50 +469,5 @@ namespace Runtime.Lobby
             }
         }
         
-        public bool SendChatMessage(string message)
-        {
-            if (!CanSendChat || string.IsNullOrWhiteSpace(message) || message.Length > MaxChatMessageLength)
-                return false;
-
-            _nextLocalChatTime = Time.unscaledTimeAsDouble + ChatSendInterval;
-            CmdSendChatMessage(message);
-            return true;
-        }
-
-        [ServerRpc(RequireOwnership = false)]
-        private void CmdSendChatMessage(string message, NetworkConnection caller = null)
-        {
-            if (caller == null || !caller.IsValid || !caller.IsActive ||
-                string.IsNullOrWhiteSpace(message) || message.Length > MaxChatMessageLength)
-                return;
-
-            double now = Time.unscaledTimeAsDouble;
-            if (_nextChatTimes.TryGetValue(caller.ClientId, out double nextTime) && now < nextTime)
-                return;
-
-            // 서버 명단에서 발신자를 확정해 이름 위조와 클라이언트 명단 갱신 순서에 의존하지 않습니다.
-            for (int i = 0; i < PlayerInfos.Count; i++)
-            {
-                if (PlayerInfos[i].PlayerId != caller.ClientId)
-                    continue;
-
-                string name = PlayerInfos[i].PlayerName;
-                if (string.IsNullOrWhiteSpace(name))
-                    name = $"Player {caller.ClientId}";
-                string text = message.Replace('\r', ' ').Replace('\n', ' ').Trim();
-                _nextChatTimes[caller.ClientId] = now + ChatSendInterval;
-                RpcReceiveChatMessage(caller.ClientId, PlayerInfos[i].PlayerColor, name, text);
-                return;
-            }
-        }
-        
-        [ObserversRpc]
-        private void RpcReceiveChatMessage(int senderClientId, Color playerColor, string senderName, string message)
-        {
-            if (!IsClientInitialized || string.IsNullOrWhiteSpace(message))
-                return;
-
-            _chatMessages.OnNext((senderClientId, playerColor, senderName, message));
-        }
     }
 }

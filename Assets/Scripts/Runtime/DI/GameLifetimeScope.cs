@@ -5,6 +5,7 @@ using Runtime.Game.Network;
 using Runtime.Game.Presentation;
 using Runtime.Game.UI.GamePlay;
 using Runtime.Game.UI.Player;
+using Runtime.Shared.Chat;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using Runtime.Game.Debugging;
 #endif
@@ -27,6 +28,7 @@ namespace Runtime.DI
         [Header("Manager")]
         [SerializeField] private NetworkGameManager networkGameManager;
         [SerializeField] private NetworkObject networkPlayerPrefab;
+        [SerializeField] private ChatNetworkManager chatNetworkManager;
 
         [Header("Game Settings")]
         [SerializeField] private int minimumPlayerCount = 2;
@@ -42,6 +44,8 @@ namespace Runtime.DI
         [SerializeField] private GameResultView gameResultView;
         [SerializeField] private UICardTargetSelector uiCardTargetSelector;
         [SerializeField] private PlayerProfileContainerView playerProfileContainerView;
+        [SerializeField] private ChatView chatView;
+        [SerializeField] private GameChatController gameChatController;
         
         [Header("World")]
         [SerializeField] private BoardGeneratorView boardGeneratorView;
@@ -117,6 +121,9 @@ namespace Runtime.DI
             
             // 모노 등록 (인터페이스 주입 지원 및 자기 자신 구체 타입도 함께 지원하도록 AsImplementedInterfaces & AsSelf 적용)
             builder.RegisterComponent(networkGameManager).AsImplementedInterfaces().AsSelf();
+            builder.RegisterComponent(chatNetworkManager);
+            builder.RegisterComponent(chatView);
+            builder.RegisterComponent(gameChatController);
             builder.RegisterComponent(gameUIView);
             builder.RegisterComponent(gameMenuView);
             builder.RegisterComponent(draftWindowView);
