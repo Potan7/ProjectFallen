@@ -1,4 +1,4 @@
-﻿using Potan.CoreUtils;
+using Potan.CoreUtils;
 using Runtime.Lobby;
 using Runtime.Lobby.UI;
 using Runtime.Shared.Chat;
@@ -13,6 +13,7 @@ namespace Runtime.DI
         [SerializeField] private LobbyUIManager lobbyUIManager;
         [SerializeField] private LobbyNetworkManager lobbyNetworkManager;
         [SerializeField] private ChatNetworkManager chatNetworkManager;
+        [SerializeField] private LobbyColorPicker colorPicker;
         
         protected override void Configure(IContainerBuilder builder)
         {
@@ -22,6 +23,7 @@ namespace Runtime.DI
             builder.RegisterComponent(lobbyUIManager);
             builder.RegisterComponent(lobbyNetworkManager);
             builder.RegisterComponent(chatNetworkManager);
+            builder.RegisterComponent(colorPicker);
         }
     }
 }

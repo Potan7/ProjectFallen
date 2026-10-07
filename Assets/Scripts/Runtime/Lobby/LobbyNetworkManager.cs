@@ -26,6 +26,8 @@ namespace Runtime.Lobby
 
         public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
 
+        public event Action<bool> ColorChangeCompleted;
+
         public bool AreAllPlayersReady
         {
             get
@@ -184,6 +186,48 @@ namespace Runtime.Lobby
             _playerControlRegistry.Configure(_networkSession.PlayerInfos);
         }
         
+        public bool CanChangePlayerColor(int playerId) => IsClientInitialized &&
+            playerId == LocalConnection.ClientId && _gameLaunchCoordinator.LaunchState == GameLaunchState.Lobby;
+
+        public bool CanSelectPlayerColor(int playerId, int colorIndex)
+        {
+            if (!PlayerColors.IsValidIndex(colorIndex)) return false;
+            Color color = PlayerColors.GetColor(colorIndex);
+            return !PlayerInfos.Any(player => player.PlayerId != playerId && player.PlayerColor == color);
+        }
+
+        public bool ChangePlayerColor(int colorIndex)
+        {
+            if (!CanChangePlayerColor(LocalConnection.ClientId) || !PlayerColors.IsValidIndex(colorIndex)) return false;
+            CmdChangePlayerColor((byte)colorIndex);
+            return true;
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdChangePlayerColor(byte colorIndex, NetworkConnection caller = null)
+        {
+            if (caller == null || !caller.IsValid || !caller.IsActive) return;
+            TargetColorChangeCompleted(caller, TrySetPlayerColor(caller.ClientId, colorIndex));
+        }
+
+        private bool TrySetPlayerColor(int playerId, int colorIndex)
+        {
+            // 발신자 ID는 서버 연결에서만 받고, 허용된 팔레트와 중복 여부를 서버에서 확인합니다.
+            if (_gameLaunchCoordinator.LaunchState != GameLaunchState.Lobby || !CanSelectPlayerColor(playerId, colorIndex)) return false;
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                LobbyPlayerInfo player = PlayerInfos[i];
+                if (player.PlayerId != playerId) continue;
+                player.PlayerColor = PlayerColors.GetColor(colorIndex);
+                PlayerInfos[i] = player;
+                return true;
+            }
+            return false;
+        }
+
+        [TargetRpc]
+        private void TargetColorChangeCompleted(NetworkConnection connection, bool success) => ColorChangeCompleted?.Invoke(success);
+
         public void ToggleReady()
         {
             if (IsClientInitialized)
@@ -309,12 +353,12 @@ namespace Runtime.Lobby
             {
                 foreach (PlayerInfo player in _networkSession.PlayerInfos)
                 {
-                    if (player.PlayerId == clientId)
+                    if (player.PlayerId == clientId && PlayerColors.IndexOf(player.PlayerColor) >= 0)
                         return player.PlayerColor;
                 }
             }
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < PlayerColors.Count; i++)
             {
                 Color color = PlayerColors.GetDefaultColor(i);
                 if (!PlayerInfos.Any(player => player.PlayerColor == color))
