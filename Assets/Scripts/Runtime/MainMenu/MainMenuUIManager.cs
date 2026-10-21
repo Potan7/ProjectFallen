@@ -20,6 +20,9 @@ namespace Runtime.MainMenu
 
         [Header("UI References")]
         [SerializeField] private GameObject loadingScreen;
+        [SerializeField] private GameObject errorPopup;
+        [SerializeField] private TMP_Text errorMessageText;
+        [SerializeField] private Button errorCloseButton;
 
         // 메인 메뉴의 호스트 시작 요청은 호스트 패널의 방 생성 버튼 이벤트를 중계합니다.
         public Observable<Unit> OnHostButtonClicked => hostPanel != null
@@ -38,6 +41,27 @@ namespace Runtime.MainMenu
             {
                 hostButton.onClick.AddListener(() => hostPanel.Show().Forget());
             }
+
+            if (errorCloseButton != null)
+            {
+                errorCloseButton.onClick.AddListener(HideErrorMessage);
+            }
+
+            HideErrorMessage();
+        }
+
+        public void ShowErrorMessage(string message)
+        {
+            if (errorMessageText != null)
+                errorMessageText.text = message;
+            if (errorPopup != null)
+                errorPopup.SetActive(true);
+        }
+
+        public void HideErrorMessage()
+        {
+            if (errorPopup != null)
+                errorPopup.SetActive(false);
         }
 
         public void SavePlayerName()

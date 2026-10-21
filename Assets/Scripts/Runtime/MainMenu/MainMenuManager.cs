@@ -1,6 +1,8 @@
+using System;
+using System.Net;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Eflatun.SceneReference;
-using System.Net;
 using FishNet;
 using FishNet.Managing.Scened;
 using FishNet.Transporting;
@@ -29,7 +31,11 @@ namespace Runtime.MainMenu
         [Header("UI References")]
         [SerializeField] private MainMenuUIManager uiManager;
 
+        [Header("Connection Settings")]
+        [SerializeField] private float clientConnectTimeoutSeconds = 8f;
+
         private ConnectionAttempt _connectionAttempt;
+        private CancellationTokenSource _connectTimeoutCts;
 
         private void Start()
         {
@@ -51,6 +57,8 @@ namespace Runtime.MainMenu
 
         private void OnDestroy()
         {
+            CancelConnectTimeout();
+
             // 메모리 누수 방지를 위해 수명주기가 끝날 때 이벤트를 안전하게 해제합니다.
             if (InstanceFinder.ServerManager != null)
             {
@@ -70,7 +78,7 @@ namespace Runtime.MainMenu
 
             bool startAccepted = InstanceFinder.ServerManager.StartConnection();
             if (!startAccepted && _connectionAttempt == ConnectionAttempt.Host)
-                FailHostStart("Server start request was rejected.");
+                FailHostStart("서버 시작 요청이 거부되었습니다.\n포트를 사용 중인지 확인해 주세요.");
         }
 
         public void ActionStartClient()
@@ -86,16 +94,19 @@ namespace Runtime.MainMenu
             if (serverAddress != "localhost" && !IPAddress.TryParse(serverAddress, out _))
             {
                 Debug.LogError($"[MainMenuManager] Invalid server IP address: {serverAddress}");
+                uiManager.ShowErrorMessage($"올바르지 않은 IP 주소 형식입니다.\n입력값: {serverAddress}\n(예: 127.0.0.1 또는 localhost)");
                 return;
             }
 
             if (!TryBeginConnectionAttempt(ConnectionAttempt.Client))
                 return;
+
+            StartConnectTimeout();
             
             // 클라이언트 접속 (서버 연결 완료 시 서버가 지정한 글로벌 씬으로 자동 이동함)
             bool startAccepted = InstanceFinder.ClientManager.StartConnection(serverAddress);
             if (!startAccepted && _connectionAttempt == ConnectionAttempt.Client)
-                FailClientStart("Client start request was rejected.");
+                FailClientStart("서버 접속 요청을 시작할 수 없습니다.\n네트워크 상태를 확인해 주세요.");
         }
 
         /// <summary>
@@ -116,7 +127,7 @@ namespace Runtime.MainMenu
                     if (!clientStartAccepted && _connectionAttempt == ConnectionAttempt.Host)
                     {
                         FailHostStart(
-                            "Local client start request was rejected.",
+                            "로컬 호스트 클라이언트 연결 시작에 실패했습니다.",
                             stopStartedServer: true);
                     }
                     break;
@@ -124,7 +135,7 @@ namespace Runtime.MainMenu
                 // 서버 가동 도중 에러나 중지가 났을 때 처리
                 case LocalConnectionState.Stopped:
                     if (_connectionAttempt == ConnectionAttempt.Host)
-                        FailHostStart("Server failed to start or stopped during host creation.");
+                        FailHostStart("호스트 서버를 시작하지 못했거나 연결이 중단되었습니다.");
                     break;
                 default:
                     break;
@@ -136,6 +147,7 @@ namespace Runtime.MainMenu
             switch (args.ConnectionState)
             {
                 case LocalConnectionState.Started:
+                    CancelConnectTimeout();
                     if (_connectionAttempt == ConnectionAttempt.Host)
                     {
                         Debug.Log($"[MainMenuManager] Host ready. Loading: {lobbyScene.Name}");
@@ -147,15 +159,16 @@ namespace Runtime.MainMenu
                     }
                     break;
                 case LocalConnectionState.Stopped:
+                    CancelConnectTimeout();
                     if (_connectionAttempt == ConnectionAttempt.Host)
                     {
                         FailHostStart(
-                            "Local client failed to connect.",
+                            "로컬 호스트 클라이언트 접속에 실패했습니다.",
                             stopStartedServer: true);
                     }
                     else if (_connectionAttempt == ConnectionAttempt.Client)
                     {
-                        FailClientStart("Client failed to connect.");
+                        FailClientStart("서버에 접속할 수 없습니다.\n호스트가 열려 있는지 또는 IP 주소를 확인해 주세요.");
                     }
                     break;
             }
@@ -166,6 +179,7 @@ namespace Runtime.MainMenu
             if (_connectionAttempt != ConnectionAttempt.None)
                 return false;
 
+            uiManager.HideErrorMessage();
             uiManager.SavePlayerName();
             _connectionAttempt = attempt;
             uiManager.SetConnectionButtonsInteractable(false);
@@ -173,23 +187,64 @@ namespace Runtime.MainMenu
             return true;
         }
 
+        private void StartConnectTimeout()
+        {
+            CancelConnectTimeout();
+            if (clientConnectTimeoutSeconds <= 0f)
+                return;
+
+            _connectTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+            MonitorClientConnectTimeoutAsync(_connectTimeoutCts.Token).Forget();
+        }
+
+        private void CancelConnectTimeout()
+        {
+            if (_connectTimeoutCts == null)
+                return;
+
+            _connectTimeoutCts.Cancel();
+            _connectTimeoutCts.Dispose();
+            _connectTimeoutCts = null;
+        }
+
+        private async UniTaskVoid MonitorClientConnectTimeoutAsync(CancellationToken cancellationToken)
+        {
+            bool canceled = await UniTask.Delay(
+                TimeSpan.FromSeconds(clientConnectTimeoutSeconds),
+                cancellationToken: cancellationToken).SuppressCancellationThrow();
+
+            if (canceled || _connectionAttempt != ConnectionAttempt.Client)
+                return;
+
+            FailClientStart(
+                "서버 응답 시간이 초과되었습니다.\n방이 열려 있는지, IP 주소가 맞는지 확인해 주세요.",
+                stopClientConnection: true);
+        }
+
         private void FailHostStart(string reason, bool stopStartedServer = false)
         {
+            CancelConnectTimeout();
             _connectionAttempt = ConnectionAttempt.None;
             uiManager.SetLoadingScreenActive(false);
             uiManager.SetConnectionButtonsInteractable(true);
+            uiManager.ShowErrorMessage(reason);
             Debug.LogError($"[MainMenuManager] Host creation failed: {reason}");
 
             if (stopStartedServer && InstanceFinder.IsServerStarted)
                 InstanceFinder.ServerManager.StopConnection(true);
         }
 
-        private void FailClientStart(string reason)
+        private void FailClientStart(string reason, bool stopClientConnection = false)
         {
+            CancelConnectTimeout();
             _connectionAttempt = ConnectionAttempt.None;
             uiManager.SetLoadingScreenActive(false);
             uiManager.SetConnectionButtonsInteractable(true);
+            uiManager.ShowErrorMessage(reason);
             Debug.LogError($"[MainMenuManager] Client connection failed: {reason}");
+
+            if (stopClientConnection && InstanceFinder.ClientManager != null)
+                InstanceFinder.ClientManager.StopConnection();
         }
     }
 }
