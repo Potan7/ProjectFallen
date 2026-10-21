@@ -34,7 +34,7 @@ namespace Runtime.Lobby.UI
             colorButtonText.text = canChangeColor ? "색 변경" : "색상";
             colorButtonText.color = color.grayscale < 0.5f ? Color.white : Color.black;
         }
-        public void SetReady(bool isReady) => backgroundImage.color = isReady ? Color.yellow : Color.white;
+        public void SetReady(bool isReady) => backgroundImage.color = isReady ? new Color(1f, 0.88f, 0.52f, 1f) : Color.white;
         public void SetKickButtonActive(bool isActive) => kickButton.gameObject.SetActive(isActive);
         public void ResetValue()
         {
