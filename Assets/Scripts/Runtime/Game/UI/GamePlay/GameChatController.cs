@@ -43,6 +43,8 @@ namespace Runtime.Game.UI.GamePlay
             _messageScrollBottom = messageScroll.offsetMin.y;
             chatView.MessageReceived += ShowMessages;
             chatView.MessageSent += CloseInput;
+            chatView.OnChatViewClicked += OpenInput;
+            
             chatView.InputField.restoreOriginalTextOnEscape = false;
             SetInputVisible(false);
             SetBackgroundHovered(false);
@@ -171,6 +173,7 @@ namespace Runtime.Game.UI.GamePlay
         {
             chatView.MessageReceived -= ShowMessages;
             chatView.MessageSent -= CloseInput;
+            chatView.OnChatViewClicked -= OpenInput;
         }
     }
 }
