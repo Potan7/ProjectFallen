@@ -49,6 +49,14 @@ namespace Runtime.Game.Card
         public bool HasPendingCardPlay => _pendingCardPlayId > 0;
         public int PendingCardPlayId => _pendingCardPlayId;
         public int PendingEntryId => _pendingEntryId;
+        public bool WaitsForCounter => _pendingWaitsForCounter;
+        public float RemainingSeconds => (float)ResponseWindowTiming.GetRemainingSeconds(
+            _responseWindowOpenedAt, _sessionSettings.GameTime, _sessionSettings.CardResponseTimeout.TotalSeconds);
+
+        public void RebindClient(int oldClientId, int newClientId)
+        {
+            if (_noResponseClientIds.Remove(oldClientId)) _noResponseClientIds.Add(newClientId);
+        }
 
         public CardResponseCoordinator(
             ICardDatabase cardDatabase,
@@ -100,7 +108,7 @@ namespace Runtime.Game.Card
         public void BeginResponseWindow(int entryId, bool waitsForCounter)
         {
             _pendingEntryId = entryId;
-            _responseWindowOpenedAt = Time.realtimeSinceStartupAsDouble;
+            _responseWindowOpenedAt = _sessionSettings.GameTime;
             _expectedResponseCount = waitsForCounter ? _requiredClientCount : 0;
             _pendingWaitsForCounter = waitsForCounter;
             _pendingCounterAccepted = false;
@@ -115,8 +123,11 @@ namespace Runtime.Game.Card
 
         public async UniTask WaitForCardResponsesAsync()
         {
+            var cancellationToken = _sessionSettings.CancellationToken;
             while (true)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+                await _sessionSettings.WaitUntilResumedAsync();
                 int entryId = _pendingEntryId;
                 bool waitsForCounter = _pendingWaitsForCounter;
                 UniTaskCompletionSource<bool> responseWindow = _allResponsesTcs;
@@ -126,13 +137,12 @@ namespace Runtime.Game.Card
                 {
                     double timeoutSeconds = ResponseWindowTiming.GetRemainingSeconds(
                         openedAt,
-                        Time.realtimeSinceStartupAsDouble,
+                        _sessionSettings.GameTime,
                         _sessionSettings.CardResponseTimeout.TotalSeconds);
                     (bool responseCompleted, _) = await UniTask.WhenAny(
-                        responseWindow.Task,
-                        UniTask.Delay(
-                            TimeSpan.FromSeconds(timeoutSeconds),
-                            ignoreTimeScale: true));
+                        responseWindow.Task.AttachExternalCancellation(cancellationToken),
+                        _sessionSettings.DelayAsync(timeoutSeconds));
+                    await _sessionSettings.WaitUntilResumedAsync();
 
                     // 완료된 응답 창을 즉시 닫아 타임아웃 직후의 늦은 요청을 거부합니다.
                     if (entryId == _pendingEntryId)
@@ -150,13 +160,11 @@ namespace Runtime.Game.Card
 
                 double minimumSeconds = ResponseWindowTiming.GetRemainingSeconds(
                     openedAt,
-                    Time.realtimeSinceStartupAsDouble,
+                    _sessionSettings.GameTime,
                     MinimumResponseTime.TotalSeconds);
                 if (minimumSeconds > 0d)
                 {
-                    await UniTask.Delay(
-                        TimeSpan.FromSeconds(minimumSeconds),
-                        ignoreTimeScale: true);
+                    await _sessionSettings.DelayAsync(minimumSeconds);
                 }
 
                 // 대기 중 새 카운터가 쌓였다면 새로 열린 응답 창을 이어서 기다립니다.
@@ -170,7 +178,7 @@ namespace Runtime.Game.Card
             int entryId,
             int clientId)
         {
-            if (!_pendingWaitsForCounter ||
+            if (_sessionSettings.IsPaused || !_pendingWaitsForCounter ||
                 cardPlayId != _pendingCardPlayId ||
                 entryId != _pendingEntryId ||
                 !_noResponseClientIds.Add(clientId))

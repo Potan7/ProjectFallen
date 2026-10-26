@@ -378,7 +378,7 @@ namespace Runtime.Game.Network
         }
 
         [Server]
-        private void ServerSyncHand(int transferPlayerId = -1)
+        public void ServerSyncHand(int transferPlayerId = -1)
         {
             HandCount.Value = _hand.Count;
             TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload(), transferPlayerId);

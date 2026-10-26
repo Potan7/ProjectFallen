@@ -131,6 +131,8 @@ namespace Runtime.Lobby
                 playerInfo.PlayerName = string.IsNullOrEmpty(name) ? $"Player {caller.ClientId}" : name;
                 playerInfo.IsCardCatalogValid = isValid;
                 PlayerInfos[i] = playerInfo;
+                if (isValid)
+                    TargetReconnectToken(caller, _networkSession.IssueReconnectToken(playerInfo.PlayerId));
                 if (!isValid)
                 {
                     DevLog.LogWarning(
@@ -161,6 +163,12 @@ namespace Runtime.Lobby
                 InstanceFinder.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             }
         }
+
+        [TargetRpc]
+        private void TargetReconnectToken(NetworkConnection target, string token)
+        {
+            _networkSession.SaveLocalReconnectToken(token);
+        }
         
         private void OnPlayerInfosChanged(
             SyncListOperation operation,
@@ -182,6 +190,9 @@ namespace Runtime.Lobby
         
         private void UpdateNetworkSessionPlayerInfos()
         {
+            // 씬 전환 중 퇴장 이벤트가 게임 시작 때 확정한 로스터를 덮어쓰지 않게 합니다.
+            if (IsServerInitialized && _gameLaunchCoordinator.LaunchState != GameLaunchState.Lobby)
+                return;
             _networkSession.SetLobbyPlayerInfos(PlayerInfos);
             _playerControlRegistry.Configure(_networkSession.PlayerInfos);
         }
@@ -293,6 +304,7 @@ namespace Runtime.Lobby
             DevLog.LogColor($"connection state changed to {args.ConnectionState}.", Color.cyan, this);
             if (args.ConnectionState == LocalConnectionState.Stopped)
             {
+                _gameLaunchCoordinator.RecordConnectionEnd();
                 // 클라이언트가 연결을 종료했을 때, 로비 씬에서 나가도록 처리
                 if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != mainMenuScene.Name)
                 {
@@ -497,6 +509,7 @@ namespace Runtime.Lobby
         /// </summary>
         public void ExitLobby()
         {
+            _gameLaunchCoordinator.PrepareToLeaveRoom();
             if (IsServerInitialized)
             {
                 // 서버인 경우, 모든 클라이언트를 종료시키고 서버를 종료

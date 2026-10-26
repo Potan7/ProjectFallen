@@ -6,6 +6,7 @@ using Runtime.Game.Presentation;
 using Runtime.Game.UI.GamePlay;
 using Runtime.Game.UI.Player;
 using Runtime.Shared.Chat;
+using Runtime.Shared;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using Runtime.Game.Debugging;
 #endif
@@ -60,10 +61,12 @@ namespace Runtime.DI
                 throw new System.InvalidOperationException("BoardMapSettings is not assigned.");
 
             DevLog.Log("[GameLifetimeScope] Configure is called! Registering services...");
-            builder.RegisterInstance(
+            builder.Register(resolver =>
                 new GameSessionSettings(
                     minimumPlayerCount,
-                    cardResponseTimeoutSeconds));
+                    cardResponseTimeoutSeconds,
+                    destroyCancellationToken,
+                    resolver.Resolve<NetworkSession>()), Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.RegisterInstance(new GamePlayerSpawnSettings(networkPlayerPrefab));
             builder.RegisterInstance(boardMapSettings);
             

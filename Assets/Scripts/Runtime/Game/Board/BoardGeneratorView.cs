@@ -59,6 +59,7 @@ namespace Runtime.Game.Board
         public Vector3 BoardCenter { get; private set; }
         public float BoardTopHeight { get; private set; }
         public float FieldSize { get; private set; }
+        public bool IsReady { get; private set; }
         
         public readonly Dictionary<int, PlayerBoardInfo> PlayerBoardInfos = new();
         public PlayerBoardInfo GetPlayerBoardInfo(int playerId)
@@ -341,6 +342,7 @@ namespace Runtime.Game.Board
                         laneColors[playerIndex]);
                 }
             }
+            IsReady = true;
         }
         
         // 같은 공통 칸 안에 플레이어별 가상 자리를 두어 함정과 선택 대상을 분리합니다.

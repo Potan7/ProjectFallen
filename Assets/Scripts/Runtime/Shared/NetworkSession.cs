@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Runtime.Shared
 {
-    public class NetworkSession
+    public partial class NetworkSession
     {
         public const int MaxPlayerNameLength = 20;
         public const string PlayerNamePreferenceKey = "ProjectFallen.PlayerName";
@@ -33,6 +33,28 @@ namespace Runtime.Shared
 
         // 한 Connection이 여러 참가자를 제어할 수 있으므로 씬 진입 완료는 ClientId로 기록한다.
         private readonly HashSet<int> _loadedClientIds = new();
+        private string _connectionEndMessage;
+        private bool _isLeavingRoom;
+
+        public void PrepareToLeaveRoom()
+        {
+            _isLeavingRoom = true;
+            _connectionEndMessage = null;
+        }
+
+        public void RecordConnectionEnd(string message)
+        {
+            if (!_isLeavingRoom && string.IsNullOrEmpty(_connectionEndMessage))
+                _connectionEndMessage = message;
+        }
+
+        public string ConsumeConnectionEndMessage()
+        {
+            string message = _connectionEndMessage;
+            _connectionEndMessage = null;
+            _isLeavingRoom = false;
+            return message;
+        }
 
         // 로비에서 받은 플레이어 정보 배열
         public PlayerInfo[] PlayerInfos { get; private set; }

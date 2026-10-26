@@ -109,6 +109,7 @@ namespace Runtime.Game.Network
         public override void OnStartServer()
         {
             base.OnStartServer();
+            StartReconnectServer();
 
             UnityEngine.Debug.Log("[NetworkGameManager] OnStartServer called.");
 
@@ -136,15 +137,14 @@ namespace Runtime.Game.Network
         {
             base.OnStartClient();
 
-            _localPlayerContext.Initialize(ClientManager.Connection.ClientId);
+            JoinGameSessionAsync().Forget();
             _stateBridge.ApplyPersistentEffects(_syncPersistentEffects.Value);
-            if (_syncBoardSeed.Value != 0)
-                _boardService.Initialize(_syncBoardSeed.Value);
             UnityEngine.Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
         }
 
         public override void OnStopServer()
         {
+            StopReconnectServer();
             _statistics.Changed -= OnPlayerStatisticsChanged;
             _currentPlayerIdDisposable?.Dispose();
             _currentPlayerIdDisposable = null;
@@ -178,6 +178,7 @@ namespace Runtime.Game.Network
 
         public void LeaveRoom()
         {
+            _gameLaunchCoordinator.PrepareToLeaveRoom();
             if (IsServerInitialized)
             {
                 // FishNet이 종료 메시지를 전원에게 전송한 뒤 서버를 닫습니다.
@@ -255,6 +256,7 @@ namespace Runtime.Game.Network
             int playerId,
             NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             _playerCommandService
                 .HandleRollDiceAsync(
                     caller,
@@ -277,7 +279,10 @@ namespace Runtime.Game.Network
         {
             // 방장이 방을 닫은 경우 남은 클라이언트도 게임 씬에 머물지 않습니다.
             if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
+                _gameLaunchCoordinator.RecordConnectionEnd();
                 LoadMainMenuScene();
+            }
         }
 
         private void LoadMainMenuScene()
@@ -305,6 +310,7 @@ namespace Runtime.Game.Network
             CardUseSelection selection,
             NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             _playerCommandService.HandleUseCardAsync(
                     caller,
                     playerId,
@@ -322,6 +328,7 @@ namespace Runtime.Game.Network
             int entryId,
             NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             _playerCommandService.HandleNoCardResponse(caller, cardPlayId, entryId);
         }
 
@@ -334,6 +341,7 @@ namespace Runtime.Game.Network
             CardUseSelection selection,
             NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             _playerCommandService.HandleUseCounterCard(
                 caller,
                 playerId,
@@ -351,6 +359,7 @@ namespace Runtime.Game.Network
             int optionIndex,
             NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             if (!_draftService.TrySelect(caller, playerId, draftId, optionIndex))
             {
                 UnityEngine.Debug.LogWarning(
@@ -362,6 +371,7 @@ namespace Runtime.Game.Network
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestEmote(int playerId, NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             // 표시 전에 실제 Connection의 플레이어 제어권을 서버에서 검증합니다.
             if (_playerCommandService.HandleEmote(caller, playerId))
                 RpcShowEmote(playerId);
@@ -629,7 +639,7 @@ namespace Runtime.Game.Network
 
         private void OnBoardSeedChanged(int prev, int next, bool asServer)
         {
-            if (!asServer && next != 0)
+            if (!asServer && _clientSessionReady && next != 0)
                 _boardService.Initialize(next);
         }
 

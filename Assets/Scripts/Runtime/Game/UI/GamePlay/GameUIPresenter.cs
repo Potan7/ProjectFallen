@@ -375,7 +375,7 @@ namespace Runtime.Game.UI.GamePlay
                 while (remainingSeconds >= 0)
                 {
                     _view.CardUseWindow.UpdateNoResponseButtonText(remainingSeconds);
-                    if (remainingSeconds-- == 0)
+                    if (remainingSeconds == 0)
                         return;
 
                     // UI 표시는 서버 타임아웃과 동일하게 게임 배속의 영향을 받지 않습니다.
@@ -383,6 +383,7 @@ namespace Runtime.Game.UI.GamePlay
                         TimeSpan.FromSeconds(1),
                         ignoreTimeScale: true,
                         cancellationToken: cancellationToken);
+                    if (!_networkSession.IsWaitingForReconnect) remainingSeconds--;
                 }
             }
             catch (OperationCanceledException)

@@ -7,7 +7,9 @@ using FishNet;
 using FishNet.Managing.Scened;
 using FishNet.Transporting;
 using R3;
+using Runtime.Shared;
 using UnityEngine;
+using VContainer;
 
 namespace Runtime.MainMenu
 {
@@ -36,6 +38,13 @@ namespace Runtime.MainMenu
 
         private ConnectionAttempt _connectionAttempt;
         private CancellationTokenSource _connectTimeoutCts;
+        private NetworkSession _networkSession;
+
+        [Inject]
+        public void Initialize(NetworkSession networkSession)
+        {
+            _networkSession = networkSession;
+        }
 
         private void Start()
         {
@@ -48,7 +57,11 @@ namespace Runtime.MainMenu
                 .AddTo(destroyCancellationToken);
 
             uiManager.SetLoadingScreenActive(false);
+            _networkSession.SetWaitingForReconnect(false);
             uiManager.SetConnectionButtonsInteractable(true);
+            string connectionEndMessage = _networkSession.ConsumeConnectionEndMessage();
+            if (!string.IsNullOrEmpty(connectionEndMessage))
+                uiManager.ShowErrorMessage(connectionEndMessage);
             
             // 서버 연결 성공(Started) 상태 이벤트를 감지하기 위해 콜백을 이벤트에 구독합니다.
             InstanceFinder.ServerManager.OnServerConnectionState += OnServerConnectionState;
@@ -75,6 +88,7 @@ namespace Runtime.MainMenu
         {
             if (!TryBeginConnectionAttempt(ConnectionAttempt.Host))
                 return;
+            _networkSession.ResetReconnectState();
 
             bool startAccepted = InstanceFinder.ServerManager.StartConnection();
             if (!startAccepted && _connectionAttempt == ConnectionAttempt.Host)

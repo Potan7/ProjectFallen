@@ -41,6 +41,7 @@ namespace Runtime.Game.Card
         private readonly ICardService _cards;
         private readonly NetworkPlayerRegistry _players;
         private readonly IBoardService _board;
+        private readonly GameSessionSettings _sessionSettings;
         private readonly Dictionary<int, PendingChoice> _pendingChoices = new();
         private readonly Dictionary<BoardTileKey, EvenTileTrap> _evenTiles = new();
         private readonly Dictionary<int, Queue<int>> _debugChoices = new();
@@ -57,18 +58,30 @@ namespace Runtime.Game.Card
             IPlayerMovementService movement,
             ICardService cards,
             NetworkPlayerRegistry players,
-            IBoardService board)
+            IBoardService board,
+            GameSessionSettings sessionSettings)
         {
             _dice = dice;
             _movement = movement;
             _cards = cards;
             _players = players;
             _board = board;
+            _sessionSettings = sessionSettings;
         }
 
         public void AttachBroadcaster(IPhase4ChoiceBroadcaster broadcaster)
         {
             _broadcaster = broadcaster;
+        }
+
+        public void ResendPending(int playerId)
+        {
+            foreach (var pair in _pendingChoices)
+                if (pair.Value.PlayerId == playerId && pair.Value.Completion.Task.Status == UniTaskStatus.Pending)
+                    _broadcaster?.RequestPhase4Choice(pair.Key, playerId, pair.Value.Prompt);
+            foreach (var pair in _evenTiles)
+                _broadcaster?.SetEvenTileIndicator(pair.Value.InstanceId, pair.Value.OwnerPlayerId,
+                    pair.Key.PlayerId, pair.Key.TileIndex, true);
         }
 
         public async UniTask ResolvePrisonersDilemmaAsync(
@@ -180,7 +193,7 @@ namespace Runtime.Game.Card
 
         public bool TrySubmitChoice(int requestId, int playerId, int choice)
         {
-            return choice is 0 or 1 &&
+            return !_sessionSettings.IsPaused && choice is 0 or 1 &&
                    _pendingChoices.TryGetValue(requestId, out PendingChoice pending) &&
                    pending.PlayerId == playerId &&
                    pending.Completion.TrySetResult(choice);
@@ -231,6 +244,8 @@ namespace Runtime.Game.Card
             Phase4ChoicePrompt prompt,
             int defaultChoice)
         {
+            var cancellationToken = _sessionSettings.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
             if (_debugChoices.TryGetValue(playerId, out Queue<int> choices) &&
                 choices.Count > 0)
             {
@@ -242,16 +257,23 @@ namespace Runtime.Game.Card
 
             int requestId = _nextRequestId++;
             var completion = new UniTaskCompletionSource<int>();
-            _pendingChoices.Add(requestId, new PendingChoice(playerId, completion));
+            _pendingChoices.Add(requestId, new PendingChoice(playerId, completion, prompt));
             _broadcaster.RequestPhase4Choice(requestId, playerId, prompt);
 
-            (bool completed, int choice) = await UniTask.WhenAny(
-                completion.Task,
-                UniTask.Delay(ChoiceTimeout, ignoreTimeScale: true));
-            _pendingChoices.Remove(requestId);
-            if (!completed)
-                _broadcaster.CancelPhase4Choice(requestId, playerId);
-            return completed ? choice : defaultChoice;
+            try
+            {
+                (bool completed, int choice) = await UniTask.WhenAny(
+                    completion.Task.AttachExternalCancellation(cancellationToken),
+                    _sessionSettings.DelayAsync(ChoiceTimeout.TotalSeconds));
+                await _sessionSettings.WaitUntilResumedAsync();
+                if (!completed)
+                    _broadcaster.CancelPhase4Choice(requestId, playerId);
+                return completed ? choice : defaultChoice;
+            }
+            finally
+            {
+                _pendingChoices.Remove(requestId);
+            }
         }
 
         private void AddMovement(
@@ -276,11 +298,13 @@ namespace Runtime.Game.Card
         {
             public int PlayerId { get; }
             public UniTaskCompletionSource<int> Completion { get; }
+            public Phase4ChoicePrompt Prompt { get; }
 
-            public PendingChoice(int playerId, UniTaskCompletionSource<int> completion)
+            public PendingChoice(int playerId, UniTaskCompletionSource<int> completion, Phase4ChoicePrompt prompt)
             {
                 PlayerId = playerId;
                 Completion = completion;
+                Prompt = prompt;
             }
         }
 
