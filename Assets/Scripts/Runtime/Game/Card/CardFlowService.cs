@@ -43,6 +43,7 @@ namespace Runtime.Game.Card
         private bool _isResolvingCardUse;
 
         public bool IsCardUsePending => _isResolvingCardUse || _responseCoordinator.HasPendingCardPlay;
+        public bool IsActionCardLimitReached => _actionCardUsedThisTurn && !IsActionLimitDisabled();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public int DebugPendingCardPlayId => _responseCoordinator.PendingCardPlayId;
@@ -407,7 +408,7 @@ namespace Runtime.Game.Card
             }
             finally
             {
-                if (!announcementClosed)
+                if (!announcementClosed && !_sessionSettings.CancellationToken.IsCancellationRequested)
                     gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
 
                 _responseCoordinator.EndPendingCardUse();
@@ -555,7 +556,8 @@ namespace Runtime.Game.Card
             }
             finally
             {
-                gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
+                if (!_sessionSettings.CancellationToken.IsCancellationRequested)
+                    gameStateBroadcaster.BroadcastCardUseResolved(cardPlayId);
                 _responseCoordinator.EndPendingCardUse();
                 _gameLogService.Discard(cardPlayId);
             }

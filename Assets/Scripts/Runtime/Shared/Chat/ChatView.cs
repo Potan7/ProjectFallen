@@ -6,10 +6,11 @@ using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
 using R3;
+using UnityEngine.EventSystems;
 
 namespace Runtime.Shared.Chat
 {
-    public sealed class ChatView : MonoBehaviour
+    public sealed class ChatView : MonoBehaviour, IPointerClickHandler
     {
         public event System.Action MessageReceived;
         public event System.Action MessageSent;
@@ -32,6 +33,8 @@ namespace Runtime.Shared.Chat
         // 내용이 화면 안에 들어갈 때는 정규화 위치가 1이어도 최신 대화를 보고 있는 상태입니다.
         private bool IsAtLatest => scrollRect.content.rect.height <= scrollRect.viewport.rect.height + 1f ||
             scrollRect.verticalNormalizedPosition <= 0.05f;
+
+        public event System.Action OnChatViewClicked;
         
         [Inject]
         public void Initialize(ChatNetworkManager chatNetworkManager)
@@ -150,6 +153,33 @@ namespace Runtime.Shared.Chat
             chatInputField.onSubmit.RemoveListener(OnInputSubmitted);
             unreadButton.onClick.RemoveListener(ScrollToLatest);
             scrollRect.onValueChanged.RemoveListener(OnScrollChanged);
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            OnChatViewClicked?.Invoke();
+            FocusInputField();
+        }
+
+        public void FocusInputField()
+        {
+            if (chatInputField == null || !chatInputField.gameObject.activeInHierarchy)
+                return;
+
+            FocusInputFieldAsync().Forget();
+        }
+
+        private async UniTaskVoid FocusInputFieldAsync()
+        {
+            if (await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken: destroyCancellationToken).SuppressCancellationThrow())
+                return;
+
+            if (chatInputField == null || !chatInputField.gameObject.activeInHierarchy)
+                return;
+
+            chatInputField.Select();
+            chatInputField.ActivateInputField();
+            chatInputField.MoveTextEnd(false);
         }
     }
 }

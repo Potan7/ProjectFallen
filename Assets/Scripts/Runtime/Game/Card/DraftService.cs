@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using Runtime.Game.Network;
+using Runtime.Game.GameFlow;
 using Runtime.Shared;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace Runtime.Game.Card
         private readonly ICardDatabase _cardDatabase;
         private readonly NetworkPlayerRegistry _playerRegistry;
         private readonly PlayerControlRegistry _playerControlRegistry;
+        private readonly GameSessionSettings _sessionSettings;
         private readonly Dictionary<int, PendingDraft> _pendingByPlayerId = new();
         private int _nextDraftId = 1;
 
@@ -30,12 +32,14 @@ namespace Runtime.Game.Card
             ICardService cardService,
             ICardDatabase cardDatabase,
             NetworkPlayerRegistry playerRegistry,
-            PlayerControlRegistry playerControlRegistry)
+            PlayerControlRegistry playerControlRegistry,
+            GameSessionSettings sessionSettings)
         {
             _cardService = cardService;
             _cardDatabase = cardDatabase;
             _playerRegistry = playerRegistry;
             _playerControlRegistry = playerControlRegistry;
+            _sessionSettings = sessionSettings;
         }
 
         public bool IsPlayerDraftPending(int playerId)
@@ -43,11 +47,22 @@ namespace Runtime.Game.Card
             return _pendingByPlayerId.ContainsKey(playerId);
         }
 
+        public void ResendPending(int playerId)
+        {
+            if (!_pendingByPlayerId.TryGetValue(playerId, out PendingDraft pending) ||
+                !_playerRegistry.TryGet(playerId, out NetworkPlayer player)) return;
+            var ids = new ulong[pending.Candidates.Count];
+            for (int i = 0; i < ids.Length; i++)
+                _cardDatabase.TryGetNetworkCardId(pending.Candidates[i], out ids[i]);
+            player.TargetShowDraft(player.Owner, pending.DraftId, ids);
+        }
+
         public async UniTask<string> SelectCardAsync(
             int playerId,
             string poolId,
             int candidateCount)
         {
+            _sessionSettings.CancellationToken.ThrowIfCancellationRequested();
             if (_pendingByPlayerId.ContainsKey(playerId) ||
                 !_playerRegistry.TryGet(playerId, out NetworkPlayer player))
             {
@@ -119,7 +134,17 @@ namespace Runtime.Game.Card
                 player.Owner,
                 pending.DraftId,
                 networkCardIds);
-            return await pending.Completion.Task;
+            try
+            {
+                string selected = await pending.Completion.Task.AttachExternalCancellation(
+                    _sessionSettings.CancellationToken);
+                await _sessionSettings.WaitUntilResumedAsync();
+                return selected;
+            }
+            finally
+            {
+                _pendingByPlayerId.Remove(playerId);
+            }
         }
 
         public bool TrySelect(
@@ -128,7 +153,7 @@ namespace Runtime.Game.Card
             int draftId,
             int optionIndex)
         {
-            if (!_playerControlRegistry.CanControl(caller, playerId) ||
+            if (_sessionSettings.IsPaused || !_playerControlRegistry.CanControl(caller, playerId) ||
                 !_pendingByPlayerId.TryGetValue(playerId, out PendingDraft pending) ||
                 pending.DraftId != draftId ||
                 optionIndex < 0 ||

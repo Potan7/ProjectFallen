@@ -6,6 +6,7 @@ using Runtime.Game.Presentation;
 using Runtime.Game.UI.GamePlay;
 using Runtime.Game.UI.Player;
 using Runtime.Shared.Chat;
+using Runtime.Shared;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using Runtime.Game.Debugging;
 #endif
@@ -40,6 +41,7 @@ namespace Runtime.DI
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
         [SerializeField] private GameMenuView gameMenuView;
+        [SerializeField] private OptionsWindow optionsWindow;
         [SerializeField] private DraftWindowView draftWindowView;
         [SerializeField] private GameResultView gameResultView;
         [SerializeField] private UICardTargetSelector uiCardTargetSelector;
@@ -60,10 +62,12 @@ namespace Runtime.DI
                 throw new System.InvalidOperationException("BoardMapSettings is not assigned.");
 
             DevLog.Log("[GameLifetimeScope] Configure is called! Registering services...");
-            builder.RegisterInstance(
+            builder.Register(resolver =>
                 new GameSessionSettings(
                     minimumPlayerCount,
-                    cardResponseTimeoutSeconds));
+                    cardResponseTimeoutSeconds,
+                    destroyCancellationToken,
+                    resolver.Resolve<NetworkSession>()), Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.RegisterInstance(new GamePlayerSpawnSettings(networkPlayerPrefab));
             builder.RegisterInstance(boardMapSettings);
             
@@ -126,6 +130,7 @@ namespace Runtime.DI
             builder.RegisterComponent(gameChatController);
             builder.RegisterComponent(gameUIView);
             builder.RegisterComponent(gameMenuView);
+            builder.RegisterComponent(optionsWindow);
             builder.RegisterComponent(draftWindowView);
             builder.RegisterComponent(gameResultView);
             builder.RegisterComponent(uiCardTargetSelector);

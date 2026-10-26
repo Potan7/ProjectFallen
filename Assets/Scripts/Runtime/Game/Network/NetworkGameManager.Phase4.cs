@@ -146,6 +146,7 @@ namespace Runtime.Game.Network
             int choice,
             NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             if (caller is not { IsValid: true } ||
                 !_playerRegistry.TryGet(playerId, out NetworkPlayer player) ||
                 player.Owner.ClientId != caller.ClientId)

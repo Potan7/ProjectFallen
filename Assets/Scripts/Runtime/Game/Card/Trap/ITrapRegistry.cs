@@ -29,5 +29,6 @@ namespace Runtime.Game.Card
         void RecordNeutralized(int ownerPlayerId, CardData trapCard, int neutralizedByPlayerId);
         bool TryGetLastNeutralized(int ownerPlayerId, out TrapNeutralizationRecord record);
         void Clear();
+        void CollectAll(List<ArmedTrapInstance> results);
     }
 }

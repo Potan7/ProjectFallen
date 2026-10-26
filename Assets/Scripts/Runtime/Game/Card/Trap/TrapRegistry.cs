@@ -42,6 +42,14 @@ namespace Runtime.Game.Card
             return true;
         }
 
+        public void CollectAll(List<ArmedTrapInstance> results)
+        {
+            results.Clear();
+            foreach (var traps in _trapsByTile.Values) results.AddRange(traps);
+            foreach (var traps in _trapsByPlayer.Values) results.AddRange(traps);
+            results.AddRange(_globalTraps);
+        }
+
         public void CollectCandidates(TrapTriggerPayload payload, List<ArmedTrapInstance> results)
         {
             results.Clear();

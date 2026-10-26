@@ -34,6 +34,7 @@ namespace Runtime.Game.Network
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestMenuOpen(NetworkConnection caller = null)
         {
+            if (!CanAcceptGameInput(caller)) return;
             if (caller is not { IsValid: true })
                 return;
 

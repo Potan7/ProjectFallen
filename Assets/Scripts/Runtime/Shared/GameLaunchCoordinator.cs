@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Managing.Scened;
@@ -30,9 +31,16 @@ namespace Runtime.Shared
         private string _targetSceneName;
         private string _lobbySceneName;
         private Scene _gameScene;
+        private int _hostClientId = -1;
         
         public GameLaunchState LaunchState { get; private set; } = GameLaunchState.Lobby;
         public Scene GameScene => _gameScene;
+        public event System.Action<int> ClientDisconnected;
+
+        public void PrepareToLeaveRoom() => _networkSession.PrepareToLeaveRoom();
+
+        public void RecordConnectionEnd() => _networkSession.RecordConnectionEnd(
+            "호스트와 연결이 끊어졌습니다.\n호스트가 실행 중이라면 같은 주소로 다시 참가해 주세요.");
         
         public GameLaunchCoordinator(
             NetworkSession networkSession,
@@ -157,11 +165,15 @@ namespace Runtime.Shared
 
         private void BeginConfiguredLaunch(string sceneName)
         {
+            _networkSession.CaptureLaunchConnections(InstanceFinder.ServerManager.Clients.Values);
+            foreach (var connection in InstanceFinder.ServerManager.Clients.Values)
+                if (connection.IsLocalClient) _hostClientId = connection.ClientId;
             if (!_isEventSubscribed)
             {
                 InstanceFinder.SceneManager.OnLoadEnd += OnSceneLoadEnd;
                 InstanceFinder.SceneManager.OnClientPresenceChangeEnd += OnClientPresenceChanged;
                 InstanceFinder.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
+                InstanceFinder.ServerManager.OnServerConnectionState += OnServerConnectionState;
                 _isEventSubscribed = true;
             }
 
@@ -180,7 +192,7 @@ namespace Runtime.Shared
         public bool TryReturnToLobby()
         {
             if (!InstanceFinder.IsServerStarted ||
-                LaunchState != GameLaunchState.Running ||
+                (LaunchState != GameLaunchState.Running && !_networkSession.IsWaitingForReconnect) ||
                 string.IsNullOrWhiteSpace(_lobbySceneName))
             {
                 return false;
@@ -188,6 +200,7 @@ namespace Runtime.Shared
 
             // 먼저 상태를 바꿔 중복 버튼 요청이 씬 로드를 다시 시작하지 못하게 합니다.
             LaunchState = GameLaunchState.Lobby;
+            _networkSession.ResetReconnectState();
             _targetSceneName = null;
             _gameScene = default;
 
@@ -201,7 +214,43 @@ namespace Runtime.Shared
 
         private void OnRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
         {
-            
+            if (args.ConnectionState == RemoteConnectionState.Stopped && args.ConnectionId == _hostClientId)
+            {
+                StopDisconnectedHostAsync().Forget();
+                return;
+            }
+            if (args.ConnectionState != RemoteConnectionState.Stopped ||
+                LaunchState == GameLaunchState.Lobby ||
+                LaunchState == GameLaunchState.Failed ||
+                !_networkSession.IsExpectedClient(args.ConnectionId))
+                return;
+
+            // 서버는 살아 있으므로 로스터와 게임 상태를 유지한 채 복귀를 기다립니다.
+            _networkSession.MarkDisconnected(args.ConnectionId);
+            ClientDisconnected?.Invoke(args.ConnectionId);
+        }
+
+        private async UniTask StopDisconnectedHostAsync()
+        {
+            await UniTask.Yield();
+            if (InstanceFinder.IsServerStarted) InstanceFinder.ServerManager.StopConnection(true);
+        }
+
+        private void OnServerConnectionState(ServerConnectionStateArgs args)
+        {
+            if (args.ConnectionState != LocalConnectionState.Stopped)
+                return;
+
+            InstanceFinder.SceneManager.OnLoadEnd -= OnSceneLoadEnd;
+            InstanceFinder.SceneManager.OnClientPresenceChangeEnd -= OnClientPresenceChanged;
+            InstanceFinder.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
+            InstanceFinder.ServerManager.OnServerConnectionState -= OnServerConnectionState;
+            _isEventSubscribed = false;
+            _networkSession.ResetReconnectState();
+            LaunchState = GameLaunchState.Lobby;
+            _targetSceneName = null;
+            _gameScene = default;
+            _hostClientId = -1;
         }
 
         private void OnClientPresenceChanged(ClientPresenceChangeEventArgs args)
@@ -219,18 +268,13 @@ namespace Runtime.Shared
             if (!_networkSession.IsExpectedClient(clientId))
                 return;
 
-            if (_networkSession.MarkClientLoaded(clientId))
-            {
-                DevLog.Log(
-                    $"[GameLaunchCoordinator] Client {clientId} entered GameScene. " +
-                    $"{_networkSession.LoadedClientCount}/{_networkSession.ExpectedClientCount}");
-            }
-
+            // 실제 준비 완료는 재접속 인증과 보드 복원을 마친 CmdSessionReady에서 기록합니다.
             TryAdvanceLaunch();
         }
 
         private void TryAdvanceLaunch()
         {
+            if (_networkSession.IsWaitingForReconnect) return;
             // 단계가 올바르고 모든 플레이어가 게임 씬에 들어왔는지 확인
             if (LaunchState != GameLaunchState.WaitingForClients)
                 return;
@@ -240,6 +284,12 @@ namespace Runtime.Shared
             // 모든 플레이어가 게임 씬에 들어왔으므로 다음 단계로 진행
             LaunchState = GameLaunchState.SpawningPlayers;
             DevLog.Log("[GameLaunchCoordinator] All players entered GameScene.");
+        }
+
+        public void NotifyReconnectReady(int clientId)
+        {
+            _networkSession.MarkClientLoaded(clientId);
+            TryAdvanceLaunch();
         }
 
         public bool TryCompletePlayerSpawning()
@@ -254,6 +304,7 @@ namespace Runtime.Shared
 
         public bool TryCompleteRegistry()
         {
+            if (_networkSession.IsWaitingForReconnect) return false;
             if (LaunchState != GameLaunchState.WaitingForRegistry)
                 return false;
 
@@ -283,6 +334,7 @@ namespace Runtime.Shared
 
                 _gameScene = loadedScene;
                 LaunchState = GameLaunchState.WaitingForClients;
+                TryAdvanceLaunch();
                 
                 DevLog.Log($"[GameLaunchCoordinator] Scene {_targetSceneName} loaded. Waiting for clients to be present in the scene.");
 
