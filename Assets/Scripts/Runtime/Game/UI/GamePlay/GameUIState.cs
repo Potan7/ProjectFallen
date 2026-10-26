@@ -119,6 +119,7 @@ namespace Runtime.Game.UI.GamePlay
     {
         // 현재 턴인 플레이어
         public readonly ReactiveProperty<int> CurrentTurnPlayerId = new(-1);
+        public readonly ReactiveProperty<GameTurnPhase> TurnPhase = new(GameTurnPhase.CardSelection);
         
         public readonly ReactiveProperty<Transform> CameraTargetTransform = new(null);
         
@@ -142,6 +143,7 @@ namespace Runtime.Game.UI.GamePlay
         public readonly Subject<CardUseAnnouncement> OnCardUseAnnounced = new();
         public readonly Subject<BoardSlotAnnouncement> OnBoardSlotTriggered = new();
         public readonly Subject<int> OnCardUseResolved = new();
+        public readonly Subject<(int CardPlayId, string Result)> OnCardChainResolved = new();
         public readonly Subject<string> OnGameLogAdded = new();
         public readonly Subject<DraftOffer> OnDraftStarted = new();
         public readonly Subject<int> OnDraftCompleted = new();

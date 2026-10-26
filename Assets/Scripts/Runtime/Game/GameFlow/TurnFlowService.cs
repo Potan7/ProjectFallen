@@ -1,12 +1,24 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 using Runtime.Game.Network;
 
 namespace Runtime.Game.GameFlow
 {
+    public enum GameTurnPhase { CardSelection, Action, Dice, Movement }
+
     public class TurnFlowService
     {
+        public GameTurnPhase Phase { get; private set; }
+        public event Action<GameTurnPhase> PhaseChanged;
+
+        public void SetPhase(GameTurnPhase phase)
+        {
+            Phase = phase;
+            PhaseChanged?.Invoke(phase);
+        }
+
         private const int MaxConsecutiveSkippedTurns = 32;
         private readonly IGameFlowService _gameFlowService;
         private readonly TurnStartService _turnStartService;
@@ -46,12 +58,16 @@ namespace Runtime.Game.GameFlow
         {
             for (int i = 0; i < MaxConsecutiveSkippedTurns; i++)
             {
+                SetPhase(GameTurnPhase.CardSelection);
                 int playerId = _gameFlowService.CurrentTurnPlayerId.CurrentValue;
                 if (!await _turnStartService.HandleTurnStartedAsync(
                         playerId,
                         gameBroadcaster,
                         movementBroadcaster))
+                {
+                    SetPhase(GameTurnPhase.Action);
                     return;
+                }
 
                 _gameFlowService.MoveToNextTurn();
                 _cardFlowService.ServerResetActionCardLimit();

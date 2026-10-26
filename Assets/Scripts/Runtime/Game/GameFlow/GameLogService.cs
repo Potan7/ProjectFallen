@@ -84,7 +84,8 @@ namespace Runtime.Game.GameFlow
             }
 
             _chains.Remove(cardPlayId);
-            broadcaster.BroadcastGameLog(Format(chain, resolution));
+            string summary = Format(chain, resolution);
+            broadcaster.BroadcastCardChainResolved(cardPlayId, summary, FormatResult(chain[0], resolution));
         }
 
         public void Discard(int cardPlayId)
@@ -188,13 +189,17 @@ namespace Runtime.Game.GameFlow
                 }
             }
 
-            text.Append("\n최종 결과: ");
-            if (resolution.IsCancelled(root.EntryId))
-                text.Append(CardName(root.Card, root.IsTrapTrigger)).Append(" 무효화");
-            else
-                text.Append("효과 적용 → ").Append(Target(resolution.GetSelection(root.EntryId)));
+            text.Append("\n최종 결과: ").Append(FormatResult(root, resolution));
 
             return text.ToString();
+        }
+
+        private string FormatResult(LogEntry root, CardResponseResolution resolution)
+        {
+            string cardName = CardName(root.Card, root.IsTrapTrigger);
+            return resolution.IsCancelled(root.EntryId)
+                ? $"{cardName} 무효화"
+                : $"{cardName} → {Target(resolution.GetSelection(root.EntryId))}";
         }
 
         private void AppendCounterResult(

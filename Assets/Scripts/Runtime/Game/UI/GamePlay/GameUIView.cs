@@ -19,6 +19,11 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private CardUseWindowView cardUseWindow;
         [SerializeField] private GameLogWindowView gameLogWindow;
 
+        [Header("Turn Guide")]
+        [SerializeField] private TextMeshProUGUI turnOwnerText;
+        [SerializeField] private TextMeshProUGUI turnProgressText;
+        [SerializeField] private TextMeshProUGUI turnInstructionText;
+
         [Header("Toilet Ghost")]
         [SerializeField] private GameObject toiletGhostOverlay;
         [SerializeField] private AudioSource toiletGhostAudio;
@@ -111,6 +116,27 @@ namespace Runtime.Game.UI.GamePlay
         public void SetPlayerId(int playerId)
         {
             _playerId = playerId;
+        }
+
+        public void ShowTurnGuide(int playerId, GameTurnPhase phase, string instruction)
+        {
+            if (turnOwnerText != null)
+            {
+                turnOwnerText.richText = false;
+                turnOwnerText.SetText(playerId < 0 ? "게임 준비 중" :
+                    $"{GetPlayerName(playerId)}의 턴{(playerId == _playerId ? " · 내 턴" : "")}");
+            }
+            if (turnProgressText != null)
+            {
+                string[] steps = { "카드 선택", "행동", "주사위", "이동·효과" };
+                steps[(int)phase] = $"<color=#FFD36A><b>[{steps[(int)phase]}]</b></color>";
+                turnProgressText.SetText(string.Join("  →  ", steps));
+            }
+            if (turnInstructionText != null)
+            {
+                turnInstructionText.richText = false;
+                turnInstructionText.SetText(instruction);
+            }
         }
 
         public void AddHandCard(HandCard handCard, CardData card,

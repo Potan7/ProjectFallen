@@ -79,6 +79,7 @@ namespace Runtime.Game.GameFlow
             _isResolvingRoll = true;
             try
             {
+                _turnFlowService.SetPhase(GameTurnPhase.Dice);
                 int rawDiceResult =
                     suppliedDiceResult ?? _diceService.RollDice();
 
@@ -111,6 +112,7 @@ namespace Runtime.Game.GameFlow
                         requiredClientCount);
 
                 gameStateBroadcaster.SetLastDiceResult(diceResult);
+                _turnFlowService.SetPhase(GameTurnPhase.Movement);
                 gameStateBroadcaster.BroadcastDiceRoll(
                     playerId,
                     rawDiceResult,

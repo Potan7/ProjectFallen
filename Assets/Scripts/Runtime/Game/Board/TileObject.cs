@@ -44,12 +44,15 @@ namespace Runtime.Game.Board
 
         public void SetFootprint(float width, float depth)
         {
-            // 프리팹의 실제 메시 크기에 맞춰 간격과 발판 외곽을 일치시킵니다.
+            // 프리팹의 실제 메시 크기에 맞춰 간격과 발판 외곽을 일치시키고, 블록 경계가 보이도록 작은 베벨 간격을 둡니다.
+            const float tileGap = 0.05f;
+            float targetWidth = Mathf.Max(0.1f, width - tileGap);
+            float targetDepth = Mathf.Max(0.1f, depth - tileGap);
             Vector3 meshSize = tileRenderer.localBounds.size;
             Vector3 meshScale = tileRenderer.transform.lossyScale;
             Vector3 scale = transform.localScale;
-            scale.x *= width / (meshSize.x * Mathf.Abs(meshScale.x));
-            scale.z *= depth / (meshSize.z * Mathf.Abs(meshScale.z));
+            scale.x *= targetWidth / (meshSize.x * Mathf.Abs(meshScale.x));
+            scale.z *= targetDepth / (meshSize.z * Mathf.Abs(meshScale.z));
             transform.localScale = scale;
         }
         

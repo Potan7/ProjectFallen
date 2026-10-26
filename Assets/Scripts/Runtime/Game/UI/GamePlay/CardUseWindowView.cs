@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text;
 using LitMotion;
 using LitMotion.Extensions;
 using Potan.CoreUtils;
@@ -19,6 +20,12 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private RectTransform cardContainer;
         [SerializeField] private Button noResponseButton;
         [SerializeField] private TextMeshProUGUI noResponseButtonText;
+
+        [Header("Counter Chain")]
+        [SerializeField] private GameObject counterPanelRoot;
+        [SerializeField] private TextMeshProUGUI counterChainText;
+        [SerializeField] private TextMeshProUGUI counterResultText;
+        [SerializeField, Min(0.1f)] private float counterResultDisplaySeconds = 4f;
 
         [Header("Presentation")]
         [SerializeField] private float enterDuration = 0.45f;
@@ -41,6 +48,7 @@ namespace Runtime.Game.UI.GamePlay
             public bool IsTrapTrigger;
             public bool IsCancelled;
             public bool IsTileAnnouncement;
+            public bool IsFaceDown;
             public Transform ExitTarget;
             public GameObject PlacementVisual;
             public Renderer[] HiddenRenderers;
@@ -51,6 +59,9 @@ namespace Runtime.Game.UI.GamePlay
         }
 
         private int _shownCardPlayId;
+        private int _summaryCardPlayId;
+        private bool _hasCounterInSummary;
+        private double _counterHideAt = double.PositiveInfinity;
         private bool _waitsForCounter;
         private readonly List<PresentedCard> _cards = new();
         private readonly List<UICardView> _pooledViews = new();
@@ -64,6 +75,7 @@ namespace Runtime.Game.UI.GamePlay
         private void Awake()
         {
             noResponseButton.gameObject.SetActive(false);
+            if (counterPanelRoot != null) counterPanelRoot.SetActive(false);
         }
 
         public void ShowTileAnnouncement(BoardSlotAnnouncement announcement, Transform tile, Color color)
@@ -105,6 +117,12 @@ namespace Runtime.Game.UI.GamePlay
             {
                 ReleaseAllCards();
                 _shownCardPlayId = cardPlayId;
+                _summaryCardPlayId = cardPlayId;
+                _hasCounterInSummary = false;
+                _counterHideAt = double.PositiveInfinity;
+                if (counterPanelRoot != null) counterPanelRoot.SetActive(false);
+                SetChainText(counterChainText, "");
+                SetChainText(counterResultText, "");
             }
             _waitsForCounter = waitsForCounter;
 
@@ -126,6 +144,7 @@ namespace Runtime.Game.UI.GamePlay
                         ? _cards[0].EntryId
                         : _cards[^1].EntryId,
                 IsTrapTrigger = isTrapTrigger,
+                IsFaceDown = faceDown,
                 ExitTarget = exitTarget,
                 View = cardView,
                 CanvasGroup = cardView.GetComponent<CanvasGroup>(),
@@ -179,7 +198,32 @@ namespace Runtime.Game.UI.GamePlay
 
         public void UpdateNoResponseButtonText(int remainingSeconds)
         {
-            noResponseButtonText.SetText("Skip ({0})", remainingSeconds);
+            noResponseButtonText.SetText("대응하지 않기 ({0}초)", remainingSeconds);
+        }
+
+        public void ShowServerResult(int cardPlayId, string result)
+        {
+            // 퇴장 후 도착한 확정 결과도 유지하되 다음 공방의 화면을 덮어쓰지 않습니다.
+            if (cardPlayId != _summaryCardPlayId || !_hasCounterInSummary)
+                return;
+            if (counterPanelRoot != null) counterPanelRoot.SetActive(true);
+            SetChainText(counterResultText, $"최종 결과: {result}");
+            // 결과를 읽을 시간은 게임 배속의 영향을 받지 않습니다.
+            _counterHideAt = Time.unscaledTimeAsDouble + Mathf.Max(0.1f, counterResultDisplaySeconds);
+        }
+
+        private void Update()
+        {
+            if (Time.unscaledTimeAsDouble < _counterHideAt) return;
+            if (counterPanelRoot != null) counterPanelRoot.SetActive(false);
+            _counterHideAt = double.PositiveInfinity;
+        }
+
+        private static void SetChainText(TextMeshProUGUI label, string text)
+        {
+            if (label == null) return;
+            label.richText = false;
+            label.SetText(text);
         }
 
         public void MarkNoResponse()
@@ -494,6 +538,26 @@ namespace Runtime.Game.UI.GamePlay
                 card.IsCancelled = resolution.IsCancelled(card.EntryId);
                 card.View.SetUsable(!card.IsCancelled);
             }
+
+            RefreshCounterSummary();
+        }
+
+        private void RefreshCounterSummary()
+        {
+            _counterHideAt = double.PositiveInfinity;
+            _hasCounterInSummary = _cards.Count > 1;
+            if (counterPanelRoot != null) counterPanelRoot.SetActive(_hasCounterInSummary);
+            if (!_hasCounterInSummary) return;
+
+            var text = new StringBuilder();
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                PresentedCard card = _cards[i];
+                if (i > 0) text.Append(" → ");
+                text.Append(card.IsFaceDown ? "비공개 카드" : card.Card.cardName);
+            }
+            SetChainText(counterChainText, text.ToString());
+            SetChainText(counterResultText, "");
         }
 
         private Vector2 GetRightExitPosition(RectTransform cardTransform)

@@ -263,32 +263,10 @@ namespace Runtime.Game.Board
 
             BoardCenter = new Vector3(bounds.center.x, -0.24f, bounds.center.z);
             BoardTopHeight = bounds.max.y;
-
-            MeshRenderer fieldBase = Instantiate(fieldBasePrefab, boardParent);
-            fieldBase.transform.position = new Vector3(bounds.center.x, -0.3f, bounds.center.z);
             // 바깥 레인 너머에도 주사위가 굴러갈 여유 공간을 둡니다.
             FieldSize = Mathf.Max(bounds.size.x, bounds.size.z) + 40f;
-            fieldBase.transform.localScale = new Vector3(FieldSize, 0.12f, FieldSize);
-            var fieldBasePropBlock = new MaterialPropertyBlock();
-            fieldBase.GetPropertyBlock(fieldBasePropBlock);
-            fieldBasePropBlock.SetColor("_BaseColor", Color.white);
-            fieldBasePropBlock.SetColor("_Color", Color.white);
-            fieldBase.SetPropertyBlock(fieldBasePropBlock);
 
-            for (int section = 0; section < 4; section++)
-            {
-                int tile = section * (trackLength / 4);
-                if (section == 0 || stepHeight <= 0f)
-                    continue;
-                Vector3 corner = GetSharedTileWorldPosition(tile);
-                MeshRenderer support = Instantiate(fieldBasePrefab, boardParent);
-                support.transform.position = new Vector3(corner.x, corner.y * 0.5f - 0.15f, corner.z);
-                support.transform.localScale = new Vector3(tileSpacingX * 4f, corner.y, tileSpacingX * 4f);
-                fieldBasePropBlock.SetColor("_BaseColor", SectionColors[section] * 0.65f);
-                fieldBasePropBlock.SetColor("_Color", SectionColors[section] * 0.65f);
-                support.SetPropertyBlock(fieldBasePropBlock);
-            }
-            CreateGate(trackLength - 1, "FINISH", new Color(1f, 0.8f, 0.25f));
+            GenerateTableEnvironment(bounds, trackLength);
 
             var op = InstantiateAsync(tilePrefab, totalMapCount, boardParent, positions, rotations);
 
@@ -338,8 +316,15 @@ namespace Runtime.Game.Board
                         _tileClickAction,
                         _trapHoverAction,
                         _trapExitAction);
-                    _tileObjects[flatIndex].SetTileColor(
-                        laneColors[playerIndex]);
+                    // 짝수·홀수 칸에 미세한 명도 차이를 두어 긴 직선 구간에서도 칸 구분이 선명하게 보이도록 합니다.
+                    Color baseLaneColor = laneColors[playerIndex];
+                    float shade = (tileIndex & 1) == 0 ? 1.04f : 0.92f;
+                    Color shadedColor = new(
+                        Mathf.Clamp01(baseLaneColor.r * shade),
+                        Mathf.Clamp01(baseLaneColor.g * shade),
+                        Mathf.Clamp01(baseLaneColor.b * shade),
+                        baseLaneColor.a);
+                    _tileObjects[flatIndex].SetTileColor(shadedColor);
                 }
             }
             IsReady = true;
@@ -353,6 +338,263 @@ namespace Runtime.Game.Board
                 throw new InvalidOperationException($"Unknown player: {playerId}");
 
             return GetLaneWorldPosition(info.PlayerLine, tileIndex);
+        }
+
+        private static readonly string[] SectionGateTitles =
+        {
+            "START",
+            "STAGE 2",
+            "STAGE 3",
+            "STAGE 4",
+        };
+
+        private void GenerateTableEnvironment(Bounds bounds, int trackLength)
+        {
+            var propBlock = new MaterialPropertyBlock();
+            Vector3 center = new(bounds.center.x, 0f, bounds.center.z);
+            float trackOuterSpan = Mathf.Max(bounds.size.x, bounds.size.z) + tileSpacingX * 2f;
+            float innerCourtyardSpan = Mathf.Max(4f, Mathf.Min(bounds.size.x, bounds.size.z) - tileSpacingX * 6f);
+
+            // 1. 주사위 물리 경계와 일치하는 메인 테이블탑 매트 (Y 상단 = -0.24)
+            SpawnBlock(
+                "TableSurface",
+                new Vector3(center.x, -0.36f, center.z),
+                new Vector3(FieldSize, 0.24f, FieldSize),
+                Quaternion.identity,
+                new Color(0.18f, 0.22f, 0.30f),
+                propBlock);
+
+            // 2. 테이블 하단 받침대 (두께감 있는 보드판 베이스)
+            SpawnBlock(
+                "TableUnderBase",
+                new Vector3(center.x, -0.85f, center.z),
+                new Vector3(FieldSize + 2.4f, 0.74f, FieldSize + 2.4f),
+                Quaternion.identity,
+                new Color(0.11f, 0.13f, 0.19f),
+                propBlock);
+
+            // 3. 테이블 외곽 액자형 우드 프레임 + 골드 인레이 라인 (주사위 착지 영역 바깥쪽에 배치)
+            const float rimWidth = 2.2f;
+            const float rimHeight = 0.52f;
+            float rimOffset = FieldSize * 0.5f + rimWidth * 0.5f - 0.2f;
+            float rimLength = FieldSize + rimWidth * 2f - 0.4f;
+            Color woodFrameColor = new(0.42f, 0.27f, 0.17f);
+            Color goldTrimColor = new(0.92f, 0.75f, 0.32f);
+
+            Vector3[] rimDirs = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+            foreach (Vector3 dir in rimDirs)
+            {
+                bool isZ = Mathf.Abs(dir.z) > 0.5f;
+                Vector3 rimSize = isZ
+                    ? new Vector3(rimLength, rimHeight, rimWidth)
+                    : new Vector3(rimWidth, rimHeight, rimLength);
+                Vector3 rimPos = new(center.x + dir.x * rimOffset, -0.22f, center.z + dir.z * rimOffset);
+                SpawnBlock("TableRim", rimPos, rimSize, Quaternion.identity, woodFrameColor, propBlock);
+
+                Vector3 trimPos = new(
+                    center.x + dir.x * (FieldSize * 0.5f - 0.35f),
+                    -0.232f,
+                    center.z + dir.z * (FieldSize * 0.5f - 0.35f));
+                Vector3 trimSize = isZ
+                    ? new Vector3(FieldSize - 0.4f, 0.02f, 0.28f)
+                    : new Vector3(0.28f, 0.02f, FieldSize - 0.4f);
+                SpawnBlock("TableRimTrim", trimPos, trimSize, Quaternion.identity, goldTrimColor, propBlock);
+            }
+
+            // 네 모서리 범퍼 캡
+            float[] signs = { -1f, 1f };
+            foreach (float sx in signs)
+            {
+                foreach (float sz in signs)
+                {
+                    Vector3 capPos = new(center.x + sx * rimOffset, -0.18f, center.z + sz * rimOffset);
+                    SpawnBlock("TableCornerCap", capPos, new Vector3(rimWidth + 0.5f, rimHeight + 0.1f, rimWidth + 0.5f),
+                        Quaternion.identity, goldTrimColor, propBlock);
+                }
+            }
+
+            // 4. 트랙 하부 보드 데크 & 골드 테두리 (트랙이 테이블 위에 얹힌 입체 보드판처럼 보이도록 구성)
+            float deckOuter = trackOuterSpan + 1.6f;
+            SpawnBlock(
+                "TrackDeckBorder",
+                new Vector3(center.x, -0.232f, center.z),
+                new Vector3(deckOuter + 0.5f, 0.02f, deckOuter + 0.5f),
+                Quaternion.identity,
+                goldTrimColor * 0.9f,
+                propBlock);
+            SpawnBlock(
+                "TrackDeckBase",
+                new Vector3(center.x, -0.225f, center.z),
+                new Vector3(deckOuter, 0.03f, deckOuter),
+                Quaternion.identity,
+                new Color(0.25f, 0.30f, 0.40f),
+                propBlock);
+
+            // 5. 보드 중앙 광장 & 나침반 엠블럼 아레나
+            SpawnBlock(
+                "CentralCourtyardOuter",
+                new Vector3(center.x, -0.212f, center.z),
+                new Vector3(innerCourtyardSpan, 0.03f, innerCourtyardSpan),
+                Quaternion.identity,
+                new Color(0.14f, 0.18f, 0.25f),
+                propBlock);
+            SpawnBlock(
+                "CentralCourtyardFrame",
+                new Vector3(center.x, -0.202f, center.z),
+                new Vector3(innerCourtyardSpan - 0.8f, 0.025f, innerCourtyardSpan - 0.8f),
+                Quaternion.identity,
+                goldTrimColor * 0.85f,
+                propBlock);
+            SpawnBlock(
+                "CentralCourtyardInner",
+                new Vector3(center.x, -0.192f, center.z),
+                new Vector3(innerCourtyardSpan - 1.4f, 0.03f, innerCourtyardSpan - 1.4f),
+                Quaternion.identity,
+                new Color(0.20f, 0.26f, 0.36f),
+                propBlock);
+
+            // 중앙 스타버스트(8각 별) 및 코너 포인트 장식
+            float starSize = Mathf.Max(2.2f, innerCourtyardSpan * 0.42f);
+            SpawnBlock(
+                "CenterEmblemRingA",
+                new Vector3(center.x, -0.175f, center.z),
+                new Vector3(starSize, 0.03f, starSize),
+                Quaternion.identity,
+                goldTrimColor,
+                propBlock);
+            SpawnBlock(
+                "CenterEmblemRingB",
+                new Vector3(center.x, -0.172f, center.z),
+                new Vector3(starSize, 0.032f, starSize),
+                Quaternion.Euler(0f, 45f, 0f),
+                new Color(0.28f, 0.62f, 0.78f),
+                propBlock);
+            SpawnBlock(
+                "CenterEmblemCore",
+                new Vector3(center.x, -0.162f, center.z),
+                new Vector3(starSize * 0.58f, 0.04f, starSize * 0.58f),
+                Quaternion.Euler(0f, 45f, 0f),
+                new Color(0.96f, 0.88f, 0.64f),
+                propBlock);
+
+            // 중앙 대각선 라인 & 4방위 포인트 블록
+            float diagLength = innerCourtyardSpan - 2.2f;
+            SpawnBlock(
+                "CenterCrossLineA",
+                new Vector3(center.x, -0.18f, center.z),
+                new Vector3(diagLength, 0.015f, 0.22f),
+                Quaternion.identity,
+                goldTrimColor * 0.75f,
+                propBlock);
+            SpawnBlock(
+                "CenterCrossLineB",
+                new Vector3(center.x, -0.18f, center.z),
+                new Vector3(0.22f, 0.015f, diagLength),
+                Quaternion.identity,
+                goldTrimColor * 0.75f,
+                propBlock);
+
+            float innerCornerOffset = innerCourtyardSpan * 0.5f - 1.3f;
+            for (int section = 0; section < 4; section++)
+            {
+                float sx = section is 1 or 2 ? 1f : -1f;
+                float sz = section is 2 or 3 ? 1f : -1f;
+                Vector3 jewelPos = new(center.x + sx * innerCornerOffset, -0.16f, center.z + sz * innerCornerOffset);
+                SpawnBlock(
+                    $"CourtyardCornerAccent_{section}",
+                    jewelPos,
+                    new Vector3(0.85f, 0.06f, 0.85f),
+                    Quaternion.Euler(0f, 45f, 0f),
+                    SectionColors[section],
+                    propBlock);
+            }
+
+            // 6. 계단식 트랙 하부 교각(Bridge Pier) 및 코너 타워 받침대
+            int stepsPerSide = trackLength / 4;
+            for (int section = 0; section < 4; section++)
+            {
+                int cornerTile = section * stepsPerSide;
+                Vector3 corner = GetSharedTileWorldPosition(cornerTile);
+                Color sectionColor = SectionColors[section];
+                float pillarHeight = Mathf.Max(0.12f, corner.y + 0.08f);
+                float pillarCenterY = (corner.y - 0.24f) * 0.5f;
+                float baseSpan = tileSpacingX * 4f;
+
+                // 코너 메인 타워 기둥 + 상·하단 캡 몰딩
+                SpawnBlock(
+                    $"CornerTower_{section}",
+                    new Vector3(corner.x, pillarCenterY, corner.z),
+                    new Vector3(baseSpan + 0.16f, pillarHeight, baseSpan + 0.16f),
+                    Quaternion.identity,
+                    sectionColor * 0.72f,
+                    propBlock);
+                SpawnBlock(
+                    $"CornerTowerBase_{section}",
+                    new Vector3(corner.x, -0.19f, corner.z),
+                    new Vector3(baseSpan + 0.55f, 0.10f, baseSpan + 0.55f),
+                    Quaternion.identity,
+                    sectionColor * 0.52f,
+                    propBlock);
+                SpawnBlock(
+                    $"CornerTowerCapital_{section}",
+                    new Vector3(corner.x, corner.y - 0.20f, corner.z),
+                    new Vector3(baseSpan + 0.36f, 0.08f, baseSpan + 0.36f),
+                    Quaternion.identity,
+                    goldTrimColor * 0.9f,
+                    propBlock);
+
+                // 직선 구간 중간 교각 (공중에 떠 있는 트랙을 받쳐주는 아케이드 브릿지 기둥)
+                for (int step = 3; step < stepsPerSide - 1; step += 3)
+                {
+                    int tileIndex = section * stepsPerSide + step;
+                    Vector3 tilePos = GetSharedTileWorldPosition(tileIndex);
+                    if (tilePos.y <= 0.05f)
+                        continue;
+
+                    Quaternion heading = GetHeading(tileIndex);
+                    float pierHeight = tilePos.y + 0.08f;
+                    float pierCenterY = (tilePos.y - 0.24f) * 0.5f;
+                    SpawnBlock(
+                        $"BridgePier_{tileIndex}",
+                        new Vector3(tilePos.x, pierCenterY, tilePos.z),
+                        new Vector3(tileSpacingX * 0.75f, pierHeight, baseSpan * 0.92f),
+                        heading,
+                        sectionColor * 0.58f,
+                        propBlock);
+                    SpawnBlock(
+                        $"BridgePierFoot_{tileIndex}",
+                        new Vector3(tilePos.x, -0.20f, tilePos.z),
+                        new Vector3(tileSpacingX * 1.05f, 0.08f, baseSpan * 1.02f),
+                        heading,
+                         new Color(0.22f, 0.26f, 0.35f),
+                        propBlock);
+                }
+
+                // 각 코너 구역 관문 게이트
+                CreateGate(cornerTile, SectionGateTitles[section], sectionColor);
+            }
+
+            CreateGate(trackLength - 1, "FINISH", new Color(1f, 0.8f, 0.25f));
+        }
+
+        private MeshRenderer SpawnBlock(
+            string objectName,
+            Vector3 position,
+            Vector3 scale,
+            Quaternion rotation,
+            Color color,
+            MaterialPropertyBlock propBlock)
+        {
+            MeshRenderer block = Instantiate(fieldBasePrefab, position, rotation, boardParent);
+#if UNITY_EDITOR
+            block.name = objectName;
+#endif
+            block.transform.localScale = scale;
+            block.GetPropertyBlock(propBlock);
+            propBlock.SetColor("_BaseColor", color);
+            propBlock.SetColor("_Color", color);
+            block.SetPropertyBlock(propBlock);
+            return block;
         }
 
         private void CreateGate(int tileIndex, string title, Color color)

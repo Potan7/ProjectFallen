@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Runtime.Game.UI.GamePlay;
@@ -15,6 +15,7 @@ namespace Runtime.Game.UI.Player
         public bool TryAddPlayerProfile(
             int playerId,
             string playerName,
+            Color playerColor,
             Sprite profileImage,
             Action<int> onClicked,
             Action<int> onEmoteWheelRequested,
@@ -43,6 +44,7 @@ namespace Runtime.Game.UI.Player
             playerProfileView.Initialize(
                 playerId,
                 playerName,
+                playerColor,
                 profileImage,
                 onClicked,
                 onEmoteWheelRequested,

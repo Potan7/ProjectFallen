@@ -26,6 +26,7 @@ namespace Runtime.Game.Network
             bool rootIsTrapTrigger,
             float responseTimeoutSeconds);
         void BroadcastCardUseResolved(int cardPlayId);
+        void BroadcastCardChainResolved(int cardPlayId, string summary, string result);
         void BroadcastActionCardLimitReached(bool reached);
         void BroadcastGameLog(string message);
         void BroadcastBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ObservableCollections;
 using R3;
 using Runtime.Game.Board;
@@ -75,6 +75,7 @@ namespace Runtime.Game.UI.Player
                 if (!_containerView.TryAddPlayerProfile(
                         player.PlayerId,
                         player.PlayerName,
+                        player.PlayerColor,
                         null,
                         _profileClickAction,
                         HandleEmoteWheelRequested,

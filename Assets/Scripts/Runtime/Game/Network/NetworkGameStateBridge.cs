@@ -59,6 +59,17 @@ namespace Runtime.Game.Network
             _gameUIState.LastDiceResult.Value = diceResult;
         }
 
+        public void ApplyTurnPhase(Runtime.Game.GameFlow.GameTurnPhase phase)
+        {
+            _gameUIState.TurnPhase.Value = phase;
+        }
+
+        public void ApplyCardChainResolved(int cardPlayId, string summary, string result)
+        {
+            ApplyGameLog(summary);
+            _gameUIState.OnCardChainResolved.OnNext((cardPlayId, result));
+        }
+
         public void ApplyVictory(
             int winnerPlayerId,
             PlayerStatisticsData[] statistics)

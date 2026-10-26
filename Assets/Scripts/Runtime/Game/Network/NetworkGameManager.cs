@@ -22,6 +22,8 @@ namespace Runtime.Game.Network
     public sealed partial class NetworkGameManager : NetworkBehaviour, INetworkGameManager, INetworkGameStateBroadcaster, INetworkMovementBroadcaster
     {
         private readonly SyncVar<int> _syncCurrentPlayerId = new(-1);
+        private readonly SyncVar<GameTurnPhase> _syncTurnPhase = new(GameTurnPhase.CardSelection);
+        private TurnFlowService _turnFlowService;
         private readonly SyncVar<int> _syncLastDiceRolled = new(0);
         private readonly SyncVar<int> _syncBoardSeed = new(0);
 
@@ -61,8 +63,10 @@ namespace Runtime.Game.Network
             IBoardService boardService,
             GameLogService gameLogService,
             PlayerStatisticsService statistics,
-            CardUseVisualPresenter cardUseVisualPresenter)
+            CardUseVisualPresenter cardUseVisualPresenter,
+            TurnFlowService turnFlowService)
         {
+            _turnFlowService = turnFlowService;
             _gameFlowService = gameFlowService;
             _movementPresentationCoordinator = movementPresentationCoordinator;
             _stateBridge = stateBridge;
@@ -83,6 +87,7 @@ namespace Runtime.Game.Network
         private void Awake()
         {
             _syncCurrentPlayerId.OnChange += OnCurrentPlayerChanged;
+            _syncTurnPhase.OnChange += OnTurnPhaseChanged;
             _syncLastDiceRolled.OnChange += OnLastDiceRolledChanged;
             _syncBoardSeed.OnChange += OnBoardSeedChanged;
             _syncPersistentEffects.OnChange += OnPersistentEffectsSynced;
@@ -110,6 +115,7 @@ namespace Runtime.Game.Network
         {
             base.OnStartServer();
             StartReconnectServer();
+            _turnFlowService.PhaseChanged += OnServerTurnPhaseChanged;
 
             UnityEngine.Debug.Log("[NetworkGameManager] OnStartServer called.");
 
@@ -139,12 +145,14 @@ namespace Runtime.Game.Network
 
             JoinGameSessionAsync().Forget();
             _stateBridge.ApplyPersistentEffects(_syncPersistentEffects.Value);
+            _stateBridge.ApplyTurnPhase(_syncTurnPhase.Value);
             UnityEngine.Debug.Log($"[NetworkGameManager] OnStartClient called. NetworkObject ObjectId: {ObjectId}, IsClientInitialized: {IsClientInitialized}");
         }
 
         public override void OnStopServer()
         {
             StopReconnectServer();
+            _turnFlowService.PhaseChanged -= OnServerTurnPhaseChanged;
             _statistics.Changed -= OnPlayerStatisticsChanged;
             _currentPlayerIdDisposable?.Dispose();
             _currentPlayerIdDisposable = null;
@@ -462,6 +470,12 @@ namespace Runtime.Game.Network
         }
 
         [Server]
+        public void BroadcastCardChainResolved(int cardPlayId, string summary, string result)
+        {
+            RpcCardChainResolved(cardPlayId, summary, result);
+        }
+
+        [Server]
         public void BroadcastActionCardLimitReached(bool reached)
         {
             RpcActionCardLimitReached(reached);
@@ -637,6 +651,14 @@ namespace Runtime.Game.Network
             _stateBridge.ApplyLastDiceResult(next);
         }
 
+        private void OnServerTurnPhaseChanged(GameTurnPhase phase) => _syncTurnPhase.Value = phase;
+
+        private void OnTurnPhaseChanged(GameTurnPhase previous, GameTurnPhase next, bool asServer)
+        {
+            if (!asServer)
+                _stateBridge.ApplyTurnPhase(next);
+        }
+
         private void OnBoardSeedChanged(int prev, int next, bool asServer)
         {
             if (!asServer && _clientSessionReady && next != 0)
@@ -701,6 +723,12 @@ namespace Runtime.Game.Network
         private void RpcCardUseResolved(int cardPlayId)
         {
             _stateBridge.ApplyCardUseResolved(cardPlayId);
+        }
+
+        [ObserversRpc]
+        private void RpcCardChainResolved(int cardPlayId, string summary, string result)
+        {
+            _stateBridge.ApplyCardChainResolved(cardPlayId, summary, result);
         }
 
         [ObserversRpc]

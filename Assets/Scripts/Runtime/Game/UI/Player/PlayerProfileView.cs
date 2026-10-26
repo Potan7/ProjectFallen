@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -54,6 +54,7 @@ namespace Runtime.Game.UI.Player
         public void Initialize(
             int playerId,
             string playerName,
+            Color playerColor,
             Sprite profileImage,
             Action<int> onClicked,
             Action<int> onEmoteWheelRequested,
@@ -63,8 +64,13 @@ namespace Runtime.Game.UI.Player
         {
             _playerId = playerId;
             _playerName = playerName;
-            if (profileImage != null)
-                playerProfileImage.sprite = profileImage;
+            if (playerProfileImage != null)
+            {
+                if (profileImage != null)
+                    playerProfileImage.sprite = profileImage;
+                playerProfileImage.color = playerColor.a > 0f ? playerColor : Color.white;
+                playerProfileImage.gameObject.SetActive(true);
+            }
             _onClicked = onClicked;
             _onEmoteWheelRequested = onEmoteWheelRequested;
             _onEmoteSelected = onEmoteSelected;
@@ -97,7 +103,10 @@ namespace Runtime.Game.UI.Player
 
         private void RefreshPlayerName()
         {
-            playerNameText.SetText($"{_playerName}{(_isLocalPlayer ? " (나)" : "")}{(_isCurrentTurn ? " · 턴" : "")}");
+            string localTag = _isLocalPlayer ? " <color=#9AE8FF>[나]</color>" : "";
+            string turnTag = _isCurrentTurn ? "\n<size=78%><color=#FFD86B>[현재 턴]</color></size>" : "";
+            playerNameText.richText = true;
+            playerNameText.SetText($"{_playerName}{localTag}{turnTag}");
         }
 
         public void SetPlayerLineText(int index)
@@ -180,7 +189,11 @@ namespace Runtime.Game.UI.Player
 
         public void SetRaceProgress(int position, int gap)
         {
-            playerLineText.SetText($"{position + 1}칸\n{(gap == 0 ? "선두" : $"선두와 {gap}칸 차이")}");
+            playerLineText.richText = true;
+            string rankStatus = gap == 0
+                ? "<color=#8C3B10><b>[선두]</b></color>"
+                : $"<color=#5A4232>선두와 -{gap}칸</color>";
+            playerLineText.SetText($"<b>{position + 1}칸</b>\n<size=86%>{rankStatus}</size>");
         }
 
         public bool TryGetTrapCardTransform(out Transform trapCardTransform)

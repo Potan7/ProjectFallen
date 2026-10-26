@@ -8,6 +8,7 @@ using Runtime.Game.Board;
 using Runtime.Game.Network;
 using R3;
 using Runtime.Game.Card;
+using Runtime.Game.GameFlow;
 using Runtime.Game.UI.Player;
 using Runtime.Shared;
 using Runtime.Shared.Input;
@@ -108,7 +109,20 @@ namespace Runtime.Game.UI.GamePlay
                 .AddTo(ref _disposableBag);
 
             _state.ActionCardLimitReached
-                .Subscribe(this, (_, presenter) => presenter.RefreshHandCardFilter())
+                .Subscribe(this, (_, presenter) =>
+                {
+                    presenter.RefreshHandCardFilter();
+                    presenter.RefreshTurnGuide();
+                })
+                .AddTo(ref _disposableBag);
+
+            _state.TurnPhase
+                .Subscribe(this, (_, presenter) => presenter.RefreshRollDiceAvailability())
+                .AddTo(ref _disposableBag);
+
+            _state.OnCardChainResolved
+                .Subscribe(_view.CardUseWindow, (result, window) =>
+                    window.ShowServerResult(result.CardPlayId, result.Result))
                 .AddTo(ref _disposableBag);
             
             _state.OnToiletGhostTriggered
@@ -149,6 +163,7 @@ namespace Runtime.Game.UI.GamePlay
                     }
                     presenter.RefreshHandCardFilter();
                     presenter._cardVisualPresenter.Present(announcement);
+                    presenter.RefreshTurnGuide();
                 })
                 .AddTo(ref _disposableBag);
 
@@ -190,6 +205,7 @@ namespace Runtime.Game.UI.GamePlay
 
                     presenter._view.DisableGameInput();
                     presenter._draftWindow.Show(presenter._draftCandidates);
+                    presenter.RefreshTurnGuide();
                 })
                 .AddTo(ref _disposableBag);
 
@@ -225,6 +241,7 @@ namespace Runtime.Game.UI.GamePlay
                     presenter._diceRolled = true;
                     presenter._presenterCts?.Cancel();
                     presenter._view.DisableGameInput();
+                    presenter.RefreshTurnGuide();
                     presenter._resultView.Show(
                         winnerPlayerId == presenter._localPlayerContext.CurrentPlayerId,
                         presenter._networkGameManager.IsLocalHost,
@@ -450,6 +467,7 @@ namespace Runtime.Game.UI.GamePlay
                 }
 
                 _localResponseSubmitted = true;
+                RefreshTurnGuide();
                 _cardVisualPresenter.SetPendingLocalCardInstance(request.CardInstanceId);
                 _networkGameManager.RequestUseCounterFromLocalPlayer(
                     request.CardInstanceId,
@@ -480,6 +498,7 @@ namespace Runtime.Game.UI.GamePlay
 
             _draftSelectionSubmitted = true;
             _draftWindow.CaptureSelection(optionIndex);
+            RefreshTurnGuide();
             _networkGameManager.RequestDraftSelection(
                 draft.DraftId,
                 optionIndex);
@@ -497,6 +516,7 @@ namespace Runtime.Game.UI.GamePlay
             // 같은 클라이언트에서 중복 패스 요청을 보내지 않도록 즉시 버튼을 잠급니다.
             _localResponseSubmitted = true;
             _view.CardUseWindow.MarkNoResponse();
+            RefreshTurnGuide();
             _networkGameManager.RequestNoCardResponseFromLocalPlayer(
                 pending.CardPlayId,
                 pending.EntryId);
@@ -516,9 +536,11 @@ namespace Runtime.Game.UI.GamePlay
             if (!selection.IsValid)
             {
                 _localResponseSubmitted = false;
+                RefreshTurnGuide();
                 return;
             }
 
+            RefreshTurnGuide();
             _cardVisualPresenter.SetPendingLocalCardInstance(cardInstanceId);
             _networkGameManager.RequestUseCounterFromLocalPlayer(
                 cardInstanceId,
@@ -559,15 +581,49 @@ namespace Runtime.Game.UI.GamePlay
 
         private void RefreshRollDiceAvailability()
         {
+            RefreshTurnGuide();
             _view.UpdateCurrentPlayer(_state.CurrentTurnPlayerId.CurrentValue);
             if (_diceRolled ||
                 _cardVisualPresenter.IsPresentationActive ||
                 _state.PendingCardUse.HasValue ||
                 _state.PendingDraft.HasValue ||
+                _state.TurnPhase.CurrentValue != GameTurnPhase.Action ||
                 _state.WinnerPlayerId.CurrentValue >= 0)
             {
                 _view.DisableGameInput();
             }
+        }
+
+        private void RefreshTurnGuide()
+        {
+            int turnPlayer = _state.CurrentTurnPlayerId.CurrentValue;
+            bool isMyTurn = turnPlayer >= 0 && turnPlayer == _localPlayerContext.CurrentPlayerId;
+            var phase = _state.TurnPhase.CurrentValue;
+            string instruction;
+            if (_state.WinnerPlayerId.CurrentValue >= 0)
+                instruction = "게임이 종료되었습니다. 결과를 확인하세요.";
+            else if (_state.PendingCardUse is { } pending)
+                instruction = pending.CanLocalRespond && !_localResponseSubmitted
+                    ? "카운터 카드를 사용하거나 ‘대응하지 않기’를 누르세요."
+                    : "다른 플레이어의 대응을 기다리고 있습니다.";
+            else if (_state.PendingDraft.HasValue)
+                instruction = _draftSelectionSubmitted ? "카드 선택을 전달하고 있습니다." : "가져올 카드 한 장을 선택하세요.";
+            else if (_cardVisualPresenter.IsPresentationActive)
+                instruction = "카드·타일 효과를 확인하세요.";
+            else if (turnPlayer < 0)
+                instruction = "플레이어와 게임 시작을 기다리고 있습니다.";
+            else if (phase == GameTurnPhase.CardSelection)
+                instruction = isMyTurn ? "턴 시작 효과와 카드 선택을 준비하고 있습니다." : "턴 플레이어의 카드 선택을 기다리고 있습니다.";
+            else if (phase == GameTurnPhase.Dice || _diceRolled)
+                instruction = "주사위와 이동·효과 처리를 기다려 주세요.";
+            else if (phase == GameTurnPhase.Movement)
+                instruction = "이동과 도착 칸의 효과를 처리하고 있습니다.";
+            else
+                instruction = !isMyTurn ? "턴 플레이어가 행동 중입니다. 상대의 카드에 대응할 수 있습니다."
+                    : _state.ActionCardLimitReached.CurrentValue
+                        ? "행동 카드를 사용했습니다. 주사위를 굴려 이동하세요."
+                        : "사용할 카드를 선택하거나 주사위를 굴려 이동하세요.";
+            _view.ShowTurnGuide(turnPlayer, phase, instruction);
         }
 
         private void OnPlayerHandChanged(int playerId, int transferPlayerId)
