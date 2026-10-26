@@ -121,7 +121,7 @@ namespace Runtime.Game.UI.GamePlay
                     presenter._state.WinnerPlayerId.CurrentValue < 0)
                 .Subscribe(this, (_, presenter) =>
                 {
-                    if (presenter._menuView.TryCloseSettings()) return;
+                    if (presenter._menuView.TryCloseEncyclopedia() || presenter._menuView.TryCloseSettings()) return;
                     if (presenter._menuView.IsOpen)
                     {
                         presenter._menuView.Close();

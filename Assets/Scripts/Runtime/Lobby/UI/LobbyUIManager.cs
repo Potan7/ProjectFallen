@@ -1,5 +1,6 @@
 ﻿using R3;
 using UnityEngine;
+using Runtime.Shared;
 using UnityEngine.UI;
 
 namespace Runtime.Lobby.UI
@@ -17,6 +18,14 @@ namespace Runtime.Lobby.UI
         [SerializeField] private Button readyButton;
         [SerializeField] private Button startButton;
         [SerializeField] private Button exitButton;
+        [SerializeField] private Button encyclopediaButton;
+        [SerializeField] private CardEncyclopediaWindow encyclopediaWindow;
+
+        private void Awake()
+        {
+            encyclopediaButton.onClick.AddListener(encyclopediaWindow.Open);
+            encyclopediaWindow.gameObject.SetActive(false);
+        }
         
         [SerializeField] private GameObject loadingScreen;
         

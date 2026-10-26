@@ -16,6 +16,8 @@ namespace Runtime.MainMenu
         [SerializeField] private TMP_InputField nicknameInput;
         [SerializeField] private Button optionsButton;
         [SerializeField] private OptionsWindow optionsWindow;
+        [SerializeField] private Button encyclopediaButton;
+        [SerializeField] private CardEncyclopediaWindow encyclopediaWindow;
 
         [Header("Panel References")]
         [SerializeField] private MainMenuHostPanel hostPanel;
@@ -36,6 +38,8 @@ namespace Runtime.MainMenu
 
         private void Awake()
         {
+            encyclopediaButton.onClick.AddListener(encyclopediaWindow.Open);
+            encyclopediaWindow.gameObject.SetActive(false);
             optionsButton.onClick.AddListener(optionsWindow.Open);
             optionsWindow.gameObject.SetActive(false);
             nicknameInput.characterLimit = NetworkSession.MaxPlayerNameLength;
