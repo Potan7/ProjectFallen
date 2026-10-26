@@ -14,7 +14,7 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button logButton;
         [SerializeField] private Button leaveGameButton;
-        [SerializeField] private GameObject settingsWindow;
+        [SerializeField] private OptionsWindow settingsWindow;
         [SerializeField] private TextMeshProUGUI playerListText;
         [SerializeField] private GameLogWindowView gameLogWindow;
         [SerializeField] private GameObject reconnectWindow;
@@ -25,6 +25,7 @@ namespace Runtime.Game.UI.GamePlay
         public void SetReconnectWaiting(string names, bool isHost)
         {
             bool waiting = !string.IsNullOrEmpty(names);
+            if (waiting) settingsWindow.Close();
             reconnectWindow.SetActive(waiting);
             cancelReconnectButton.gameObject.SetActive(waiting && isHost);
             reconnectText.text = $"{names}\n재접속을 기다리고 있습니다.\n게임 진행이 일시 정지되었습니다.";
@@ -38,7 +39,8 @@ namespace Runtime.Game.UI.GamePlay
         {
             menuWindow.SetActive(false);
             reconnectWindow.SetActive(false);
-            settingsWindow?.SetActive(false);
+            settingsWindow.gameObject.SetActive(false);
+            settingsWindow.HandleEscape = false;
             resumeButton.onClick.AddListener(Close);
             settingsButton.onClick.AddListener(OpenSettings);
             logButton.onClick.AddListener(OpenLog);
@@ -47,20 +49,27 @@ namespace Runtime.Game.UI.GamePlay
         public void Open(PlayerInfo[] players)
         {
             menuWindow.SetActive(true);
-            settingsWindow?.SetActive(false);
+            settingsWindow.Close();
             UpdatePlayerList(players);
         }
 
         public void Close()
         {
             menuWindow.SetActive(false);
-            settingsWindow?.SetActive(false);
+            settingsWindow.Close();
         }
 
         private void OpenSettings()
         {
-            if (settingsWindow != null)
-                settingsWindow.SetActive(true);
+            settingsWindow.Open();
+        }
+
+        public bool TryCloseSettings()
+        {
+            if (!settingsWindow.IsOpen) return false;
+            if (settingsWindow.TryCloseDropdown()) return true;
+            settingsWindow.Close();
+            return true;
         }
 
         private void OpenLog()

@@ -14,6 +14,8 @@ namespace Runtime.MainMenu
         [SerializeField] private Button joinButton;
         [SerializeField] private TMP_InputField serverAddressInput;
         [SerializeField] private TMP_InputField nicknameInput;
+        [SerializeField] private Button optionsButton;
+        [SerializeField] private OptionsWindow optionsWindow;
 
         [Header("Panel References")]
         [SerializeField] private MainMenuHostPanel hostPanel;
@@ -34,6 +36,8 @@ namespace Runtime.MainMenu
 
         private void Awake()
         {
+            optionsButton.onClick.AddListener(optionsWindow.Open);
+            optionsWindow.gameObject.SetActive(false);
             nicknameInput.characterLimit = NetworkSession.MaxPlayerNameLength;
             nicknameInput.SetTextWithoutNotify(PlayerPrefs.GetString(NetworkSession.PlayerNamePreferenceKey, ""));
 

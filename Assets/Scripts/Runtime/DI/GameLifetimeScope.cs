@@ -41,6 +41,7 @@ namespace Runtime.DI
         [Header("UI")]
         [SerializeField] private GameUIView gameUIView;
         [SerializeField] private GameMenuView gameMenuView;
+        [SerializeField] private OptionsWindow optionsWindow;
         [SerializeField] private DraftWindowView draftWindowView;
         [SerializeField] private GameResultView gameResultView;
         [SerializeField] private UICardTargetSelector uiCardTargetSelector;
@@ -129,6 +130,7 @@ namespace Runtime.DI
             builder.RegisterComponent(gameChatController);
             builder.RegisterComponent(gameUIView);
             builder.RegisterComponent(gameMenuView);
+            builder.RegisterComponent(optionsWindow);
             builder.RegisterComponent(draftWindowView);
             builder.RegisterComponent(gameResultView);
             builder.RegisterComponent(uiCardTargetSelector);
