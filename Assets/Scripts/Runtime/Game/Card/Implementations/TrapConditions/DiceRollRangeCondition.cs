@@ -5,6 +5,8 @@ namespace Runtime.Game.Card
     [System.Serializable]
     public sealed class DiceRollRangeCondition : TrapTriggerCondition
     {
+        public DiceRollRangeCondition() { }
+        public DiceRollRangeCondition(int min, int max) { minimum = min; maximum = max; }
         [Range(1, 6)]
         [SerializeField] private int minimum = 4;
 

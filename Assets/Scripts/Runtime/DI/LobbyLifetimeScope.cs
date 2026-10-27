@@ -1,3 +1,4 @@
+using Runtime.Shared;
 using Potan.CoreUtils;
 using Runtime.Lobby;
 using Runtime.Lobby.UI;
@@ -17,6 +18,7 @@ namespace Runtime.DI
         
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterComponentInHierarchy<CardEncyclopediaWindow>();
             DevLog.Log("Configure is called! Registering services...", this);
             
             // Lobby 관련 서비스 등록

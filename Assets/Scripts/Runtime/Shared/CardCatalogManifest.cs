@@ -1,10 +1,10 @@
+using Runtime.Game.Card;
+using Runtime.Game.Card.Packs;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.AsyncOperations;
 using VContainer.Unity;
 
 namespace Runtime.Shared
@@ -64,56 +64,41 @@ namespace Runtime.Shared
 
     public sealed class CardCatalogService : IAsyncStartable, IDisposable
     {
-        private AsyncOperationHandle<IList<CardCatalogManifest>> _loadHandle;
-
+        private LoadedCardCatalog _catalog;
         public bool IsReady { get; private set; }
         public bool IsValid { get; private set; }
-        public CardCatalogHash CatalogHash { get; private set; }
+        public CardCatalogHash CatalogHash => _catalog?.Hash ?? default;
+        public IReadOnlyList<CardData> Cards => _catalog == null ? Array.Empty<CardData>() : _catalog.Cards;
+        public string Error { get; private set; }
 
-        public async UniTask StartAsync(CancellationToken cancellation = default)
+        public UniTask StartAsync(CancellationToken cancellation = default)
         {
+            cancellation.ThrowIfCancellationRequested();
             IsReady = false;
             IsValid = false;
-            CatalogHash = default;
-
-            _loadHandle = Addressables.LoadAssetsAsync<CardCatalogManifest>(
-                CardCatalogManifest.AddressableLabel,
-                null);
+            Error = null;
             try
             {
-                await _loadHandle.WithCancellation(cancellation);
-                IList<CardCatalogManifest> manifests = _loadHandle.Result;
-                if (manifests == null ||
-                    manifests.Count != 1 ||
-                    manifests[0] == null ||
-                    manifests[0].catalogHash.IsEmpty)
-                {
-                    Debug.LogError(
-                        "[CardCatalogService] Exactly one valid card catalog manifest is required.");
-                    return;
-                }
-
-                CatalogHash = manifests[0].catalogHash;
+                // Keep one snapshot for lobby validation, encyclopedia and game rules.
+                _catalog = CardPackLoader.Load(CardPackLoader.DefaultFolders);
                 IsValid = true;
+                Debug.Log($"[CardCatalog] Loaded {_catalog.Cards.Count} cards from {_catalog.Packs.Count} JSON packs.");
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                Error = exception.Message;
+                Debug.LogError("[CardCatalog] " + Error);
             }
-            finally
-            {
-                IsReady = true;
-            }
+            finally { IsReady = true; }
+            return UniTask.CompletedTask;
         }
 
         public void Dispose()
         {
-            if (_loadHandle.IsValid())
-                Addressables.Release(_loadHandle);
-
+            _catalog?.Dispose();
+            _catalog = null;
             IsReady = false;
             IsValid = false;
-            CatalogHash = default;
         }
     }
 }

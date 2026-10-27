@@ -1,0 +1,19 @@
+{
+  "name": "빠른 발걸음",
+  "description": "앞으로 3칸 이동합니다.",
+  "detailedDescription": "이동 중 함정은 확인하지만 도착 칸의 기본 효과는 발동하지 않습니다.",
+  "logDescription": "앞으로 3칸 이동합니다.",
+  "type": "Normal",
+  "pools": ["turn_draft", "effect_draw"],
+  "image": "",
+  "conditions": [],
+  "target": { "kind": "self" },
+  "effects": [
+    {
+      "kind": "move",
+      "amount": 3,
+      "movementType": "WalkAndJump",
+      "triggerTileAction": false
+    }
+  ]
+}

@@ -1,12 +1,11 @@
+using VContainer;
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Runtime.Game.Card;
 using TMPro;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
-using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.UI;
 
 namespace Runtime.Shared
@@ -25,7 +24,7 @@ namespace Runtime.Shared
         [SerializeField] private ScrollRect detailScroll;
         private readonly List<CardData> _cards = new();
         private readonly List<CardEncyclopediaItem> _items = new();
-        private AsyncOperationHandle<IList<CardDataSheet>> _loadHandle;
+        [Inject] private CardCatalogService _catalog;
         private CardData _selectedCard;
         private bool _isLoading;
         private bool _isLoaded;
@@ -67,19 +66,9 @@ namespace Runtime.Shared
             statusText.text = "카드 정보를 불러오는 중입니다…";
             try
             {
-                // 손패나 서버 상태 대신 정적 카드 데이터 팩만 읽습니다.
-                _loadHandle = Addressables.LoadAssetsAsync<CardDataSheet>(CardDataSheet.AddressableLabel, null);
-                await _loadHandle.WithCancellation(destroyCancellationToken);
-                if (_loadHandle.Result == null || _loadHandle.Result.Count == 0)
-                    throw new InvalidOperationException("No card data sheets were loaded for the encyclopedia.");
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                foreach (CardDataSheet sheet in _loadHandle.Result)
-                {
-                    if (sheet == null || sheet.cards == null) continue;
-                    foreach (CardData card in sheet.cards)
-                        if (card != null && !string.IsNullOrWhiteSpace(card.namespaceId) && ids.Add(card.namespaceId))
-                            _cards.Add(card);
-                }
+                await UniTask.WaitUntil(() => _catalog.IsReady, cancellationToken: destroyCancellationToken);
+                if (!_catalog.IsValid) throw new InvalidOperationException(_catalog.Error);
+                _cards.AddRange(_catalog.Cards);
                 _cards.Sort((left, right) =>
                 {
                     int type = left.cardType.CompareTo(right.cardType);
@@ -102,8 +91,6 @@ namespace Runtime.Shared
                 _cards.Clear();
                 foreach (var item in _items) Destroy(item.gameObject);
                 _items.Clear();
-                if (_loadHandle.IsValid()) Addressables.Release(_loadHandle);
-                _loadHandle = default;
             }
             finally { _isLoading = false; }
         }
@@ -162,7 +149,6 @@ namespace Runtime.Shared
         private void OnDestroy()
         {
             closeButton.onClick.RemoveListener(Close);
-            if (_loadHandle.IsValid()) Addressables.Release(_loadHandle);
         }
     }
 }

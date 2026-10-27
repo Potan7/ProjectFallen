@@ -6,6 +6,8 @@ namespace Runtime.Game.Card
     [System.Serializable]
     public sealed class OverrideDiceResultEffect : CardEffect
     {
+        public OverrideDiceResultEffect() { }
+        public OverrideDiceResultEffect(int result) { value = result; }
         [Range(1, 6)]
         [SerializeField] private int value = 1;
 

@@ -9,12 +9,9 @@ var filters = data.FindProperty("filterButtons");
 var scroll = (UnityEngine.UI.ScrollRect)data.FindProperty("cardScroll").objectReferenceValue;
 var items = scroll.content.GetComponentsInChildren<Runtime.Shared.CardEncyclopediaItem>(true);
 var expected = new System.Collections.Generic.HashSet<string>();
-foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:CardDataSheet", new[] { "Assets/Generated/CardData" }))
-{
-    var sheet = UnityEditor.AssetDatabase.LoadAssetAtPath<Runtime.Game.Card.CardDataSheet>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
-    foreach (var card in sheet.cards) if (card != null && !string.IsNullOrWhiteSpace(card.namespaceId)) expected.Add(card.namespaceId);
-}
-Check(items.Length == expected.Count && expected.Count > 0, "Every generated card must be displayed exactly once.");
+var catalog = (Runtime.Shared.CardCatalogService)typeof(Runtime.Shared.CardEncyclopediaWindow).GetField("_catalog", flags).GetValue(window);
+foreach (var card in catalog.Cards) expected.Add(card.namespaceId);
+Check(items.Length == expected.Count && expected.Count > 0, "Every JSON card must be displayed exactly once.");
 var ids = new System.Collections.Generic.HashSet<string>();
 foreach (var item in items) Check(ids.Add(item.Card.namespaceId) && expected.Contains(item.Card.namespaceId), "Duplicate or missing card ID.");
 string Snapshot() => string.Join(";", UnityEngine.Object.FindObjectsByType<Runtime.Game.Network.NetworkPlayer>(UnityEngine.FindObjectsSortMode.None)

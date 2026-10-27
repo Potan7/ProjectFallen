@@ -29,5 +29,51 @@ CardPacks/
 - 런타임 로직과 편집 데이터는 Namespace ID를 사용합니다. FishNet 통신 경계에서만 결정적 `ulong` 해시로 변환합니다.
 - 해시 충돌이나 Namespace ID 중복이 있으면 Import가 중단되므로 ID를 수정해야 합니다.
 
-Unity 메뉴 `Tools > Project Fallen > Card Data > Validate JSON`에서 검증하고,
-`Import All`로 팩별 `CardDataSheet`와 전체 카탈로그 Manifest를 생성합니다.
+## 직접 JSON 로딩
+
+게임은 JSON을 직접 읽습니다. **Import All이나 CardDataSheet 재생성 없이** JSON 수정 후 게임을 재시작하면 반영됩니다.
+
+- 기본 팩: `Assets/GameData/CardPacks/<팩 ID>/` (빌드에 자동 포함).
+- 추가 팩: 에디터에서는 프로젝트 루트의 `CardPacks/<팩 ID>/`, 빌드에서는 실행 파일 옆 `CardPacks/<팩 ID>/`.
+- 팩 ID는 폴더명입니다. 예를 들어 `CardPacks/trick/cards/normal/push.json`의 ID는 `trick:push`입니다.
+- `Docs/CardPackExample`을 `CardPacks/example`로 복사하면 `example:quick_step` 카드가 추가됩니다.
+- `Assets/StreamingAssets/CardPacks`는 빌드용 자동 생성 복사본이므로 직접 수정하지 않습니다.
+- 수정 사항은 실행 중인 게임에 자동 반영되지 않습니다. 로비부터 게임 종료까지 동일한 스냅샷을 사용합니다.
+- 모든 설치 팩을 사용하며, 참가자의 실제 데이터 해시가 다르면 기존 로비 검사가 시작을 차단합니다.
+- Unity 메뉴 `Tools > Project Fallen > Card Data > Validate JSON`으로 기본 팩을 검증할 수 있습니다.
+- 기존 `Import All`은 이전 검사 도구용 캐시 생성 메뉴로 남아 있지만 실제 게임에서는 사용하지 않습니다.
+
+## 이미지
+
+`"image": "images/quick_step.png"`처럼 **팩 폴더 안의 상대 경로**를 사용합니다. 생략하거나 빈 문자열이면 이미지 없이 표시합니다.
+PNG는 최대 4096×4096, 파일 크기는 16 MB까지 지원합니다. 외부 경로와 링크는 거부합니다.
+기존 `imageAssetPath`도 상대 경로로는 읽지만, 새 카드는 `image`를 사용하세요. Unity `Assets/...` 경로는 런타임 이미지 경로로 쓰지 않습니다.
+카드 이미지 내용도 카탈로그 해시에 포함됩니다.
+
+## 기본 규칙 작성 예시
+
+```json
+{
+  "name": "빠른 발걸음",
+  "description": "앞으로 3칸 이동합니다.",
+  "logDescription": "앞으로 3칸 이동합니다.",
+  "type": "Normal",
+  "pools": ["turn_draft", "effect_draw"],
+  "target": { "kind": "self" },
+  "effects": [
+    { "kind": "move", "amount": 3, "movementType": "WalkAndJump", "triggerTileAction": false }
+  ]
+}
+```
+
+- `move`: `amount`(후퇴는 음수), `movementType`(`WalkAndJump`, `Teleport`, `Slide`), `triggerTileAction`(도착 칸 기본 효과).
+- `drawCard`: `drawCount`, `drawPool`, `useDraft`, `draftCandidateCount`.
+- `teleportToCaster`: `triggerTraps: true`, `triggerTileAction`.
+- `discardRandomCard`: `count`.
+- `overrideDiceResult`: `value`(1~6, 주사위 함정에서 사용).
+- `diceRollRange` 발동 조건: `minimum`, `maximum`(1~6).
+- 대상: `self`, `selectedPlayer`, `selectedBoardTile`, `dicePrediction`, `potatoDirection`.
+- 효과 종류는 현재 게임 코드가 지원하는 이름만 사용합니다. 새 C# 효과를 JSON만으로 만들거나 실행할 수는 없습니다.
+- 특수 카드의 고정 보상/지속 시간은 아직 코드에 있으므로 기존 효과의 모든 숫자가 JSON으로 조절되는 것은 아닙니다.
+- 드로우 풀 존재 여부와 후보 수, 카드/팩 ID 중복, 알 수 없는 필드/효과 이름, 이미지 경로는 로딩 전에 검증합니다.
+- 복합 효과는 같은 대상에 순서대로 실행되며 이동/버림에 따른 함정 체크는 효과 실행 뒤 처리됩니다.

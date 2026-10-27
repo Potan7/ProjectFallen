@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 
-namespace ProjectFallen.Editor.Card.Import
+namespace Runtime.Game.Card.Packs
 {
     [Serializable]
-    internal sealed class CardPackJson
+    public sealed class CardPackJson
     {
         public int schemaVersion = 1;
         public string displayName;
@@ -13,7 +13,7 @@ namespace ProjectFallen.Editor.Card.Import
     }
 
     [Serializable]
-    internal sealed class CardJson
+    public sealed class CardJson
     {
         public string id;
         public string name;
@@ -22,6 +22,7 @@ namespace ProjectFallen.Editor.Card.Import
         public string logDescription;
         public string type;
         public List<string> pools = new();
+        public string image;
         public string imageAssetPath;
         public bool skipCounterResponse;
         public bool concealUseAnnouncement;
@@ -36,7 +37,7 @@ namespace ProjectFallen.Editor.Card.Import
     }
 
     [Serializable]
-    internal sealed class TrapJson
+    public sealed class TrapJson
     {
         public CardRuleJson binding;
         public CardRuleJson trigger;
@@ -51,7 +52,7 @@ namespace ProjectFallen.Editor.Card.Import
     /// 각 kind가 사용하는 필드만 채워 JSON을 런타임 C# 타입명과 분리합니다.
     /// </summary>
     [Serializable]
-    internal sealed class CardRuleJson
+    public sealed class CardRuleJson
     {
         public string kind;
         public int amount;
@@ -69,7 +70,7 @@ namespace ProjectFallen.Editor.Card.Import
         public bool includeOwner = true;
     }
 
-    internal sealed class LoadedCardJson
+    public sealed class LoadedCardJson
     {
         public string SourceAssetPath { get; }
         public string Category { get; }
@@ -89,7 +90,7 @@ namespace ProjectFallen.Editor.Card.Import
         }
     }
 
-    internal sealed class LoadedCardPackJson
+    public sealed class LoadedCardPackJson
     {
         public string PackFolderAssetPath { get; }
         public string PackName { get; }

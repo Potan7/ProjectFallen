@@ -1,7 +1,7 @@
 // unity command eval_file --file Tests/UnityChecks/AllCardScenarios.cs
 var suite = Newtonsoft.Json.Linq.JObject.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("CardScenarioSuites/all").text);
 var names = new System.Collections.Generic.HashSet<string>();
-var cards = UnityEditor.AssetDatabase.LoadAssetAtPath<Runtime.Game.Card.CardDataSheet>("Assets/Generated/CardData/core.asset");
+using var cards = Runtime.Game.Card.Packs.CardPackLoader.Load(Runtime.Game.Card.Packs.CardPackLoader.DefaultFolders);
 foreach (var nameToken in suite["scenarios"])
 {
     string name = (string)nameToken;
@@ -13,7 +13,7 @@ foreach (var nameToken in suite["scenarios"])
         throw new System.Exception("All scenarios require three players: " + name);
     foreach (var player in scenario["players"])
         foreach (var id in player["hand"])
-            if (!cards.cards.Exists(card => card.namespaceId == (string)id))
+            if (!cards.Cards.Exists(card => card.namespaceId == (string)id))
                 throw new System.Exception("Unknown card in " + name + ": " + id);
     if ((int)scenario["expect"]["winnerPlayerId"] >= 0 && name != "phase5_button_win")
         throw new System.Exception("Unexpected early game end: " + name);

@@ -12,6 +12,7 @@ using VContainer.Unity;
 
 namespace Runtime.Game.Board
 {
+    [DefaultExecutionOrder(1000)]
     public class BoardGeneratorView : MonoBehaviour
     {
         
@@ -41,7 +42,12 @@ namespace Runtime.Game.Board
         [Header("Slot Description")]
         [SerializeField] private GameObject slotDescriptionRoot;
         [SerializeField] private TextMeshProUGUI slotDescriptionText;
+        [SerializeField] private CanvasGroup slotDescriptionGroup;
         [SerializeField] private Vector3 slotDescriptionOffset = new(0f, 1.1f, -0.3f);
+        private Camera _descriptionCamera;
+        private Vector3 _descriptionScale;
+        private Vector3 _descriptionPosition;
+        private float _descriptionElapsed;
 
         private IBoardService _boardService;
         private IObjectResolver _container;
@@ -117,13 +123,25 @@ namespace Runtime.Game.Board
                 return;
             }
 
-            string description = tile?.Slot?.Description;
+            string description = tile.Slot.Description;
             int remaining = _boardService.TrackLength - 1 - tile.TileIndex;
             string position = tile.TileIndex == 0 ? "출발" : remaining == 0 ? "결승" : $"{tile.TileIndex + 1}번 칸";
 
-            slotDescriptionRoot.transform.position = tile.transform.position + slotDescriptionOffset;
-            slotDescriptionText.SetText($"{position} · 결승까지 {remaining}칸\n{description}");
+            string accent = ColorUtility.ToHtmlStringRGB(Color.Lerp(tile.Slot.DisplayColor, Color.white, 0.3f));
+            string title = tile.Slot is DrawBoardSlotDefinition draw
+                ? draw.IsWildDraw ? "와일드 카드" : "카드 획득"
+                : "이동 효과";
+            slotDescriptionText.SetText(
+                $"<size=70%><color=#ADB9CC>{position}  ·  결승까지 {remaining}칸</color></size>\n" +
+                $"<line-height=135%><b><color=#{accent}>{title}</color></b>\n</line-height>" +
+                $"<size=85%>{description}</size>");
+            _descriptionPosition = tile.transform.position + slotDescriptionOffset;
+            _descriptionElapsed = 0f;
+            slotDescriptionGroup.alpha = 0f;
+            slotDescriptionRoot.transform.localScale = _descriptionScale * 0.88f;
+            slotDescriptionRoot.transform.position = _descriptionPosition;
             slotDescriptionRoot.SetActive(true);
+            UpdateSlotDescription();
         }
 
         public void HideSlotDescription()
@@ -133,7 +151,28 @@ namespace Runtime.Game.Board
 
         private void Awake()
         {
+            _descriptionCamera = Camera.main;
+            _descriptionScale = slotDescriptionRoot.transform.localScale;
             HideSlotDescription();
+        }
+
+        private void UpdateSlotDescription()
+        {
+            if (!slotDescriptionRoot.activeSelf)
+                return;
+
+            if (_descriptionCamera == null)
+                _descriptionCamera = Camera.main;
+            // Canvas의 앞면(-Z)을 화면과 평행하게 유지해 직교/원근 카메라 모두 정면으로 읽습니다.
+            if (_descriptionCamera != null)
+                slotDescriptionRoot.transform.rotation = _descriptionCamera.transform.rotation;
+
+            _descriptionElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(_descriptionElapsed / 0.2f);
+            float eased = 1f - Mathf.Pow(1f - t, 3f);
+            slotDescriptionGroup.alpha = eased;
+            slotDescriptionRoot.transform.localScale = _descriptionScale * Mathf.Lerp(0.88f, 1f, eased);
+            slotDescriptionRoot.transform.position = _descriptionPosition + Vector3.down * (0.15f * (1f - eased));
         }
 
         [Inject]
@@ -173,6 +212,7 @@ namespace Runtime.Game.Board
 
         private void LateUpdate()
         {
+            UpdateSlotDescription();
             if (_gameUIState == null)
                 return;
 

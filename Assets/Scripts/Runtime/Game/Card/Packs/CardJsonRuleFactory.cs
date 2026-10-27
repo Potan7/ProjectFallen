@@ -1,11 +1,10 @@
 using System;
 using Runtime.Game.Card;
 using Runtime.Game.Serialization;
-using UnityEditor;
 
-namespace ProjectFallen.Editor.Card.Import
+namespace Runtime.Game.Card.Packs
 {
-    internal static class CardJsonRuleFactory
+    public static class CardJsonRuleFactory
     {
         public static CardCondition CreateCondition(CardRuleJson json)
         {
@@ -36,12 +35,12 @@ namespace ProjectFallen.Editor.Card.Import
         {
             return json.kind.ToLowerInvariant() switch
             {
-                "move" => new MoveCardEffect(),
-                "drawcard" => new DrawCardEffect(),
+                "move" => new MoveCardEffect(json.amount, ParseMovement(json.movementType), json.triggerTileAction),
+                "drawcard" => new DrawCardEffect(json.drawCount, json.drawPool, json.useDraft, json.draftCandidateCount),
                 "armtrap" => new ArmTrapEffect(),
-                "overridediceresult" => new OverrideDiceResultEffect(),
-                "teleporttocaster" => new TeleportToCasterEffect(),
-                "discardrandomcard" => new DiscardRandomCardEffect(),
+                "overridediceresult" => new OverrideDiceResultEffect(json.value),
+                "teleporttocaster" => new TeleportToCasterEffect(json.triggerTileAction),
+                "discardrandomcard" => new DiscardRandomCardEffect(json.count),
                 "reversenextdicemovement" => new ReverseNextDiceMovementEffect(),
                 "enableautodraftpick" => new EnableAutoDraftPickEffect(),
                 "armcantgo" => new ArmCantGoEffect(),
@@ -102,58 +101,18 @@ namespace ProjectFallen.Editor.Card.Import
             return json.kind.ToLowerInvariant() switch
             {
                 "playerlandedonboundtile" => new PlayerLandedOnBoundTileCondition(),
-                "dicerollrange" => new DiceRollRangeCondition(),
+                "dicerollrange" => new DiceRollRangeCondition(json.minimum, json.maximum),
                 "playerlandedonarmedtiletrap" => new PlayerLandedOnArmedTileTrapCondition(),
                 "carddiscarded" => new CardDiscardedCondition(),
                 _ => throw new ArgumentOutOfRangeException(nameof(json.kind), json.kind, null),
             };
         }
 
-        public static void ConfigureEffect(
-            SerializedProperty effectProperty,
-            CardRuleJson json)
+        private static MovementType ParseMovement(string value)
         {
-            if (json.kind.Equals("move", StringComparison.OrdinalIgnoreCase))
-            {
-                effectProperty.FindPropertyRelative("moveCount").intValue = json.amount;
-                CardJsonValidator.TryParseEnum(json.movementType, out MovementType movementType);
-                effectProperty.FindPropertyRelative("movementType").enumValueIndex = (int)movementType;
-                return;
-            }
-
-            if (json.kind.Equals("drawCard", StringComparison.OrdinalIgnoreCase))
-            {
-                effectProperty.FindPropertyRelative("drawCount").intValue = json.drawCount;
-                effectProperty.FindPropertyRelative("drawPoolId").stringValue = json.drawPool;
-                effectProperty.FindPropertyRelative("useDraft").boolValue = json.useDraft;
-                effectProperty.FindPropertyRelative("draftCandidateCount").intValue =
-                    json.draftCandidateCount;
-
-                return;
-            }
-
-            if (json.kind.Equals("overrideDiceResult", StringComparison.OrdinalIgnoreCase))
-                effectProperty.FindPropertyRelative("value").intValue = json.value;
-
-            if (json.kind.Equals("teleportToCaster", StringComparison.OrdinalIgnoreCase))
-            {
-                effectProperty.FindPropertyRelative("triggerTileAction").boolValue =
-                    json.triggerTileAction;
-            }
-
-            if (json.kind.Equals("discardRandomCard", StringComparison.OrdinalIgnoreCase))
-                effectProperty.FindPropertyRelative("count").intValue = json.count;
-        }
-
-        public static void ConfigureTrigger(
-            SerializedProperty triggerProperty,
-            CardRuleJson json)
-        {
-            if (!json.kind.Equals("diceRollRange", StringComparison.OrdinalIgnoreCase))
-                return;
-
-            triggerProperty.FindPropertyRelative("minimum").intValue = json.minimum;
-            triggerProperty.FindPropertyRelative("maximum").intValue = json.maximum;
+            if (!CardJsonValidator.TryParseEnum(value, out MovementType result))
+                throw new ArgumentException("Invalid movementType: " + value);
+            return result;
         }
     }
 }

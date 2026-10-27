@@ -60,6 +60,8 @@ namespace Runtime.Game.Card
     [System.Serializable]
     public sealed class TeleportToCasterEffect : CardEffect
     {
+        public TeleportToCasterEffect() { }
+        public TeleportToCasterEffect(bool triggerTile) { triggerTileAction = triggerTile; }
         [SerializeField] private bool triggerTileAction;
 
         public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
@@ -89,6 +91,8 @@ namespace Runtime.Game.Card
     [System.Serializable]
     public sealed class DiscardRandomCardEffect : CardEffect
     {
+        public DiscardRandomCardEffect() { }
+        public DiscardRandomCardEffect(int discardCount) { count = discardCount; }
         [Min(1)]
         [SerializeField] private int count = 1;
 

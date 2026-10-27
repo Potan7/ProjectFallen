@@ -11,6 +11,7 @@ public class MainMenuLifetimeScope : LifetimeScope
 
     protected override void Configure(IContainerBuilder builder)
     {
+            builder.RegisterComponentInHierarchy<CardEncyclopediaWindow>();
         builder.RegisterComponent(mainMenuManager);
         builder.RegisterComponent(optionsWindow);
     }

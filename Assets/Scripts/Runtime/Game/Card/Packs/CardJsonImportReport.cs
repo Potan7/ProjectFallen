@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace ProjectFallen.Editor.Card.Import
+namespace Runtime.Game.Card.Packs
 {
-    internal sealed class CardJsonImportReport
+    public sealed class CardJsonImportReport
     {
         private readonly List<string> _errors = new();
         private readonly List<string> _messages = new();

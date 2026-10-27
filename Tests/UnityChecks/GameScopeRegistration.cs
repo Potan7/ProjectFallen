@@ -10,7 +10,7 @@ try
         if (scope != null) break;
     }
     if (scope == null) throw new System.Exception("GameScene has no GameLifetimeScope.");
-    var builder = new VContainer.ContainerBuilder();
+    var builder = new VContainer.ContainerBuilder { ApplicationOrigin = scope };
     typeof(Runtime.DI.GameLifetimeScope).GetMethod("Configure", flags).Invoke(scope, new object[] { builder });
     var registry = typeof(VContainer.ContainerBuilder).GetMethod("BuildRegistry", flags).Invoke(builder, null);
     if (registry == null) throw new System.Exception("Game scope registry was not built.");

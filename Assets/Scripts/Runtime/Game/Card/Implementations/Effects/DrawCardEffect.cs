@@ -15,6 +15,15 @@ namespace Runtime.Game.Card
         [Min(2)]
         [SerializeField] private int draftCandidateCount = 3;
 
+        public DrawCardEffect() { }
+        public DrawCardEffect(int count, string pool, bool draft, int candidates)
+        {
+            drawCount = count;
+            drawPoolId = pool;
+            useDraft = draft;
+            draftCandidateCount = candidates;
+        }
+
         public override async UniTask ExecuteAsync(
             CardRuleContext context,
             int targetPlayerId)

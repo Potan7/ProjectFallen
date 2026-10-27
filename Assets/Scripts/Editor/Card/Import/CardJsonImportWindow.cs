@@ -1,3 +1,4 @@
+using Runtime.Game.Card.Packs;
 using UnityEditor;
 using UnityEngine;
 
@@ -28,9 +29,9 @@ namespace ProjectFallen.Editor.Card.Import
 
         private void OnGUI()
         {
-            EditorGUILayout.LabelField("Card JSON → CardDataSheet", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Card JSON (runtime source)", EditorStyles.boldLabel);
             EditorGUILayout.LabelField($"Source: {CardJsonImporter.SourceFolder}");
-            EditorGUILayout.LabelField($"Output: {CardJsonImporter.GeneratedFolder}");
+            EditorGUILayout.LabelField($"Additional packs: {CardPackLoader.AdditionalFolder}");
             EditorGUILayout.Space();
 
             using (new EditorGUILayout.HorizontalScope())
@@ -42,10 +43,10 @@ namespace ProjectFallen.Editor.Card.Import
                     _reportText = CardJsonImporter.ImportAll().ToString();
             }
 
-            if (GUILayout.Button("Open Generated Folder"))
+            if (GUILayout.Button("Open Card JSON Folder"))
             {
                 Object folder = AssetDatabase.LoadAssetAtPath<Object>(
-                    CardJsonImporter.GeneratedFolder);
+                    CardJsonImporter.SourceFolder);
                 Selection.activeObject = folder;
                 EditorGUIUtility.PingObject(folder);
             }

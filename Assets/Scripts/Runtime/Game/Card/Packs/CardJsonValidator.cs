@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using Runtime.Game.Card;
 using Runtime.Game.Serialization;
-using UnityEditor;
+using System.IO;
 using UnityEngine;
 
-namespace ProjectFallen.Editor.Card.Import
+namespace Runtime.Game.Card.Packs
 {
-    internal static class CardJsonValidator
+    public static class CardJsonValidator
     {
         public const int CurrentSchemaVersion = 1;
 
@@ -68,15 +68,17 @@ namespace ProjectFallen.Editor.Card.Import
             var sourceByNamespace =
                 new Dictionary<string, string>(StringComparer.Ordinal);
             var namespaceByHash = new Dictionary<ulong, string>();
+            var packNames = new HashSet<string>(StringComparer.Ordinal);
 
             for (int packIndex = 0; packIndex < packs.Count; packIndex++)
             {
                 LoadedCardPackJson pack = packs[packIndex];
+                if (!packNames.Add(pack.PackName)) report.AddError("Duplicate card pack: " + pack.PackName);
                 ValidatePack(pack, report);
                 for (int cardIndex = 0; cardIndex < pack.Cards.Count; cardIndex++)
                 {
                     LoadedCardJson card = pack.Cards[cardIndex];
-                    ValidateCard(card, report);
+                    ValidateCard(card, pack.PackFolderAssetPath, report);
                     ValidateUniqueNamespace(
                         card,
                         sourceByNamespace,
@@ -86,6 +88,34 @@ namespace ProjectFallen.Editor.Card.Import
                         namespaceByHash,
                         report);
                 }
+            }
+            ValidateDrawPools(packs, report);
+        }
+
+        private static void ValidateDrawPools(IReadOnlyList<LoadedCardPackJson> packs, CardJsonImportReport report)
+        {
+            var sizes = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var pack in packs)
+                foreach (var card in pack.Cards)
+                    foreach (string pool in card.Data.pools ?? new List<string>())
+                        if (!string.IsNullOrEmpty(pool)) sizes[pool] = sizes.TryGetValue(pool, out int size) ? size + 1 : 1;
+            foreach (var pack in packs)
+                foreach (var card in pack.Cards)
+                {
+                    Check(card.Data.effects, card.SourceAssetPath);
+                    Check(card.Data.trap?.activationEffects, card.SourceAssetPath);
+                }
+            void Check(IReadOnlyList<CardRuleJson> effects, string location)
+            {
+                if (effects == null) return;
+                foreach (var effect in effects)
+                    if (string.Equals(effect?.kind, "drawCard", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (string.IsNullOrEmpty(effect.drawPool) || !sizes.TryGetValue(effect.drawPool, out int size))
+                            report.AddError($"{location}: Unknown or empty drawPool '{effect.drawPool}'.");
+                        else if (effect.useDraft && size < effect.draftCandidateCount)
+                            report.AddError($"{location}: drawPool '{effect.drawPool}' has {size} cards; draft needs {effect.draftCandidateCount}.");
+                    }
             }
         }
 
@@ -116,16 +146,6 @@ namespace ProjectFallen.Editor.Card.Import
             if (pack.Cards.Count == 0)
                 report.AddError($"{pack.PackFolderAssetPath}: 카드가 없습니다.");
 
-            string outputPath =
-                $"{CardJsonImporter.GeneratedFolder}/{pack.PackName}.asset";
-            UnityEngine.Object existing =
-                AssetDatabase.LoadMainAssetAtPath(outputPath);
-            if (existing != null && existing is not CardDataSheet)
-            {
-                report.AddError(
-                    $"{pack.PackFolderAssetPath}: 출력 경로에 다른 타입의 에셋이 있습니다: " +
-                    outputPath);
-            }
         }
 
         private static void ValidateUniqueNamespace(
@@ -174,6 +194,7 @@ namespace ProjectFallen.Editor.Card.Import
 
         private static void ValidateCard(
             LoadedCardJson loaded,
+            string packFolder,
             CardJsonImportReport report)
         {
             CardJson card = loaded.Data;
@@ -219,12 +240,13 @@ namespace ProjectFallen.Editor.Card.Import
                 report.AddError(
                     $"{location}: actionCardLimitBehavior이 잘못되었습니다.");
             }
-            if (!string.IsNullOrWhiteSpace(card.imageAssetPath) &&
-                AssetDatabase.LoadAssetAtPath<Sprite>(card.imageAssetPath) == null)
+            try
             {
-                report.AddError(
-                    $"{location}: Sprite를 찾지 못했습니다: {card.imageAssetPath}");
+                string imagePath = CardPackLoader.ResolveImagePath(packFolder, card);
+                if (imagePath != null && !File.Exists(imagePath))
+                    report.AddError($"{location}: Image does not exist: {imagePath}");
             }
+            catch (Exception exception) { report.AddError($"{location}: {exception.Message}"); }
 
             ValidateRule(card.target, TargetKinds, "target", location, report);
             ValidateRules(card.conditions, ConditionKinds, "conditions", location, report);
@@ -435,7 +457,7 @@ namespace ProjectFallen.Editor.Card.Import
             }
         }
 
-        internal static bool TryParseEnum<T>(string value, out T result)
+        public static bool TryParseEnum<T>(string value, out T result)
             where T : struct
         {
             return Enum.TryParse(value, true, out result) &&
@@ -478,7 +500,7 @@ namespace ProjectFallen.Editor.Card.Import
             return false;
         }
 
-        internal static bool IsValidIdPart(string value)
+        public static bool IsValidIdPart(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
                 return false;

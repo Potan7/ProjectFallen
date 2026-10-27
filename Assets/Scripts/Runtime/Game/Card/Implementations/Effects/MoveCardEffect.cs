@@ -11,6 +11,14 @@ namespace Runtime.Game.Card
         [SerializeField] private MovementType movementType = MovementType.WalkAndJump;
         [SerializeField] private bool triggerLandingSlot;
 
+        public MoveCardEffect() { }
+        public MoveCardEffect(int count, MovementType type, bool triggerTileAction)
+        {
+            moveCount = count;
+            movementType = type;
+            triggerLandingSlot = triggerTileAction;
+        }
+
         public override UniTask ExecuteAsync(CardRuleContext context, int targetPlayerId)
         {
             if (context.Services.Movement.TryMoveBy(
