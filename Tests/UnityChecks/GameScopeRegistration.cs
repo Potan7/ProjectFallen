@@ -6,6 +6,14 @@ try
     Runtime.DI.GameLifetimeScope scope = null;
     foreach (var root in scene.GetRootGameObjects())
     {
+        if (root.GetComponentInChildren<Runtime.Shared.CardEncyclopediaWindow>(true) != null)
+            throw new System.Exception("GameScene still contains an in-game encyclopedia.");
+        foreach (var button in root.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            if (button.name == "CardEncyclopediaButton")
+                throw new System.Exception("GameScene still contains the encyclopedia button.");
+    }
+    foreach (var root in scene.GetRootGameObjects())
+    {
         scope = root.GetComponentInChildren<Runtime.DI.GameLifetimeScope>(true);
         if (scope != null) break;
     }

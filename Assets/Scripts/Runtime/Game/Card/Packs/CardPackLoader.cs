@@ -344,6 +344,7 @@ namespace Runtime.Game.Card.Packs
                 cardLogDescription = source.logDescription,
                 cardType = cardType,
                 actionCardLimitBehavior = actionCardLimitBehavior,
+                actionCardLimitChange = source.actionCardLimitChange,
                 skipCounterResponse = source.skipCounterResponse,
                 concealUseAnnouncement = source.concealUseAnnouncement,
                 useConditions = new List<CardCondition>(),

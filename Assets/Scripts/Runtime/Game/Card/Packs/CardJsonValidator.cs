@@ -235,7 +235,7 @@ namespace Runtime.Game.Card.Packs
                 report.AddError($"{location}: 지원하지 않는 type '{card.type}'입니다.");
             if (!TryParseEnum(
                     card.actionCardLimitBehavior,
-                    out ActionCardLimitBehavior _))
+                    out ActionCardLimitBehavior limitBehavior))
             {
                 report.AddError(
                     $"{location}: actionCardLimitBehavior이 잘못되었습니다.");
@@ -265,11 +265,14 @@ namespace Runtime.Game.Card.Packs
                 report);
             ValidateEffectValues(card.effects, location, report);
             if (cardType != CardType.Counter &&
-                (card.effects == null || card.effects.Count == 0))
+                (card.effects == null || card.effects.Count == 0) &&
+                card.actionCardLimitChange == 0 && limitBehavior != ActionCardLimitBehavior.DisableForTurn)
                 report.AddError($"{location}: effects가 하나 이상 필요합니다.");
 
             if (cardType == CardType.Counter)
             {
+                if (card.actionCardLimitChange != 0)
+                    report.AddError($"{location}: Counter 카드에는 actionCardLimitChange를 지정할 수 없습니다.");
                 if (!TryParseEnum(card.responseTarget, out CardResponseTarget _))
                     report.AddError($"{location}: responseTarget이 잘못되었습니다.");
                 if (card.responseConditions == null || card.responseConditions.Count == 0)

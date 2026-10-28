@@ -58,7 +58,6 @@ namespace Runtime.DI
         /// </summary>
         protected override void Configure(IContainerBuilder builder)
         {
-            builder.RegisterComponentInHierarchy<CardEncyclopediaWindow>();
             if (boardMapSettings == null)
                 throw new System.InvalidOperationException("BoardMapSettings is not assigned.");
 

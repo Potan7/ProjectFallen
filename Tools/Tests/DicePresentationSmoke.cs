@@ -36,8 +36,10 @@ public static class DicePresentationSmoke
             {
                 floorBounds = floor.bounds;
                 clearance = board == null || (body.GetComponent<Renderer>().bounds.min.y > board.BoardTopHeight &&
-                    Mathf.Abs(floorBounds.max.y - board.BoardCenter.y) < 0.01f &&
-                    (board.FieldSize <= 0f || Mathf.Abs(floorBounds.size.x - board.FieldSize) < 0.01f));
+                    Mathf.Abs(floorBounds.max.y - board.BoardCenter.y - 0.1f) < 0.01f &&
+                    Vector2.Distance(new Vector2(floorBounds.center.x, floorBounds.center.z),
+                        new Vector2(board.BoardCenter.x, board.BoardCenter.z)) < 0.01f &&
+                    (board.CourtyardSize <= 0f || Mathf.Abs(floorBounds.size.x - board.CourtyardSize) < 0.01f));
                 outside = !GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(Camera.main),
                     body.GetComponent<Renderer>().bounds);
                 startInfo = $"viewport={Camera.main.WorldToViewportPoint(body.transform.position)}, bounds={body.GetComponent<Renderer>().bounds}";

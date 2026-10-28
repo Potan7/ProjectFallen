@@ -5,6 +5,7 @@ using LitMotion;
 using LitMotion.Extensions;
 using Potan.CoreUtils;
 using R3;
+using Runtime.Game.Board;
 using Runtime.Game.Card;
 using Runtime.Game.Card.ResponseCore;
 using Runtime.Game.UI.Common;
@@ -17,6 +18,7 @@ namespace Runtime.Game.UI.GamePlay
     public sealed class CardUseWindowView : MonoBehaviour
     {
         [SerializeField] private UICardView cardViewPrefab;
+        [SerializeField] private UICardView tileAnnouncementView;
         [SerializeField] private RectTransform cardContainer;
         [SerializeField] private Button noResponseButton;
         [SerializeField] private TextMeshProUGUI noResponseButtonText;
@@ -83,10 +85,14 @@ namespace Runtime.Game.UI.GamePlay
             ReleaseAllCards();
             _shownCardPlayId = 0;
             noResponseButton.gameObject.SetActive(false);
-            UICardView view = TakeCardView();
+            UICardView view = tileAnnouncementView;
+            BoardSlotDefinition slot = tile != null ? tile.GetComponent<TileObject>()?.Slot : null;
+            string title = slot is DrawBoardSlotDefinition draw
+                ? draw.IsWildDraw ? "와일드 카드" : "카드 획득"
+                : slot is MoveBoardSlotDefinition ? "이동 효과" : "타일 효과";
             view.SetupTileAnnouncement(
-                $"{announcement.TileIndex + 1}번 칸 · 타일 효과",
-                $"P{announcement.PlayerId + 1}\n{announcement.Description}", color);
+                $"<size=65%><color=#ADB9CC>{announcement.TileIndex + 1}번 칸  ·  P{announcement.PlayerId + 1} 도착</color></size>\n{title}",
+                announcement.Description, color);
             var presented = new PresentedCard
             {
                 IsTileAnnouncement = true,
@@ -611,7 +617,9 @@ namespace Runtime.Game.UI.GamePlay
                     card.HiddenImage.enabled = true;
                 card.View.transform.localRotation = Quaternion.identity;
                 card.View.Release();
-                _pooledViews.Add(card.View);
+                // 타일 안내는 전용 뷰로 재사용해 일반 카드 풀에 외형이 섞이지 않게 합니다.
+                if (!card.IsTileAnnouncement)
+                    _pooledViews.Add(card.View);
             }
 
             _cards.Clear();

@@ -13,6 +13,8 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private UICardView cardViewPrefab;
         [SerializeField] private RectTransform container;
         [SerializeField] private float cardSpacing = 220f;
+        [SerializeField, Min(0.01f)] private float drawDuration = 0.55f;
+        [SerializeField, Min(0f)] private float drawStagger = 0.12f;
 
         private readonly List<UICardView> _activeViews = new();
         private readonly List<UICardView> _pooledViews = new();
@@ -22,10 +24,11 @@ namespace Runtime.Game.UI.GamePlay
         private string _selectedNamespaceId;
         private UICardView.DrawOrigin _selectedOrigin;
         private UICardView _selectedView;
+        private int _remainingDeals;
 
         public void CaptureSelection(int optionIndex)
         {
-            if (optionIndex < 0 || optionIndex >= _activeViews.Count)
+            if (_remainingDeals > 0 || optionIndex < 0 || optionIndex >= _activeViews.Count)
                 return;
 
             UICardView selected = _activeViews[optionIndex];
@@ -57,8 +60,10 @@ namespace Runtime.Game.UI.GamePlay
         {
             _selectedNamespaceId = null;
             Hide();
+            _remainingDeals = candidates.Count;
             float center = (candidates.Count - 1) * 0.5f;
             int baseSiblingIndex = container.childCount - _pooledViews.Count;
+            RectTransform canvasRect = (RectTransform)container.GetComponentInParent<Canvas>().rootCanvas.transform;
             for (int i = 0; i < candidates.Count; i++)
             {
                 UICardView cardView = TakeView();
@@ -73,11 +78,20 @@ namespace Runtime.Game.UI.GamePlay
                     baseSiblingIndex + i,
                     animate: false);
                 _activeViews.Add(cardView);
+                var origin = new UICardView.DrawOrigin
+                {
+                    Position = canvasRect.TransformPoint(new Vector3(
+                        canvasRect.rect.xMin - ((RectTransform)cardView.transform).rect.width, canvasRect.rect.center.y, 0f)),
+                    Rotation = canvasRect.rotation * Quaternion.Euler(0f, -28f, -16f),
+                    Scale = container.lossyScale * 0.72f,
+                };
+                cardView.AnimateDraw(origin, drawDuration, i * drawStagger, OnCardDealt);
             }
         }
 
         public void Hide(bool preserveSelection = false)
         {
+            _remainingDeals = 0;
             for (int i = _activeViews.Count - 1; i >= 0; i--)
             {
                 UICardView cardView = _activeViews[i];
@@ -119,8 +133,13 @@ namespace Runtime.Game.UI.GamePlay
 
         private void OnCardClicked(int optionId)
         {
+            // 3장이 모두 제시되기 전에는 먼저 도착한 카드도 선택하지 않습니다.
+            if (_remainingDeals > 0)
+                return;
             _onOptionClicked.OnNext(optionId - 1);
         }
+
+        private void OnCardDealt() => _remainingDeals--;
 
         private void OnDestroy()
         {

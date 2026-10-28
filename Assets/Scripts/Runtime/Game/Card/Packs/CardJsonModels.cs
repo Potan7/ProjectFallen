@@ -27,6 +27,7 @@ namespace Runtime.Game.Card.Packs
         public bool skipCounterResponse;
         public bool concealUseAnnouncement;
         public string actionCardLimitBehavior = "Consume";
+        public int actionCardLimitChange;
         public List<CardRuleJson> conditions = new();
         public CardRuleJson target;
         public List<CardRuleJson> effects = new();

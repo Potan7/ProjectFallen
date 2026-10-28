@@ -16,6 +16,7 @@ public static class DiceMultipleSmoke
         var settings = new SerializedObject(view);
         var original = (Transform)settings.FindProperty("diePivot").objectReferenceValue;
         var floor = (BoxCollider)settings.FindProperty("landingCollider").objectReferenceValue;
+        var resultLabel = (TMPro.TMP_Text)settings.FindProperty("resultText").objectReferenceValue;
         var markers = settings.FindProperty("faceMarkers");
         foreach (int[] results in new[] { new[] { 2, 5 }, new[] { 1, 3, 6 }, new[] { 1, 2, 3, 4, 5, 6 } })
         {
@@ -30,9 +31,9 @@ public static class DiceMultipleSmoke
                 if (displayed.Length != results.Length) error = "Wrong displayed dice count.";
             }
             void Landed(int value) => landings++;
-            void Completed(int value)
+            void Completed(int value) => completions++;
+            void CheckResults()
             {
-                completions++;
                 if (displayed == null) { error = "No dice were displayed."; return; }
                 for (int i = 0; i < results.Length; i++)
                 {
@@ -53,7 +54,20 @@ public static class DiceMultipleSmoke
             try
             {
                 float started = Time.realtimeSinceStartup;
-                await view.PlayAsync(results);
+                bool checkedResults = false;
+                var play = view.PlayAsync(results);
+                while (play.Status == UniTaskStatus.Pending)
+                {
+                    await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate);
+                    // Completed 시점에는 카메라 복귀 중 추가 모델이 이미 파괴됩니다.
+                    if (!checkedResults && resultLabel.gameObject.activeSelf)
+                    {
+                        CheckResults();
+                        checkedResults = true;
+                    }
+                }
+                await play;
+                if (!checkedResults) error = "No settled results were displayed.";
                 if (Time.realtimeSinceStartup - started > 6.5f) error = "Presentation exceeded the network deadline.";
                 if (starts != results.Length || completions != results.Length || landings != results.Length)
                     error = "Not every die completed its presentation.";

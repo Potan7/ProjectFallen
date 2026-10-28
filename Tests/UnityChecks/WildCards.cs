@@ -57,7 +57,7 @@ try
     arguments[0] = flow;
     arguments[arguments.Length - 1] = state;
     var cardFlow = (Runtime.Game.Card.CardFlowService)System.Activator.CreateInstance(typeof(Runtime.Game.Card.CardFlowService), arguments);
-    typeof(Runtime.Game.Card.CardFlowService).GetField("_actionCardUsedThisTurn", flags).SetValue(cardFlow, true);
+    typeof(Runtime.Game.Card.CardFlowService).GetField("_actionCardsUsedThisTurn", flags).SetValue(cardFlow, 1);
     var canUse = typeof(Runtime.Game.Card.CardFlowService).GetMethod("ServerCanUseActionCard", flags);
     var normal = new Runtime.Game.Card.CardData { cardType = Runtime.Game.Card.CardType.Normal };
     Check((bool)canUse.Invoke(cardFlow, new object[] { normal }), "Lawless caster must be able to reuse action cards.");

@@ -79,12 +79,10 @@ namespace Runtime.Game.UI.Common
             canvasGroup.blocksRaycasts = false;
         }
 
-        public void AnimateDraw(DrawOrigin origin, float duration)
+        public void AnimateDraw(DrawOrigin origin, float duration, float delay = 0f, Action onComplete = null)
         {
-            CancelVisualMotions();
-            _isDrawing = true;
-            canvasGroup.blocksRaycasts = false;
-            canvasGroup.interactable = false;
+            HoldForDraw();
+            canvasGroup.alpha = delay > 0f ? 0f : 1f;
             _rectTransform.position = origin.Position;
             _rectTransform.rotation = origin.Rotation;
             Vector3 parentScale = transform.parent.lossyScale;
@@ -97,24 +95,32 @@ namespace Runtime.Game.UI.Common
             }
             _rectTransform.localScale = startScale;
             Vector2 start = _rectTransform.anchoredPosition;
-            float startAngle = _rectTransform.localEulerAngles.z;
+            Quaternion startRotation = _rectTransform.localRotation;
+            float arcHeight = Mathf.Clamp(Vector2.Distance(start, _layoutPosition) * 0.18f, 45f, 140f);
             // 매 프레임 최신 손패 배치를 향하므로 연속 드로우 중에도 제자리로 도착합니다.
             _drawMotion = LMotion.Create(0f, 1f, duration)
+                .WithDelay(delay)
+                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
                 .WithOnComplete(() =>
                 {
                     _isDrawing = false;
+                    canvasGroup.alpha = 1f;
                     canvasGroup.blocksRaycasts = true;
                     canvasGroup.interactable = true;
                     SetLayout(_layoutPosition, _layoutAngle, _layoutSiblingIndex, false);
+                    onComplete?.Invoke();
                 })
                 .Bind(t =>
                 {
                     float eased = 1f - Mathf.Pow(1f - t, 3f);
                     _rectTransform.anchoredPosition = Vector2.Lerp(start, _layoutPosition, eased)
-                        + Vector2.up * (Mathf.Sin(t * Mathf.PI) * 60f);
-                    _rectTransform.localEulerAngles = new Vector3(0f, 0f,
-                        Mathf.LerpAngle(startAngle, _layoutAngle, eased));
-                    _rectTransform.localScale = Vector3.Lerp(startScale, Vector3.one, eased);
+                        + Vector2.up * (4f * eased * (1f - eased) * arcHeight);
+                    _rectTransform.localRotation = Quaternion.Slerp(startRotation,
+                        Quaternion.Euler(0f, 0f, _layoutAngle), eased);
+                    _rectTransform.localScale = Vector3.Lerp(startScale, Vector3.one, eased)
+                        * (1f + Mathf.Sin(t * Mathf.PI) * 0.06f);
+                    if (delay > 0f)
+                        canvasGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.12f));
                 }).AddTo(this);
         }
 
@@ -163,13 +169,13 @@ namespace Runtime.Game.UI.Common
             _hoverAnimationEnabled = false;
             _rectTransform.anchorMin = Vector2.one * 0.5f;
             _rectTransform.anchorMax = Vector2.one * 0.5f;
-            // 게임 카드 데이터 없이 기존 카드 외형만 안내용으로 사용합니다.
+            // 슬롯 설명과 같은 어두운 카드 테마에 타일 색상만 강조합니다.
             cardName.gameObject.SetActive(true);
             cardDescription.gameObject.SetActive(true);
-            cardName.text = title;
+            string accent = ColorUtility.ToHtmlStringRGB(Color.Lerp(color, Color.white, 0.3f));
+            cardName.text = $"<color=#{accent}><b>{title}</b></color>";
             cardDescription.text = description;
-            cardImage.sprite = null;
-            cardImage.color = color;
+            cardImage.color = new Color(0.055f, 0.075f, 0.12f, 0.97f);
             canvasGroup.alpha = 1f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
@@ -178,6 +184,8 @@ namespace Runtime.Game.UI.Common
 
         public void Release()
         {
+            // 비활성 안내 뷰는 Awake보다 먼저 초기화/반납될 수 있습니다.
+            _rectTransform = (RectTransform)transform;
             CloseDetail();
             CancelMotions();
             gameObject.SetActive(false);

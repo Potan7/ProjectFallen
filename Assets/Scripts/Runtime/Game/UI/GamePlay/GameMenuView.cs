@@ -15,8 +15,6 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private Button logButton;
         [SerializeField] private Button leaveGameButton;
         [SerializeField] private OptionsWindow settingsWindow;
-        [SerializeField] private Button encyclopediaButton;
-        [SerializeField] private CardEncyclopediaWindow encyclopediaWindow;
         [SerializeField] private TextMeshProUGUI playerListText;
         [SerializeField] private GameLogWindowView gameLogWindow;
         [SerializeField] private GameObject reconnectWindow;
@@ -28,7 +26,6 @@ namespace Runtime.Game.UI.GamePlay
         {
             bool waiting = !string.IsNullOrEmpty(names);
             if (waiting) settingsWindow.Close();
-            if (waiting) encyclopediaWindow.Close();
             reconnectWindow.SetActive(waiting);
             cancelReconnectButton.gameObject.SetActive(waiting && isHost);
             reconnectText.text = $"{names}\n재접속을 기다리고 있습니다.\n게임 진행이 일시 정지되었습니다.";
@@ -44,9 +41,6 @@ namespace Runtime.Game.UI.GamePlay
             reconnectWindow.SetActive(false);
             settingsWindow.gameObject.SetActive(false);
             settingsWindow.HandleEscape = false;
-            encyclopediaWindow.gameObject.SetActive(false);
-            encyclopediaWindow.HandleEscape = false;
-            encyclopediaButton.onClick.AddListener(encyclopediaWindow.Open);
             resumeButton.onClick.AddListener(Close);
             settingsButton.onClick.AddListener(OpenSettings);
             logButton.onClick.AddListener(OpenLog);
@@ -57,21 +51,12 @@ namespace Runtime.Game.UI.GamePlay
             menuWindow.SetActive(true);
             settingsWindow.Close();
             UpdatePlayerList(players);
-            encyclopediaWindow.Close();
         }
 
         public void Close()
         {
             menuWindow.SetActive(false);
             settingsWindow.Close();
-            encyclopediaWindow.Close();
-        }
-
-        public bool TryCloseEncyclopedia()
-        {
-            if (!encyclopediaWindow.IsOpen) return false;
-            encyclopediaWindow.Close();
-            return true;
         }
 
         private void OpenSettings()
@@ -111,7 +96,6 @@ namespace Runtime.Game.UI.GamePlay
         {
             resumeButton.onClick.RemoveListener(Close);
             settingsButton.onClick.RemoveListener(OpenSettings);
-            encyclopediaButton.onClick.RemoveListener(encyclopediaWindow.Open);
             logButton.onClick.RemoveListener(OpenLog);
         }
     }

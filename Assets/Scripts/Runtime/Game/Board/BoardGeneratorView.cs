@@ -65,6 +65,7 @@ namespace Runtime.Game.Board
         public Vector3 BoardCenter { get; private set; }
         public float BoardTopHeight { get; private set; }
         public float FieldSize { get; private set; }
+        public float CourtyardSize { get; private set; }
         public bool IsReady { get; private set; }
         
         public readonly Dictionary<int, PlayerBoardInfo> PlayerBoardInfos = new();
@@ -394,6 +395,7 @@ namespace Runtime.Game.Board
             Vector3 center = new(bounds.center.x, 0f, bounds.center.z);
             float trackOuterSpan = Mathf.Max(bounds.size.x, bounds.size.z) + tileSpacingX * 2f;
             float innerCourtyardSpan = Mathf.Max(4f, Mathf.Min(bounds.size.x, bounds.size.z) - tileSpacingX * 6f);
+            CourtyardSize = innerCourtyardSpan - 1.4f;
 
             // 1. 주사위 물리 경계와 일치하는 메인 테이블탑 매트 (Y 상단 = -0.24)
             SpawnBlock(

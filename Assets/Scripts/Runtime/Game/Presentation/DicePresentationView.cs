@@ -25,12 +25,12 @@ namespace Runtime.Game.Presentation
         [SerializeField, Min(0.01f)] private float rollDuration = 2.5f;
         [SerializeField, Min(0.01f)] private float flightDuration = 0.65f;
         [SerializeField, Min(0.01f)] private float adjustmentDuration = 0.35f;
-        [SerializeField, Min(0.1f)] private float throwHeight = 3f;
-        [SerializeField, Min(0.1f)] private float bounceHeight = 0.8f;
+        [SerializeField, Min(0.1f)] private float throwHeight = 1.5f;
+        [SerializeField, Min(0.1f)] private float bounceHeight = 0.35f;
         [SerializeField, Min(0f)] private float resultHoldDuration = 1.5f;
         [Tooltip("가장 높은 타일로부터 투척 시작점까지의 높이 여유입니다.")]
-        [SerializeField, Min(0f)] private float landingHeight = 3f;
-        [SerializeField, Min(1f)] private float presentationCameraDistanceScale = 1.7f;
+        [SerializeField, Min(0f)] private float landingHeight = 0.6f;
+        [SerializeField, Min(0.1f)] private float presentationCameraDistanceScale = 0.65f;
 
         public event Action<int> Started;
         public event Action<int> Landed;
@@ -87,8 +87,8 @@ namespace Runtime.Game.Presentation
                 for (int i = 0; i < results.Length; i++)
                 {
                     Vector3 landingWorld = transform.TransformPoint(new Vector3(
-                        (i % columns - (columns - 1) * 0.5f) * spacing + UnityEngine.Random.Range(-0.6f, 0.6f), 0f,
-                        (i / columns - (rows - 1) * 0.5f) * spacing + UnityEngine.Random.Range(-0.6f, 0.6f)));
+                        (i % columns - (columns - 1) * 0.5f) * spacing + UnityEngine.Random.Range(-radius * 0.3f, radius * 0.3f), 0f,
+                        (i / columns - (rows - 1) * 0.5f) * spacing + UnityEngine.Random.Range(-radius * 0.3f, radius * 0.3f)));
                     landingWorld.y = landingCollider.bounds.max.y + radius;
                     Vector3 startWorld = landingWorld + Vector3.up * throwHeight;
                     if (boardGenerator != null)
@@ -302,32 +302,21 @@ namespace Runtime.Game.Presentation
             if (boardGenerator == null)
                 return;
 
-            Vector3 center = boardGenerator.BoardCenter;
-            Vector3 landingCenter = center;
-            Camera viewCamera = Camera.main;
-            if (viewCamera != null && boardGenerator.FieldSize > 0f)
-            {
-                // 카메라 쪽의 맵 바깥 흰 바닥에 착지하여 높은 계단 뒤로 숨지 않게 합니다.
-                Vector3 towardCamera = viewCamera.transform.position - center;
-                float offset = boardGenerator.FieldSize * 0.5f - 10f;
-                if (Mathf.Abs(towardCamera.x) > Mathf.Abs(towardCamera.z))
-                    landingCenter.x += Mathf.Sign(towardCamera.x) * offset;
-                else
-                    landingCenter.z += Mathf.Sign(towardCamera.z) * offset;
-            }
+            // 중앙 문양의 윗면에 맞춰 보이는 바닥과 착지 높이를 일치시킵니다.
+            Vector3 landingCenter = boardGenerator.BoardCenter + Vector3.up * 0.1f;
             transform.position = landingCenter;
             if (landingCollider != null)
             {
                 Vector3 surface = landingCollider.transform.TransformPoint(
                     landingCollider.center + Vector3.up * (landingCollider.size.y * 0.5f));
-                landingCollider.transform.position += center - surface;
+                landingCollider.transform.position += landingCenter - surface;
             }
-            if (landingCollider != null && boardGenerator.FieldSize > 0f)
+            if (landingCollider != null && boardGenerator.CourtyardSize > 0f)
             {
-                // 보이는 흰 바닥과 물리 계산에 쓰는 바닥의 가로·세로를 일치시킵니다.
+                // 맵 전체 대신 트랙 안쪽 광장만 착지 영역으로 사용합니다.
                 Vector3 scale = landingCollider.transform.lossyScale;
-                landingCollider.size = new Vector3(boardGenerator.FieldSize / Mathf.Abs(scale.x),
-                    landingCollider.size.y, boardGenerator.FieldSize / Mathf.Abs(scale.z));
+                landingCollider.size = new Vector3(boardGenerator.CourtyardSize / Mathf.Abs(scale.x),
+                    landingCollider.size.y, boardGenerator.CourtyardSize / Mathf.Abs(scale.z));
             }
         }
 
@@ -403,11 +392,14 @@ namespace Runtime.Game.Presentation
                     if (landingFrame < 0 && contact.HasLanded)
                     {
                         landingFrame = poses.Count - 1;
-                        Vector3 velocity = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up) * 0.25f, 2f);
+                        Vector3 velocity = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up) * 0.25f, 1f);
                         velocity.y = Mathf.Sqrt(2f * -Physics.gravity.y * bounceHeight);
                         body.linearVelocity = velocity;
                     }
                     Bounds dieBounds = collider.bounds;
+                    // 착지 후 광장을 벗어나는 궤적은 재생하지 않습니다.
+                    if (contact.HasLanded && (dieBounds.min.x < floorBounds.min.x || dieBounds.max.x > floorBounds.max.x ||
+                        dieBounds.min.z < floorBounds.min.z || dieBounds.max.z > floorBounds.max.z)) return null;
                     if (dieBounds.min.y < floorBounds.max.y - 0.04f) return null;
                     bool supported = contact.IsGrounded && Mathf.Abs(dieBounds.min.y - floorBounds.max.y) < 0.04f &&
                         dieBounds.min.x >= floorBounds.min.x && dieBounds.max.x <= floorBounds.max.x &&

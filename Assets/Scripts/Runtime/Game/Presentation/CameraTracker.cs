@@ -159,10 +159,10 @@ namespace Runtime.Game.Presentation
             _presentationOrthographicSize = cinemachineCamera.Lens.OrthographicSize;
             _view.HideSlotDescription();
             FocusChanged?.Invoke();
-            // 추적 앵커와 줌을 함께 이동하고, 이동이 끝난 뒤에만 주사위를 굴립니다.
+            // 수동 줌과 무관한 연출 배율을 사용하고 종료 시 원래 거리를 복구합니다.
             await TransitionPresentationAsync(target.position,
-                _presentationFollowOffset * cameraDistanceScale,
-                _presentationOrthographicSize * cameraDistanceScale);
+                _presentationFollowOffset.normalized * (_initialFollowDistance * cameraDistanceScale),
+                _initialOrthographicSize * cameraDistanceScale);
             return previous;
         }
 

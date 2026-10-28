@@ -43,6 +43,30 @@ CardPacks/
 - Unity 메뉴 `Tools > Project Fallen > Card Data > Validate JSON`으로 기본 팩을 검증할 수 있습니다.
 - 기존 `Import All`은 이전 검사 도구용 캐시 생성 메뉴로 남아 있지만 실제 게임에서는 사용하지 않습니다.
 
+## 턴당 행동 카드 한도
+
+- 기본 한도는 턴당 1장입니다. 서버가 사용 횟수와 현재 턴의 총 한도를 관리하며 다음 턴에 초기화합니다.
+- `actionCardLimitBehavior`: `Consume`(일반 행동 카드 사용 횟수 소모), `Ignore`(소모하지 않음), `DisableForTurn`(성공적으로 해결되면 이번 턴 무제한). 함정·와일드 카드는 기본적으로 행동 카드 사용 횟수를 소모하지 않습니다.
+- `actionCardLimitChange`: 성공적으로 해결된 카드가 **현재 턴의 총 한도**를 증감하는 정수입니다. 생략하면 `0`, `2`이면 2장 증가, `-1`이면 1장 감소합니다. 이미 사용한 횟수는 유지하고 한도는 0 미만으로 내려가지 않습니다.
+- 사용이 무효화되거나 효과 해결에 실패한 카드는 한도를 바꾸지 않습니다. 일반 행동 카드의 사용 횟수 소모는 기존처럼 무효화 여부와 별개입니다.
+- 한도가 소진된 뒤에도 한도를 늘리는 카드를 쓰려면 `actionCardLimitBehavior: "Ignore"`를 지정합니다. `Consume` 카드 자체가 사용하는 1장도 별도로 계산됩니다.
+- 한도만 바꾸는 카드는 `effects: []`로 작성할 수 있습니다. Counter 카드에는 `actionCardLimitChange`를 지정할 수 없습니다.
+- 이 값은 카드의 선택 대상과 무관하게 **현재 턴에만** 적용됩니다. 상대의 다음 턴을 제한하는 지속 효과와는 별개입니다.
+
+```json
+{
+  "name": "추가 행동",
+  "description": "이번 턴의 행동 카드 사용 한도가 2장 증가합니다.",
+  "logDescription": "이번 턴의 행동 카드 사용 한도가 2장 증가합니다.",
+  "type": "Normal",
+  "pools": ["turn_draft", "effect_draw"],
+  "actionCardLimitBehavior": "Ignore",
+  "actionCardLimitChange": 2,
+  "target": { "kind": "self" },
+  "effects": []
+}
+```
+
 ## 이미지
 
 `"image": "images/quick_step.png"`처럼 **팩 폴더 안의 상대 경로**를 사용합니다. 생략하거나 빈 문자열이면 이미지 없이 표시합니다.

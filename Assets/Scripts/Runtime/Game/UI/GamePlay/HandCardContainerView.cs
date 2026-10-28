@@ -36,6 +36,7 @@ namespace Runtime.Game.UI.GamePlay
         [SerializeField] private float maxFanAngle = 8f;
         [SerializeField] private bool animateLayout = true;
         [SerializeField, Min(0.01f)] private float drawDuration = 0.65f;
+        [SerializeField, Min(0f)] private float drawStagger = 0.08f;
         [SerializeField, Min(0.01f)] private float discardDuration = 0.55f;
         [SerializeField, Min(0f)] private float discardLift = 180f;
 
@@ -50,6 +51,7 @@ namespace Runtime.Game.UI.GamePlay
         private Action<CardData> _onDetailClosed;
         private Action<CardDragUseRequest> _onDragUseRequested;
         private UICardView _draggedCard;
+        private float _nextDrawTime;
         private PlayerProfileView[] _profiles = Array.Empty<PlayerProfileView>();
         private PlayerPieceView[] _pieces = Array.Empty<PlayerPieceView>();
         private TileObject[] _tiles = Array.Empty<TileObject>();
@@ -57,6 +59,7 @@ namespace Runtime.Game.UI.GamePlay
         public void Add(HandCard handCard, CardData card, Action<int> onClicked,
             UICardView.DrawOrigin? drawOrigin = null, RectTransform sourceProfile = null)
         {
+            bool fromDeck = !drawOrigin.HasValue && sourceProfile == null;
             UICardView cardView = TakeCardView();
             cardView.Setup(handCard, card, onClicked);
             cardView.SetDragCallbacks(OnBeginCardDrag, OnCardDrag, OnEndCardDrag);
@@ -83,11 +86,14 @@ namespace Runtime.Game.UI.GamePlay
                 drawOrigin = new UICardView.DrawOrigin
                 {
                     Position = position,
-                    Rotation = canvasRect.rotation * Quaternion.Euler(0f, 0f, 15f),
-                    Scale = container.lossyScale
+                    Rotation = canvasRect.rotation * Quaternion.Euler(0f, -28f, -16f),
+                    Scale = container.lossyScale * 0.72f
                 };
             }
-            cardView.AnimateDraw(drawOrigin.Value, drawDuration);
+            // 묶음 드로우를 짧게 엇갈리게 하되 대량 지급으로 대기 시간이 길어지지 않게 합니다.
+            float delay = fromDeck ? Mathf.Clamp(_nextDrawTime - Time.unscaledTime, 0f, 0.32f) : 0f;
+            if (fromDeck) _nextDrawTime = Time.unscaledTime + delay + drawStagger;
+            cardView.AnimateDraw(drawOrigin.Value, drawDuration, delay);
         }
 
         public void Remove(int instanceId, RectTransform destinationProfile = null)
@@ -127,6 +133,7 @@ namespace Runtime.Game.UI.GamePlay
 
         public void ClearImmediate()
         {
+            _nextDrawTime = 0f;
             for (int i = 0; i < _cardViews.Count; i++)
                 ReturnToPool(_cardViews[i]);
 

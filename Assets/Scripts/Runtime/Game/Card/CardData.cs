@@ -55,6 +55,8 @@ namespace Runtime.Game.Card
         [Header("Card Settings")]
         public CardType cardType;
         public ActionCardLimitBehavior actionCardLimitBehavior;
+        [Tooltip("카드가 성공적으로 해결되면 현재 턴의 행동 카드 한도를 이 값만큼 증감합니다. 다음 턴에 초기화됩니다.")]
+        public int actionCardLimitChange;
         public bool skipCounterResponse;
         [Tooltip("사용 발표와 로그에서 실제 카드 정보를 ???로 숨깁니다.")]
         public bool concealUseAnnouncement;

@@ -38,12 +38,15 @@ namespace Runtime.Game.Card
         private readonly Phase5CardStateService _phase5State;
 
         private int _nextCardPlayId = 1;
-        private bool _actionCardUsedThisTurn;
+        private int _actionCardsUsedThisTurn;
+        private int _actionCardLimitThisTurn = 1;
         private bool _actionCardLimitDisabledThisTurn;
         private bool _isResolvingCardUse;
 
         public bool IsCardUsePending => _isResolvingCardUse || _responseCoordinator.HasPendingCardPlay;
-        public bool IsActionCardLimitReached => _actionCardUsedThisTurn && !IsActionLimitDisabled();
+        public int ActionCardsUsedThisTurn => _actionCardsUsedThisTurn;
+        public int ActionCardLimitThisTurn => _actionCardLimitThisTurn;
+        public bool IsActionCardLimitReached => _actionCardsUsedThisTurn >= _actionCardLimitThisTurn && !IsActionLimitDisabled();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public int DebugPendingCardPlayId => _responseCoordinator.PendingCardPlayId;
@@ -338,8 +341,8 @@ namespace Runtime.Game.Card
                 if (card.cardType == CardType.Normal &&
                     card.actionCardLimitBehavior == ActionCardLimitBehavior.Consume)
                 {
-                    _actionCardUsedThisTurn = true;
-                    gameStateBroadcaster.BroadcastActionCardLimitReached(!IsActionLimitDisabled());
+                    if (_actionCardsUsedThisTurn < int.MaxValue) _actionCardsUsedThisTurn++;
+                    gameStateBroadcaster.BroadcastActionCardLimitReached(IsActionCardLimitReached);
                 }
 
                 _gameLogService.BroadcastResolved(
@@ -362,8 +365,9 @@ namespace Runtime.Game.Card
                     _phase5State.IsLawless(player.PlayerId))
                 {
                     _actionCardLimitDisabledThisTurn = true;
-                    gameStateBroadcaster.BroadcastActionCardLimitReached(false);
                 }
+                if (card.actionCardLimitChange != 0 || _actionCardLimitDisabledThisTurn)
+                    ServerChangeActionCardLimit(card.actionCardLimitChange, gameStateBroadcaster);
 
                 await _trapTriggerResolver.ResolveMovementCheckpointsAsync(
                     result.Output,
@@ -419,8 +423,16 @@ namespace Runtime.Game.Card
 
         public void ServerResetActionCardLimit()
         {
-            _actionCardUsedThisTurn = false;
+            _actionCardsUsedThisTurn = 0;
+            _actionCardLimitThisTurn = 1;
             _actionCardLimitDisabledThisTurn = false;
+        }
+
+        public void ServerChangeActionCardLimit(int change, INetworkGameStateBroadcaster broadcaster)
+        {
+            // 사용 횟수는 보존하고 현재 턴의 총 한도만 바꿉니다. 무제한 효과는 별도로 유지합니다.
+            _actionCardLimitThisTurn = (int)Math.Clamp((long)_actionCardLimitThisTurn + change, 0L, int.MaxValue);
+            broadcaster?.BroadcastActionCardLimitReached(IsActionCardLimitReached);
         }
 
         private bool ServerCanUseActionCard(CardData card)
@@ -431,7 +443,7 @@ namespace Runtime.Game.Card
                 return true;
             }
 
-            return !_actionCardUsedThisTurn || IsActionLimitDisabled();
+            return !IsActionCardLimitReached;
         }
 
         private bool IsActionLimitDisabled() => _actionCardLimitDisabledThisTurn ||
