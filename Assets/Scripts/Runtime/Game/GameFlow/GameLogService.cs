@@ -262,7 +262,7 @@ namespace Runtime.Game.GameFlow
             for (int i = 0; i < (players?.Length ?? 0); i++)
             {
                 if (players[i].PlayerId == playerId)
-                    return $"{players[i].PlayerName} (P{playerId + 1})";
+                    return $"{players[i].PlayerName} (P{players[i].PlayOrder + 1})";
             }
 
             return $"Player {playerId + 1}";

@@ -166,7 +166,7 @@ namespace Runtime.Game.Card
             int choice = await RequestChoiceAsync(playerId, Phase4ChoicePrompt.OddEven, 0);
             int dice = _debugDice.Count > 0 ? _debugDice.Dequeue() : _dice.RollDice();
             if (_broadcaster != null)
-                await _broadcaster.PlayDicePresentationAsync(dice, _players.Count);
+                await _broadcaster.PlayDicePresentationAsync(dice, _players.HumanClientCount);
             bool hit = dice % 2 == choice;
 
             if (hit)

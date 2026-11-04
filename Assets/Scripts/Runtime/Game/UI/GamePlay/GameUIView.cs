@@ -85,6 +85,7 @@ namespace Runtime.Game.UI.GamePlay
             _onToiletGhostHidden = onHidden;
             if (toiletGhostOverlay != null)
             {
+                toiletGhostOverlay.transform.SetAsLastSibling();
                 toiletGhostOverlay.SetActive(true);
                 CancelInvoke(nameof(HideToiletGhost));
                 Invoke(nameof(HideToiletGhost), 1.5f);
@@ -169,7 +170,7 @@ namespace Runtime.Game.UI.GamePlay
                         : $"{revealedCard.cardDescription}\n{revealedCard.cardDetailedDescription}");
                 if (trap.IsPersistentEffect)
                     trapTooltipDescriptionText.SetText(
-                        $"{trapTooltipDescriptionText.text}\n{trap.StatusText}");
+                        $"{trapTooltipDescriptionText.text}\n{_networkSession.FormatBotReferences(trap.StatusText)}");
             }
             else
             {

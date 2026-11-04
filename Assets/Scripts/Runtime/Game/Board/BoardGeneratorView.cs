@@ -381,14 +381,6 @@ namespace Runtime.Game.Board
             return GetLaneWorldPosition(info.PlayerLine, tileIndex);
         }
 
-        private static readonly string[] SectionGateTitles =
-        {
-            "START",
-            "STAGE 2",
-            "STAGE 3",
-            "STAGE 4",
-        };
-
         private void GenerateTableEnvironment(Bounds bounds, int trackLength)
         {
             var propBlock = new MaterialPropertyBlock();
@@ -612,8 +604,6 @@ namespace Runtime.Game.Board
                         propBlock);
                 }
 
-                // 각 코너 구역 관문 게이트
-                CreateGate(cornerTile, SectionGateTitles[section], sectionColor);
             }
 
             CreateGate(trackLength - 1, "FINISH", new Color(1f, 0.8f, 0.25f));

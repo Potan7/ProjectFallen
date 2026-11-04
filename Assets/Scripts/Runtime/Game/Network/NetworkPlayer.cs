@@ -22,6 +22,11 @@ namespace Runtime.Game.Network
         private NetworkGameStateBridge _stateBridge;
 
         public int PlayerId => _playerId.Value;
+        public bool IsBot => _isBot.Value;
+        private readonly SyncVar<bool> _isBot = new(false);
+        // 봇 응답은 실제 Connection ID와 겹치지 않는 서버 내부 키를 사용합니다.
+        public int ResponseParticipantId => IsBot ? -PlayerId : Owner.ClientId;
+        internal IReadOnlyList<HandCard> ServerHand => _hand;
 
         private void Awake()
         {
@@ -74,8 +79,11 @@ namespace Runtime.Game.Network
         }
 
         [Server]
-        public void ServerInitialize(int playerId, int startPosition)
+        public void ServerInitialize(int playerId, int startPosition, bool isBot = false)
         {
+            _hand.Clear();
+            _nextHandCardInstanceId = 1;
+            _isBot.Value = isBot;
             _playerId.Value = playerId;
             CurrentPosition.Value = startPosition;
             _reverseNextDiceMovement = false;
@@ -100,11 +108,13 @@ namespace Runtime.Game.Network
         {
             if (string.IsNullOrWhiteSpace(namespaceId))
                 return;
+            // 추첨 외에 카드 효과가 직접 생성하는 카드에도 제외 규칙을 적용합니다.
+            if (_gameManager.Value != null && !_gameManager.Value.IsCardEnabled(namespaceId)) return;
 
             var handCard = new HandCard(_nextHandCardInstanceId++, namespaceId);
             _hand.Add(handCard);
             HandCount.Value = _hand.Count;
-            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload(), sourcePlayerId);
+            ServerSyncHand(sourcePlayerId);
             _gameManager.Value?.BroadcastCardAcquired(PlayerId);
         }
 
@@ -150,7 +160,7 @@ namespace Runtime.Game.Network
             if (discardCount > 0)
             {
                 HandCount.Value = _hand.Count;
-                TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+                ServerSyncHand();
             }
 
             return discardCount;
@@ -298,7 +308,7 @@ namespace Runtime.Game.Network
             _autoDraftPick = false;
             _gameManager.Value?.ServerRefreshPersistentEffects();
             HandCount.Value = 0;
-            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+            ServerSyncHand();
         }
 #endif
 
@@ -330,7 +340,7 @@ namespace Runtime.Game.Network
                 namespaceId = handCard.NamespaceId;
                 _hand.RemoveAt(i);
                 HandCount.Value = _hand.Count;
-                TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload());
+                ServerSyncHand();
                 return true;
             }
 
@@ -381,7 +391,8 @@ namespace Runtime.Game.Network
         public void ServerSyncHand(int transferPlayerId = -1)
         {
             HandCount.Value = _hand.Count;
-            TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload(), transferPlayerId);
+            if (!IsBot && Owner.IsValid)
+                TargetUpdateHand(Owner, PlayerId, CreateNetworkHandPayload(), transferPlayerId);
         }
 
         private void OnGameManagerChanged(

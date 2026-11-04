@@ -67,6 +67,7 @@ namespace Runtime.Lobby
         private void UpdateStartButtonState()
         {
             _uiManager.SetStartButtonActive(_isServer);
+            _uiManager.SetBotButtonState(_isServer, _networkManager.CanAddBot);
             _uiManager.SetStartButtonInteractable(
                 _isServer && _networkManager.AreAllPlayersReady);
         }

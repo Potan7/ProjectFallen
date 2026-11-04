@@ -2,6 +2,7 @@
 using UnityEngine;
 using Runtime.Shared;
 using UnityEngine.UI;
+using VContainer;
 
 namespace Runtime.Lobby.UI
 {
@@ -20,11 +21,28 @@ namespace Runtime.Lobby.UI
         [SerializeField] private Button exitButton;
         [SerializeField] private Button encyclopediaButton;
         [SerializeField] private CardEncyclopediaWindow encyclopediaWindow;
+        [SerializeField] private Button roomSettingsButton;
+        [SerializeField] private LobbyRoomSettingScreen roomSettingsScreen;
+        [SerializeField] private Button addBotButton;
+
+        [Inject]
+        public void Initialize(LobbyNetworkManager networkManager)
+        {
+            roomSettingsScreen.Initialize(networkManager);
+            addBotButton.onClick.AddListener(networkManager.AddBot);
+        }
+
+        public void SetBotButtonState(bool isHost, bool canAdd)
+        {
+            addBotButton.gameObject.SetActive(isHost);
+            addBotButton.interactable = canAdd;
+        }
 
         private void Awake()
         {
             encyclopediaButton.onClick.AddListener(encyclopediaWindow.Open);
             encyclopediaWindow.gameObject.SetActive(false);
+            roomSettingsButton.onClick.AddListener(roomSettingsScreen.Open);
         }
         
         [SerializeField] private GameObject loadingScreen;

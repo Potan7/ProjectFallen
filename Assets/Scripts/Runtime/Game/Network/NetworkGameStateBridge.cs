@@ -182,13 +182,13 @@ namespace Runtime.Game.Network
         public void ApplyGameLog(string message)
         {
             if (!string.IsNullOrWhiteSpace(message))
-                _gameUIState.OnGameLogAdded.OnNext(message);
+                _gameUIState.OnGameLogAdded.OnNext(_networkSession.FormatBotReferences(message));
         }
 
         public void ApplyBoardSlotTriggered(int presentationId, int playerId, int tileIndex, string description)
         {
             _gameUIState.OnBoardSlotTriggered.OnNext(
-                new BoardSlotAnnouncement(presentationId, playerId, tileIndex, description));
+                new BoardSlotAnnouncement(presentationId, playerId, tileIndex, description, _networkSession.GetPlayerLabel(playerId)));
             ApplyGameLog($"[타일 효과] P{playerId + 1}의 {tileIndex + 1}번 칸: {description}");
         }
 

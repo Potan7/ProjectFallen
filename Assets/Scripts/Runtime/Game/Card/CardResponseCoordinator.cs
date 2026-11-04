@@ -100,6 +100,9 @@ namespace Runtime.Game.Card
         {
             _pendingCardPlayId = cardPlayId;
             _requiredClientCount = Math.Max(0, requiredClientCount);
+            foreach (int id in _playerRegistry.GetSortedPlayerIds())
+                if (_playerRegistry.TryGet(id, out NetworkPlayer participant) && participant.IsBot)
+                    _requiredClientCount++;
             _pendingStack.Clear();
             _pendingStack.Add(rootEntry);
             BeginResponseWindow(rootEntry.EntryId, waitsForCounter);
@@ -207,12 +210,12 @@ namespace Runtime.Game.Card
             {
                 int playerId = playerIds[playerIndex];
                 if (!_playerRegistry.TryGet(playerId, out NetworkPlayer player) ||
-                    !player.Owner.IsValid)
+                    (!player.IsBot && !player.Owner.IsValid))
                 {
                     continue;
                 }
 
-                int clientId = player.Owner.ClientId;
+                int clientId = player.ResponseParticipantId;
                 allClientIds.Add(clientId);
                 if (playerId == currentEntry.PlayerId || counterCards == null)
                     continue;
@@ -264,8 +267,8 @@ namespace Runtime.Game.Card
                 cardPlayId != _pendingCardPlayId ||
                 entryId != _pendingEntryId ||
                 responder.PlayerId == currentEntry.PlayerId ||
-                !responder.Owner.IsValid ||
-                _noResponseClientIds.Contains(responder.Owner.ClientId) ||
+                (!responder.IsBot && !responder.Owner.IsValid) ||
+                _noResponseClientIds.Contains(responder.ResponseParticipantId) ||
                 !responder.ServerTryGetHandCard(handCardInstanceId, out HandCard handCard) ||
                 !_cardDatabase.TryGetCardData(handCard.NamespaceId, out CardData counterCard))
             {

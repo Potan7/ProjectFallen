@@ -101,15 +101,16 @@ namespace Runtime.Game.Network
             for (int i = 0; i < playerInfos.Length; i++)
             {
                 PlayerInfo playerInfo = playerInfos[i];
+                NetworkConnection connection = null;
 
-                if (!_playerControlRegistry.TryGetControllerClientId(
+                if (!playerInfo.IsBot && (!_playerControlRegistry.TryGetControllerClientId(
                         playerInfo.PlayerId,
                         out int controllerClientId) ||
                     !serverManager.Clients.TryGetValue(
                         controllerClientId,
-                        out NetworkConnection connection) ||
+                        out connection) ||
                     !connection.IsValid ||
-                    !connection.IsActive)
+                    !connection.IsActive))
                 {
                     _launchCoordinator.FailLaunch(
                         $"[GameServerBootstrap] Player {playerInfo.PlayerId} controller connection is no longer valid.");
@@ -130,7 +131,7 @@ namespace Runtime.Game.Network
 
                 networkPlayer.ServerInitialize(
                     playerInfo.PlayerId,
-                    startPosition: 0);
+                    startPosition: 0, isBot: playerInfo.IsBot);
                 networkPlayer.ServerBindGameManager(_networkGameManager);
                 _networkGameManager.ServerRegisterPlayer(networkPlayer);
 

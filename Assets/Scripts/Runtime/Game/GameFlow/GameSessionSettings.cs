@@ -27,6 +27,9 @@ namespace Runtime.Game.GameFlow
 
         public int MinimumPlayerCount { get; }
         public TimeSpan CardResponseTimeout { get; }
+        public int TurnDraftCandidateCount => _session?.RoomSettings.TurnDraftCandidateCount ?? 3;
+        public int TurnDrawCount => _session?.RoomSettings.TurnDrawCount ?? 1;
+        public bool UseTurnDraft => _session?.RoomSettings.UseTurnDraft ?? true;
         public CancellationToken CancellationToken { get; }
         private readonly NetworkSession _session;
         private readonly CancellationTokenSource _lifetime;

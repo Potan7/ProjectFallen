@@ -33,9 +33,6 @@ namespace Runtime.DI
 
         [Header("Game Settings")]
         [SerializeField] private int minimumPlayerCount = 2;
-        [Min(1f)]
-        [SerializeField] private float cardResponseTimeoutSeconds =
-            GameSessionSettings.DefaultCardResponseTimeoutSeconds;
         [SerializeField] private BoardMapSettings boardMapSettings;
         
         [Header("UI")]
@@ -65,7 +62,7 @@ namespace Runtime.DI
             builder.Register(resolver =>
                 new GameSessionSettings(
                     minimumPlayerCount,
-                    cardResponseTimeoutSeconds,
+                    resolver.Resolve<NetworkSession>().RoomSettings.CardResponseSeconds,
                     destroyCancellationToken,
                     resolver.Resolve<NetworkSession>()), Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.RegisterInstance(new GamePlayerSpawnSettings(networkPlayerPrefab));
@@ -74,9 +71,11 @@ namespace Runtime.DI
             // C# 클래스 등록
             builder.Register<IDiceService, DiceService>(Lifetime.Singleton);
             builder.Register<IGameFlowService, GameFlowService>(Lifetime.Singleton);
-            builder.Register<IBoardService, BoardService>(Lifetime.Singleton);
+            builder.Register<IBoardService>(resolver => new BoardService(boardMapSettings,
+                resolver.Resolve<NetworkSession>()), Lifetime.Singleton);
             builder.Register<BoardSlotResolver>(Lifetime.Singleton);
-            builder.Register<ICardService, CardService>(Lifetime.Singleton);
+            builder.Register<ICardService>(resolver => new CardService(resolver.Resolve<ICardDatabase>(),
+                resolver.Resolve<NetworkSession>()), Lifetime.Singleton);
             builder.Register<DraftService>(Lifetime.Singleton);
             builder.Register<ITrapRegistry, TrapRegistry>(Lifetime.Singleton);
             builder.Register<CardRuleServices>(Lifetime.Singleton);
@@ -145,6 +144,7 @@ namespace Runtime.DI
             builder.RegisterEntryPoint<GameUIPresenter>();
             builder.RegisterEntryPoint<PlayerProfilePresenter>();
             builder.RegisterEntryPoint<GameServerBootstrap>();
+            builder.RegisterEntryPoint<ServerBotService>();
         }
     }
 }

@@ -6,6 +6,7 @@ namespace Runtime.Shared
     {
         public const int MaxPlayerNameLength = 20;
         public const string PlayerNamePreferenceKey = "ProjectFallen.PlayerName";
+        public RoomSettings RoomSettings { get; internal set; } = RoomSettings.Default;
 
         // Steam 연동 시 로컬 이름의 출처만 교체하고 로비 전달 경로는 유지합니다.
         public string LocalPlayerName => NormalizePlayerName(
@@ -59,6 +60,23 @@ namespace Runtime.Shared
         // 로비에서 받은 플레이어 정보 배열
         public PlayerInfo[] PlayerInfos { get; private set; }
         public GameSessionMode Mode { get; private set; } = GameSessionMode.Online;
+
+        public string GetPlayerLabel(int playerId)
+        {
+            foreach (PlayerInfo player in PlayerInfos ?? System.Array.Empty<PlayerInfo>())
+                if (player.PlayerId == playerId)
+                    return player.IsBot ? player.PlayerName : $"P{player.PlayOrder + 1}";
+            return $"P{playerId + 1}";
+        }
+
+        public string FormatBotReferences(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return message;
+            // 기존 카드 효과의 P{PlayerId+1} 문구에 내부 봇 ID가 노출되지 않게 합니다.
+            foreach (PlayerInfo player in PlayerInfos ?? System.Array.Empty<PlayerInfo>())
+                if (player.IsBot) message = message.Replace($"P{player.PlayerId + 1}", player.PlayerName);
+            return message;
+        }
 
         internal void SetPlayerInfos(
             PlayerInfo[] playerInfos,
@@ -119,7 +137,7 @@ namespace Runtime.Shared
 
             for (int i = 0; i < PlayerInfos.Length; i++)
             {
-                if (PlayerInfos[i].ControllerClientId == clientId)
+                if (!PlayerInfos[i].IsBot && PlayerInfos[i].ControllerClientId == clientId)
                     return true;
             }
 
@@ -142,7 +160,7 @@ namespace Runtime.Shared
 
             for (int i = 0; i < PlayerInfos.Length; i++)
             {
-                if (!_loadedClientIds.Contains(PlayerInfos[i].ControllerClientId))
+                if (!PlayerInfos[i].IsBot && !_loadedClientIds.Contains(PlayerInfos[i].ControllerClientId))
                     return false;
             }
 
@@ -163,7 +181,7 @@ namespace Runtime.Shared
 
                 var uniqueClientIds = new HashSet<int>();
                 for (int i = 0; i < PlayerInfos.Length; i++)
-                    uniqueClientIds.Add(PlayerInfos[i].ControllerClientId);
+                    if (!PlayerInfos[i].IsBot) uniqueClientIds.Add(PlayerInfos[i].ControllerClientId);
 
                 return uniqueClientIds.Count;
             }

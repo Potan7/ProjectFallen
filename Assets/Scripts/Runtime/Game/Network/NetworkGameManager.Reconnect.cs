@@ -119,19 +119,21 @@ namespace Runtime.Game.Network
             _movementPresentationCoordinator.RebindClient(oldClientId, caller.ClientId);
             TargetRestoreSession(caller, _networkSession.PlayerInfos, _networkSession.Mode, _syncBoardSeed.Value,
                 _syncCurrentPlayerId.Value, _syncLastDiceRolled.Value, _cardFlow.IsActionCardLimitReached,
-                hotseat ? "" : _networkSession.IssueReconnectToken(playerId));
+                hotseat ? "" : _networkSession.IssueReconnectToken(playerId), _networkSession.RoomSettings);
             RpcUpdateSessionRoster(_networkSession.PlayerInfos);
         }
 
         [TargetRpc]
         private void TargetRestoreSession(NetworkConnection target, PlayerInfo[] players, GameSessionMode mode,
-            int seed, int currentPlayerId, int dice, bool actionLimitReached, string reconnectToken)
+            int seed, int currentPlayerId, int dice, bool actionLimitReached, string reconnectToken, RoomSettings roomSettings)
         {
             if (!string.IsNullOrEmpty(reconnectToken)) _networkSession.SaveLocalReconnectToken(reconnectToken);
             if (!IsServerInitialized) _networkSession.SetPlayerInfos(players, mode);
             _controls.Configure(players);
             _localPlayerContext.Initialize(ClientManager.Connection.ClientId);
             _clientSessionReady = true;
+            // 일반 참가와 재접속 모두 서버의 맵 규칙을 받은 뒤 보드를 생성합니다.
+            if (!IsServerInitialized) _networkSession.RoomSettings = roomSettings.Copy();
             _boardService.Initialize(seed);
             _stateBridge.ApplyCurrentTurnPlayer(currentPlayerId);
             _stateBridge.ApplyLastDiceResult(dice);

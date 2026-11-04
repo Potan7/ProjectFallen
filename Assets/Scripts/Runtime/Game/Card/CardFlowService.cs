@@ -435,7 +435,7 @@ namespace Runtime.Game.Card
             broadcaster?.BroadcastActionCardLimitReached(IsActionCardLimitReached);
         }
 
-        private bool ServerCanUseActionCard(CardData card)
+        public bool ServerCanUseActionCard(CardData card)
         {
             if (card.cardType != CardType.Normal ||
                 card.actionCardLimitBehavior != ActionCardLimitBehavior.Consume)

@@ -48,6 +48,7 @@ namespace Runtime.Game.Network
 
         public NetworkGameStateBridge StateBridge => _stateBridge;
         public bool IsLocalHost => IsServerInitialized && IsClientInitialized;
+        public bool IsCardEnabled(string namespaceId) => _networkSession.RoomSettings.IsCardEnabled(namespaceId);
 
         [Inject]
         public void Construct(

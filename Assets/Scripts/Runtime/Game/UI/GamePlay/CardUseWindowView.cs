@@ -91,7 +91,7 @@ namespace Runtime.Game.UI.GamePlay
                 ? draw.IsWildDraw ? "와일드 카드" : "카드 획득"
                 : slot is MoveBoardSlotDefinition ? "이동 효과" : "타일 효과";
             view.SetupTileAnnouncement(
-                $"<size=65%><color=#ADB9CC>{announcement.TileIndex + 1}번 칸  ·  P{announcement.PlayerId + 1} 도착</color></size>\n{title}",
+                $"<size=65%><color=#ADB9CC>{announcement.TileIndex + 1}번 칸  ·  {announcement.PlayerLabel ?? $"P{announcement.PlayerId + 1}"} 도착</color></size>\n{title}",
                 announcement.Description, color);
             var presented = new PresentedCard
             {

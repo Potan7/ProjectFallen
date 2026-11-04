@@ -60,7 +60,7 @@ namespace Runtime.Shared
             }
             
             // 플레이어가 없는 상태에서 게임 시작을 시도하면 실패
-            if (lobbyPlayers == null || lobbyPlayers.Count == 0)
+            if (lobbyPlayers == null || lobbyPlayers.Count < 2 || lobbyPlayers.Count > 4)
             {
                 DevLog.LogError("[GameLaunchCoordinator] Cannot begin game launch: no players in lobby.");
                 return false;
@@ -74,7 +74,7 @@ namespace Runtime.Shared
             
             // 확정 로스터의 각 온라인 참가자는 실제 활성 Connection과 1:1로 대응해야 한다.
             var clients = InstanceFinder.ServerManager.Clients;
-            if (clients.Count != lobbyPlayers.Count)
+            if (clients.Count != lobbyPlayers.Count(player => !player.IsBot))
             {
                 DevLog.LogError(
                     "[GameLaunchCoordinator] Active client count does not match the lobby roster.");
@@ -83,6 +83,7 @@ namespace Runtime.Shared
 
             for (int i = 0; i < lobbyPlayers.Count; i++)
             {
+                if (lobbyPlayers[i].IsBot) continue;
                 if (!clients.TryGetValue(
                         lobbyPlayers[i].PlayerId,
                         out NetworkConnection connection) ||

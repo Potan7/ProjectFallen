@@ -57,6 +57,13 @@ namespace Runtime.Game.Card
             player.TargetShowDraft(player.Owner, pending.DraftId, ids);
         }
 
+        public async UniTask<string> DrawTurnCardAsync(int playerId)
+        {
+            if (_sessionSettings.UseTurnDraft)
+                return await SelectCardAsync(playerId, CardPoolIds.TurnDraft, _sessionSettings.TurnDraftCandidateCount);
+            return await SelectCardAsync(playerId, CardPoolIds.TurnDraft, 1);
+        }
+
         public async UniTask<string> SelectCardAsync(
             int playerId,
             string poolId,
@@ -98,7 +105,8 @@ namespace Runtime.Game.Card
             while (pending.Candidates.Count > candidateCount)
                 pending.Candidates.RemoveAt(pending.Candidates.Count - 1);
 
-            if (pending.Candidates.Count != candidateCount)
+            // 카드 제외 설정으로 풀이 줄어들면 남은 후보만 제시합니다.
+            if (pending.Candidates.Count == 0)
             {
                 Debug.LogError(
                     $"[DraftService] Pool '{poolId}' needs at least " +
@@ -106,6 +114,7 @@ namespace Runtime.Game.Card
                 return null;
             }
 
+            if (pending.Candidates.Count == 1) return pending.Candidates[0];
             if (player.ServerHasAutoDraftPick() &&
                 player.ServerConsumeAutoDraftPick())
             {
@@ -115,6 +124,9 @@ namespace Runtime.Game.Card
                     $"[DraftService] Player {playerId} automatically picked a draft card.");
                 return automaticPick;
             }
+
+            if (player.IsBot)
+                return pending.Candidates[Random.Range(0, pending.Candidates.Count)];
 
             var networkCardIds = new ulong[pending.Candidates.Count];
             for (int i = 0; i < pending.Candidates.Count; i++)

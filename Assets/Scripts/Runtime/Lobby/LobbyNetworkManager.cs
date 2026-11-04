@@ -25,6 +25,43 @@ namespace Runtime.Lobby
         [SerializeField] private SceneReference mainMenuScene;
 
         public readonly SyncList<LobbyPlayerInfo> PlayerInfos = new SyncList<LobbyPlayerInfo>();
+        private readonly SyncVar<RoomSettings> _roomSettings = new(RoomSettings.Default);
+        public RoomSettings CurrentRoomSettings => _roomSettings.Value;
+        public bool CanEditRoomSettings => _gameLaunchCoordinator != null && NetworkObject != null && IsServerInitialized && IsClientInitialized &&
+            _gameLaunchCoordinator.LaunchState == GameLaunchState.Lobby;
+        public event Action RoomSettingsChanged;
+        public CardCatalogService CardCatalog => _cardCatalogService;
+        public string RoomSettingsError { get; private set; }
+
+        private void Awake() => _roomSettings.OnChange += OnRoomSettingsChanged;
+
+        private void OnRoomSettingsChanged(RoomSettings previous, RoomSettings next, bool asServer)
+        {
+            _networkSession.RoomSettings = next;
+            RoomSettingsChanged?.Invoke();
+        }
+
+        public bool ApplyRoomSettings(RoomSettings settings)
+        {
+            // 호스트의 로컬 서버에서만 적용하며 게임 시작 후에는 규칙을 바꿀 수 없습니다.
+            RoomSettingsError = null;
+            if (!CanEditRoomSettings || !_cardCatalogService.IsValid) return false;
+            if (!settings.ValidateCatalog(_cardCatalogService.Cards, out string error))
+            {
+                RoomSettingsError = error;
+                return false;
+            }
+            settings = settings.Copy();
+            _roomSettings.Value = settings;
+            _networkSession.RoomSettings = settings.Copy();
+            for (int i = 0; i < PlayerInfos.Count; i++)
+            {
+                LobbyPlayerInfo player = PlayerInfos[i];
+                player.IsReady = player.IsBot;
+                PlayerInfos[i] = player;
+            }
+            return true;
+        }
 
         public event Action<bool> ColorChangeCompleted;
 
@@ -32,7 +69,7 @@ namespace Runtime.Lobby
         {
             get
             {
-                if (PlayerInfos.Count == 0)
+                if (PlayerInfos.Count < 2 || PlayerInfos.Count > 4)
                     return false;
 
                 for (int i = 0; i < PlayerInfos.Count; i++)
@@ -72,11 +109,17 @@ namespace Runtime.Lobby
             base.OnStartServer();
 
             _lobbyScene = gameObject.scene;
+            _roomSettings.Value = _networkSession.RoomSettings;
             InstanceFinder.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             
             // 게임에서 돌아온 경우에도 이미 연결된 전원을 새 로비 명단에 복원합니다.
             foreach (NetworkConnection connection in InstanceFinder.ServerManager.Clients.Values)
                 ServerAddPlayer(connection);
+            // 로비 복귀 시 봇 자리도 복원합니다. 실제 접속자보다 먼저 명단을 덮어쓰지 않습니다.
+            foreach (PlayerInfo player in _networkSession.PlayerInfos ?? Array.Empty<PlayerInfo>())
+                if (player.IsBot && PlayerInfos.Count < 4)
+                    PlayerInfos.Add(new LobbyPlayerInfo(player.PlayerId, player.PlayerName, player.PlayerColor)
+                        { IsBot = true, IsReady = true, IsCardCatalogValid = true });
             // 기존 색 복원 후 구독해 명단 재구성 중 이전 세션 정보를 덮어쓰지 않습니다.
             SubscribePlayerInfos();
             UpdateNetworkSessionPlayerInfos();
@@ -91,6 +134,7 @@ namespace Runtime.Lobby
             SubscribePlayerInfos();
             UpdateNetworkSessionPlayerInfos();
             SubmitCardCatalogWhenReadyAsync(destroyCancellationToken).Forget();
+            _networkSession.RoomSettings = _roomSettings.Value;
         }
 
         // 카드 카탈로그가 준비될 때까지 기다린 후, 서버에 제출합니다.
@@ -147,6 +191,7 @@ namespace Runtime.Lobby
         
         private void OnDestroy()
         {
+            _roomSettings.OnChange -= OnRoomSettingsChanged;
             if (_isPlayerInfosSubscribed)
             {
                 PlayerInfos.OnChange -= OnPlayerInfosChanged;
@@ -247,6 +292,8 @@ namespace Runtime.Lobby
         
         public bool CanKickPlayer(int playerId)
         {
+            if (CanEditRoomSettings && PlayerInfos.Any(player => player.PlayerId == playerId && player.IsBot))
+                return true;
             return IsServerInitialized &&
                    InstanceFinder.ServerManager.Clients.TryGetValue(
                        playerId,
@@ -284,6 +331,15 @@ namespace Runtime.Lobby
         [ServerRpc(RequireOwnership = false)]
         private void CmdKickPlayer(int playerId, NetworkConnection caller = null)
         {
+            if (caller is { IsValid: true, IsLocalClient: true } && CanEditRoomSettings)
+            {
+                for (int i = 0; i < PlayerInfos.Count; i++)
+                    if (PlayerInfos[i].PlayerId == playerId && PlayerInfos[i].IsBot)
+                    {
+                        PlayerInfos.RemoveAt(i);
+                        return;
+                    }
+            }
             if (caller == null || !caller.IsValid || !caller.IsLocalClient ||
                 playerId == caller.ClientId ||
                 !InstanceFinder.ServerManager.Clients.TryGetValue(
@@ -352,10 +408,33 @@ namespace Runtime.Lobby
                 }
             }
             
+            if (PlayerInfos.Count >= 4)
+            {
+                argsConnection.Disconnect(true);
+                return;
+            }
             PlayerInfos.Add(new LobbyPlayerInfo(
                 argsConnection.ClientId,
                 $"Player {argsConnection.ClientId}",
                 GetInitialPlayerColor(argsConnection.ClientId)));
+        }
+
+        public bool CanAddBot => CanEditRoomSettings && PlayerInfos.Count < 4 && _cardCatalogService.IsValid;
+
+        public void AddBot()
+        {
+            if (IsClientInitialized) CmdAddBot();
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdAddBot(NetworkConnection caller = null)
+        {
+            if (caller is not { IsValid: true, IsActive: true, IsLocalClient: true } || !CanAddBot) return;
+            // 양수 PlayerId를 유지하되 실제 접속자 ID와 구분합니다.
+            int id = int.MaxValue - 1;
+            while (PlayerInfos.Any(player => player.PlayerId == id)) id--;
+            PlayerInfos.Add(new LobbyPlayerInfo(id, $"봇 {int.MaxValue - id}", GetInitialPlayerColor(id))
+                { IsBot = true, IsReady = true, IsCardCatalogValid = true });
         }
 
         private Color GetInitialPlayerColor(int clientId)
@@ -416,6 +495,11 @@ namespace Runtime.Lobby
                 return false;
             }
 
+            if (!_networkSession.RoomSettings.ValidateCatalog(_cardCatalogService.Cards, out string settingsError))
+            {
+                Debug.LogWarning(settingsError);
+                return false;
+            }
             return _gameLaunchCoordinator.TryBeginLaunch(
                 PlayerInfos,
                 gameScene.Name);

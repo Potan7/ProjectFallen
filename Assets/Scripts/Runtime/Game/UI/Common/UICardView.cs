@@ -15,15 +15,16 @@ namespace Runtime.Game.UI.Common
         [SerializeField] private Image cardImage;
         [SerializeField] private TextMeshProUGUI cardName;
         [SerializeField] private TextMeshProUGUI cardDescription;
+        [SerializeField] private Sprite[] categoryFronts;
+        [SerializeField] private Sprite[] categoryBacks;
+        [SerializeField] private Image artworkImage;
+        [SerializeField] private TextMeshProUGUI artworkPlaceholder;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private RectTransform dragArrowLine;
         [SerializeField] private RectTransform dragArrowHead;
         [SerializeField] private Image dragArrowLineImage;
         [SerializeField] private Image dragArrowHeadImage;
         [SerializeField] private Image dragArrowHeadSideImage;
-
-        [Header("Card Back")]
-        [SerializeField] private Color cardBackColor = new(0.08f, 0.12f, 0.28f, 1f);
 
         [Header("Feedback")]
         [SerializeField] private float hoverLift = 35f;
@@ -136,21 +137,29 @@ namespace Runtime.Game.UI.Common
 
         public void Setup(HandCard handCard, CardData card, Action<int> onClicked)
         {
+            // Inspector에서 비활성으로 둔 확대 카드는 Awake 전에 설정될 수 있습니다.
+            _rectTransform = (RectTransform)transform;
             CancelMotions();
             _isHovered = false;
             _isDetailOpen = false;
             _isFading = false;
             _isDragging = false;
+            _isFaceDown = false;
             cardData = card;
             InstanceId = handCard.InstanceId;
             NamespaceId = handCard.NamespaceId;
 
-            cardImage.sprite = card.cardImage;
+            cardImage.sprite = categoryFronts[(int)card.cardType];
             cardImage.color = Color.white;
+            artworkImage.sprite = card.cardImage;
+            artworkImage.gameObject.SetActive(card.cardImage != null);
+            artworkPlaceholder.text = card.cardName + "\n<size=60%>임시 이미지</size>";
+            artworkPlaceholder.gameObject.SetActive(card.cardImage == null);
             cardName.gameObject.SetActive(true);
             cardDescription.gameObject.SetActive(true);
             cardName.text = card.cardName;
             cardDescription.text = card.cardDescription;
+            cardName.color = cardDescription.color = new Color(0.095f, 0.135f, 0.18f);
 
             _onClicked = onClicked;
             canvasGroup.alpha = 1f;
@@ -175,6 +184,10 @@ namespace Runtime.Game.UI.Common
             string accent = ColorUtility.ToHtmlStringRGB(Color.Lerp(color, Color.white, 0.3f));
             cardName.text = $"<color=#{accent}><b>{title}</b></color>";
             cardDescription.text = description;
+            cardDescription.color = new Color(0.94f, 0.96f, 1f);
+            artworkImage.gameObject.SetActive(false);
+            artworkPlaceholder.gameObject.SetActive(false);
+            cardImage.sprite = null;
             cardImage.color = new Color(0.055f, 0.075f, 0.12f, 0.97f);
             canvasGroup.alpha = 1f;
             canvasGroup.interactable = false;
@@ -257,17 +270,23 @@ namespace Runtime.Game.UI.Common
         public void SetUsable(bool usable)
         {
             cardImage.color = usable
-                ? _isFaceDown ? cardBackColor : Color.white
+                ? Color.white
                 : Color.gray;
         }
 
         public void SetFaceDown(bool faceDown)
         {
+            if (faceDown)
+                CloseDetail();
             _isFaceDown = faceDown;
             cardName.gameObject.SetActive(!faceDown);
             cardDescription.gameObject.SetActive(!faceDown);
-            cardImage.sprite = faceDown ? null : cardData.cardImage;
-            cardImage.color = faceDown ? cardBackColor : Color.white;
+            artworkImage.gameObject.SetActive(!faceDown && cardData.cardImage != null);
+            artworkPlaceholder.gameObject.SetActive(!faceDown && cardData.cardImage == null);
+            cardImage.sprite = faceDown
+                ? categoryBacks[(int)cardData.cardType]
+                : categoryFronts[(int)cardData.cardType];
+            cardImage.color = Color.white;
         }
 
         public void SetPlacementBack(Image target)
@@ -458,6 +477,11 @@ namespace Runtime.Game.UI.Common
 
             _isDetailOpen = false;
             _onDetailClosed?.Invoke(cardData);
+        }
+
+        private void OnDisable()
+        {
+            CloseDetail();
         }
 
         public void FinishDragVisuals()

@@ -35,11 +35,14 @@ public static class DicePresentationSmoke
             void OnStarted(int value)
             {
                 floorBounds = floor.bounds;
-                clearance = board == null || (body.GetComponent<Renderer>().bounds.min.y > board.BoardTopHeight &&
-                    Mathf.Abs(floorBounds.max.y - board.BoardCenter.y - 0.1f) < 0.01f &&
-                    Vector2.Distance(new Vector2(floorBounds.center.x, floorBounds.center.z),
-                        new Vector2(board.BoardCenter.x, board.BoardCenter.z)) < 0.01f &&
-                    (board.CourtyardSize <= 0f || Mathf.Abs(floorBounds.size.x - board.CourtyardSize) < 0.01f));
+                bool correctArena = board == null || (view.UsesDetachedRollSurface
+                    ? floorBounds.min.x > board.BoardCenter.x + board.FieldSize * .5f &&
+                      floorBounds.max.y >= board.BoardTopHeight && floorBounds.size.x >= 10f
+                    : Mathf.Abs(floorBounds.max.y - board.BoardCenter.y - .1f) < .01f &&
+                      Vector2.Distance(new Vector2(floorBounds.center.x, floorBounds.center.z),
+                          new Vector2(board.BoardCenter.x, board.BoardCenter.z)) < .01f &&
+                      Mathf.Abs(floorBounds.size.x - board.CourtyardSize) < .01f);
+                clearance = correctArena && (board == null || body.GetComponent<Renderer>().bounds.min.y > board.BoardTopHeight);
                 outside = !GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(Camera.main),
                     body.GetComponent<Renderer>().bounds);
                 startInfo = $"viewport={Camera.main.WorldToViewportPoint(body.transform.position)}, bounds={body.GetComponent<Renderer>().bounds}";

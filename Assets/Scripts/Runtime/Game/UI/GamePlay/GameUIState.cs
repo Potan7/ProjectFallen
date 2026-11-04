@@ -14,13 +14,15 @@ namespace Runtime.Game.UI.GamePlay
         public readonly int PlayerId;
         public readonly int TileIndex;
         public readonly string Description;
+        public readonly string PlayerLabel;
 
-        public BoardSlotAnnouncement(int presentationId, int playerId, int tileIndex, string description)
+        public BoardSlotAnnouncement(int presentationId, int playerId, int tileIndex, string description, string playerLabel = null)
         {
             PresentationId = presentationId;
             PlayerId = playerId;
             TileIndex = tileIndex;
             Description = description;
+            PlayerLabel = playerLabel;
         }
     }
 

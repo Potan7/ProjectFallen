@@ -544,3 +544,7 @@ sysinfo.txt
 # Generated desktop-build copy of the authored JSON packs
 /Assets/StreamingAssets/CardPacks/
 /Assets/StreamingAssets/CardPacks.meta
+
+# Local previews and generated smoke-test reports
+/Tools/Art/Previews/
+/Tools/Tests/Results/

@@ -19,6 +19,8 @@ namespace Runtime.Shared
             for (int i = 0; i < playerInfos.Length; i++)
             {
                 PlayerInfo playerInfo = playerInfos[i];
+                // 봇은 서버가 제어하며 어떤 접속자에게도 제어권을 주지 않습니다.
+                if (playerInfo.IsBot) continue;
                 _controllerByPlayerId.Add(
                     playerInfo.PlayerId,
                     playerInfo.ControllerClientId);

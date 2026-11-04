@@ -16,6 +16,7 @@ namespace Runtime.Game.Presentation
         [SerializeField] private Rigidbody dieBody;
         [SerializeField] private BoxCollider dieCollider;
         [SerializeField] private BoxCollider landingCollider;
+        [SerializeField] private Transform detachedRollSurface;
         [SerializeField] private DiceRollContact rollContact;
         [SerializeField] private BoardGeneratorView boardGenerator;
         [SerializeField] private CameraTracker cameraTracker;
@@ -37,8 +38,11 @@ namespace Runtime.Game.Presentation
         public event Action<int> Completed;
         public event Action<int> Adjusted;
         public bool IsPlaying { get; private set; }
+        public bool UsesDetachedRollSurface { get; private set; }
 
         private bool _skipRequested;
+        private int _presentationDiceCount = 1;
+        private float _rollCameraDistanceScale;
 
         public void Skip()
         {
@@ -57,6 +61,7 @@ namespace Runtime.Game.Presentation
                 if (!TryGetTargetRotation(result, out _)) return;
 
             IsPlaying = true;
+            _presentationDiceCount = results.Length;
             _skipRequested = false;
             Vector3 restPosition = diePivot.localPosition;
             Transform previousFocus = null;
@@ -69,7 +74,7 @@ namespace Runtime.Game.Presentation
                 gameObject.SetActive(true);
                 PositionOnBoard();
                 if (cameraTracker != null)
-                    previousFocus = await cameraTracker.FocusOnPresentationAsync(transform, presentationCameraDistanceScale);
+                    previousFocus = await cameraTracker.FocusOnPresentationAsync(transform, _rollCameraDistanceScale);
 
                 // 카메라가 갱신된 뒤 주사위 전체가 화면 밖에 있는 시작점을 구합니다.
                 await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, destroyCancellationToken);
@@ -100,7 +105,7 @@ namespace Runtime.Game.Presentation
                         float distance = side.GetDistanceToPoint(startWorld) + radius * Mathf.Sqrt(3f) + 0.1f;
                         startWorld += outward * (Mathf.Max(0f, distance) / -Vector3.Dot(side.normal, outward));
                     }
-                    for (int attempt = 0; attempt < 3 && trajectories[i] == null; attempt++)
+                    for (int attempt = 0; attempt < 8 && trajectories[i] == null; attempt++)
                     {
                         List<Pose> candidate = SimulateRoll(startWorld, landingWorld, results[i], out landingFrames[i]);
                         if (candidate == null) continue;
@@ -214,7 +219,7 @@ namespace Runtime.Game.Presentation
                 gameObject.SetActive(true);
                 PositionOnBoard();
                 if (cameraTracker != null)
-                    previousFocus = await cameraTracker.FocusOnPresentationAsync(transform, presentationCameraDistanceScale);
+                    previousFocus = await cameraTracker.FocusOnPresentationAsync(transform, _rollCameraDistanceScale);
                 targetRotation = Quaternion.Inverse(diePivot.parent.rotation) *
                     Quaternion.FromToRotation(faceMarkers[result - 1].up, Vector3.up) * diePivot.rotation;
                 Quaternion startRotation = diePivot.localRotation;
@@ -252,10 +257,12 @@ namespace Runtime.Game.Presentation
             MotionHandle resultMotion = default;
             Vector3 originalScale = resultText != null ? resultText.transform.localScale : Vector3.one;
             float originalAlpha = resultText != null ? resultText.alpha : 1f;
+            Color originalColor = resultText != null ? resultText.color : Color.white;
             try
             {
                 if (resultText != null)
                 {
+                    if (UsesDetachedRollSurface) resultText.color = new Color(.98f, .9f, .68f, originalColor.a);
                     resultText.SetText("{0}", result);
                     resultText.transform.localScale = originalScale * 0.7f;
                     resultText.alpha = 0f;
@@ -293,30 +300,55 @@ namespace Runtime.Game.Presentation
                     resultText.gameObject.SetActive(false);
                     resultText.transform.localScale = originalScale;
                     resultText.alpha = originalAlpha;
+                    resultText.color = originalColor;
                 }
             }
         }
 
         private void PositionOnBoard()
         {
+            _rollCameraDistanceScale = presentationCameraDistanceScale;
             if (boardGenerator == null)
                 return;
 
-            // 중앙 문양의 윗면에 맞춰 보이는 바닥과 착지 높이를 일치시킵니다.
+            float radius = Vector3.Scale(dieCollider.size, diePivot.lossyScale).magnitude * 0.5f;
+            int columns = Mathf.CeilToInt(Mathf.Sqrt(_presentationDiceCount));
+            int rows = Mathf.CeilToInt((float)_presentationDiceCount / columns);
+            // 여러 주사위의 배치와 착지 후 잔굴림까지 들어갈 여유가 필요합니다.
+            float requiredSpan = Mathf.Max(10f, (Mathf.Max(columns, rows) - 1) * radius * 4f + radius * 2f + 6f);
+            UsesDetachedRollSurface = boardGenerator.CourtyardSize < requiredSpan;
+            // 넓게 흩어진 다중 주사위도 화면에 모두 들어오게 촬영 범위를 넓힙니다.
+            if (UsesDetachedRollSurface || _presentationDiceCount > 1)
+                _rollCameraDistanceScale *= Mathf.Max(1f, requiredSpan / 8f);
             Vector3 landingCenter = boardGenerator.BoardCenter + Vector3.up * 0.1f;
+            float surfaceSpan = boardGenerator.CourtyardSize;
+            if (UsesDetachedRollSurface)
+            {
+                surfaceSpan = requiredSpan;
+                // 맵 밖으로 빼고 보드보다 높게 두어 어느 카메라 방향에서도 트랙에 가리지 않습니다.
+                landingCenter += Vector3.right * (boardGenerator.FieldSize * 0.5f + surfaceSpan * 0.5f + 4f);
+                landingCenter.y = boardGenerator.BoardTopHeight + landingHeight;
+            }
             transform.position = landingCenter;
+            detachedRollSurface.gameObject.SetActive(UsesDetachedRollSurface);
+            if (UsesDetachedRollSurface)
+            {
+                detachedRollSurface.position = landingCenter;
+                Vector3 parentScale = detachedRollSurface.parent.lossyScale;
+                detachedRollSurface.localScale = new Vector3(surfaceSpan / Mathf.Abs(parentScale.x),
+                    1f / Mathf.Abs(parentScale.y), surfaceSpan / Mathf.Abs(parentScale.z));
+            }
             if (landingCollider != null)
             {
                 Vector3 surface = landingCollider.transform.TransformPoint(
                     landingCollider.center + Vector3.up * (landingCollider.size.y * 0.5f));
                 landingCollider.transform.position += landingCenter - surface;
             }
-            if (landingCollider != null && boardGenerator.CourtyardSize > 0f)
+            if (landingCollider != null && surfaceSpan > 0f)
             {
-                // 맵 전체 대신 트랙 안쪽 광장만 착지 영역으로 사용합니다.
                 Vector3 scale = landingCollider.transform.lossyScale;
-                landingCollider.size = new Vector3(boardGenerator.CourtyardSize / Mathf.Abs(scale.x),
-                    landingCollider.size.y, boardGenerator.CourtyardSize / Mathf.Abs(scale.z));
+                landingCollider.size = new Vector3(surfaceSpan / Mathf.Abs(scale.x),
+                    landingCollider.size.y, surfaceSpan / Mathf.Abs(scale.z));
             }
         }
 

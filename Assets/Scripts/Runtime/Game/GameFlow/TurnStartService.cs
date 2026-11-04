@@ -12,7 +12,7 @@ namespace Runtime.Game.GameFlow
     /// </summary>
     public class TurnStartService
     {
-        private const int TurnDraftCandidateCount = 3;
+        private readonly GameSessionSettings _settings;
 
         private readonly DraftService _draftService;
         private readonly NetworkPlayerRegistry _players;
@@ -38,7 +38,8 @@ namespace Runtime.Game.GameFlow
             IMovementPresentationDispatcher movementDispatcher,
             BoardSlotResolver boardSlotResolver,
             VictoryService victory,
-            Phase5CardStateService phase5State)
+            Phase5CardStateService phase5State,
+            GameSessionSettings settings)
         {
             _draftService = draftService;
             _players = players;
@@ -52,6 +53,7 @@ namespace Runtime.Game.GameFlow
             _boardSlotResolver = boardSlotResolver;
             _victory = victory;
             _phase5State = phase5State;
+            _settings = settings;
         }
 
         /// <summary>
@@ -78,12 +80,11 @@ namespace Runtime.Game.GameFlow
 
             // 무법지대의 5장 교체가 해당 플레이어의 턴 드래프트를 대체합니다.
             if (_phase5State.IsLawless(playerId)) return false;
-            string namespaceId = await _draftService.SelectCardAsync(
-                playerId,
-                CardPoolIds.TurnDraft,
-                TurnDraftCandidateCount);
-            if (!string.IsNullOrWhiteSpace(namespaceId))
-                player.ServerAddCard(namespaceId);
+            for (int i = 0; i < _settings.TurnDrawCount; i++)
+            {
+                string namespaceId = await _draftService.DrawTurnCardAsync(playerId);
+                if (!string.IsNullOrWhiteSpace(namespaceId)) player.ServerAddCard(namespaceId);
+            }
             return false;
         }
 
@@ -110,7 +111,7 @@ namespace Runtime.Game.GameFlow
             var output = new GameplayResolutionOutput();
             _phase5State.RefreshLawlessHand(playerId, output);
             await _trapResolver.ResolveDiscardCheckpointsAsync(output, broadcaster == null ? null :
-                (trap, subject) => _cardFlow.ServerConfirmTrapActivationAsync(trap, subject, _players.Count, broadcaster));
+                (trap, subject) => _cardFlow.ServerConfirmTrapActivationAsync(trap, subject, _players.HumanClientCount, broadcaster));
             broadcaster?.BroadcastActionCardLimitReached(false);
             foreach (var trap in output.ConsumedTraps) broadcaster?.BroadcastTrapRemoval(trap);
             foreach (string log in output.GameLogs) broadcaster?.BroadcastGameLog(log);
@@ -154,7 +155,7 @@ namespace Runtime.Game.GameFlow
             }
             int diceSum = diceResults[0] + diceResults[1] + diceResults[2];
             if (gameBroadcaster != null)
-                await gameBroadcaster.PlayDicePresentationAsync(diceResults, _players.Count);
+                await gameBroadcaster.PlayDicePresentationAsync(diceResults, _players.HumanClientCount);
             var output = new GameplayResolutionOutput();
             if (_movement.TryMoveBy(
                     targetPlayerId,
@@ -169,7 +170,7 @@ namespace Runtime.Game.GameFlow
             output.AddGameLog(
                 $"[히히 못가] 주사위 3개 합 {diceSum}, " +
                 $"P{targetPlayerId + 1}이(가) {diceSum}칸 후퇴합니다.");
-            int requiredClientCount = _players.Count;
+            int requiredClientCount = _players.HumanClientCount;
             await _trapResolver.ResolveMovementCheckpointsAsync(
                 output,
                 gameBroadcaster == null

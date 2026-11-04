@@ -8,11 +8,21 @@ namespace Runtime.Game.Network
         private readonly Dictionary<int, NetworkPlayer> _players = new();
 
         public int Count => _players.Count;
+        public int HumanClientCount
+        {
+            get
+            {
+                var clients = new HashSet<int>();
+                foreach (NetworkPlayer player in _players.Values)
+                    if (!player.IsBot && player.Owner.IsValid) clients.Add(player.Owner.ClientId);
+                return clients.Count;
+            }
+        }
 
         public void Register(NetworkPlayer player)
         {
             if (player == null ||
-                !player.Owner.IsValid ||
+                (!player.IsBot && !player.Owner.IsValid) ||
                 player.PlayerId < 0)
                 return;
 

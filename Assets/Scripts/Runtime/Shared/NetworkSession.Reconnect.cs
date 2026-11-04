@@ -36,7 +36,7 @@ namespace Runtime.Shared
                 !_launchConnections.TryGetValue(connection.ClientId, out NetworkConnection original) ||
                 !ReferenceEquals(original, connection)) return false;
             foreach (PlayerInfo player in PlayerInfos ?? Array.Empty<PlayerInfo>())
-                if (player.ControllerClientId == connection.ClientId && !_disconnectedPlayers.Contains(player.PlayerId))
+                if (!player.IsBot && player.ControllerClientId == connection.ClientId && !_disconnectedPlayers.Contains(player.PlayerId))
                 {
                     playerId = player.PlayerId;
                     return true;
@@ -65,7 +65,7 @@ namespace Runtime.Shared
             _launchConnections.Remove(clientId);
             bool changed = false;
             foreach (PlayerInfo player in PlayerInfos ?? Array.Empty<PlayerInfo>())
-                if (player.ControllerClientId == clientId)
+                if (!player.IsBot && player.ControllerClientId == clientId)
                 {
                     changed |= _disconnectedPlayers.Add(player.PlayerId);
                     _reconnectingPlayers.Remove(player.PlayerId);
@@ -84,7 +84,7 @@ namespace Runtime.Shared
             for (int i = 0; i < PlayerInfos.Length; i++)
             {
                 PlayerInfo player = PlayerInfos[i];
-                if (!_reconnectTokens.TryGetValue(player.PlayerId, out string expected) ||
+                if (player.IsBot || !_reconnectTokens.TryGetValue(player.PlayerId, out string expected) ||
                     !string.Equals(token, expected, StringComparison.Ordinal) ||
                     (!_disconnectedPlayers.Contains(player.PlayerId) && player.ControllerClientId != clientId))
                     continue;

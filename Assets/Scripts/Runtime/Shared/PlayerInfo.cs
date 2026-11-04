@@ -15,6 +15,7 @@
         public string PlayerName;
         public Color PlayerColor;
         public int PlayOrder;
+        public bool IsBot;
 
         public PlayerInfo(
             int playerId,
@@ -28,6 +29,7 @@
             PlayerName = playerName;
             PlayerColor = playerColor ?? PlayerColors.GetDefaultColor(playOrder);
             PlayOrder = playOrder;
+            IsBot = false;
         }
 
         public PlayerInfo(int playerId, string playerName, int playOrder)
@@ -38,11 +40,12 @@
         public PlayerInfo(LobbyPlayerInfo lobbyPlayerInfo, int playOrder)
             : this(
                 lobbyPlayerInfo.PlayerId,
-                lobbyPlayerInfo.PlayerId,
+                lobbyPlayerInfo.IsBot ? -1 : lobbyPlayerInfo.PlayerId,
                 lobbyPlayerInfo.PlayerName,
                 playOrder,
                 lobbyPlayerInfo.PlayerColor)
         {
+            IsBot = lobbyPlayerInfo.IsBot;
         }
     }
     
@@ -53,6 +56,7 @@
         public Color PlayerColor;
         public bool IsReady;
         public bool IsCardCatalogValid;
+        public bool IsBot;
 
 
         public LobbyPlayerInfo(int playerId, string playerName, Color? playerColor = null)
@@ -62,6 +66,7 @@
             PlayerColor = playerColor ?? Color.white;
             IsReady = false;
             IsCardCatalogValid = false;
+            IsBot = false;
         }
     }
 }

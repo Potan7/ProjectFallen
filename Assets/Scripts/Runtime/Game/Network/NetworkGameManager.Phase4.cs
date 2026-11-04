@@ -34,7 +34,12 @@ namespace Runtime.Game.Network
             Phase4ChoicePrompt prompt)
         {
             if (_playerRegistry.TryGet(playerId, out NetworkPlayer player))
-                TargetRequestPhase4Choice(player.Owner, requestId, playerId, prompt);
+            {
+                if (player.IsBot)
+                    _phase4CardState.TrySubmitChoice(requestId, playerId, UnityEngine.Random.Range(0, 2));
+                else
+                    TargetRequestPhase4Choice(player.Owner, requestId, playerId, prompt);
+            }
         }
 
         [Server]
@@ -79,7 +84,7 @@ namespace Runtime.Game.Network
         [Server]
         public void CancelPhase4Choice(int requestId, int playerId)
         {
-            if (_playerRegistry.TryGet(playerId, out NetworkPlayer player))
+            if (_playerRegistry.TryGet(playerId, out NetworkPlayer player) && !player.IsBot)
                 TargetCancelPhase4Choice(player.Owner, requestId);
         }
 

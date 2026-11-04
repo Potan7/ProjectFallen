@@ -69,6 +69,7 @@ namespace Runtime.Shared
         public bool IsValid { get; private set; }
         public CardCatalogHash CatalogHash => _catalog?.Hash ?? default;
         public IReadOnlyList<CardData> Cards => _catalog == null ? Array.Empty<CardData>() : _catalog.Cards;
+        public IReadOnlyList<CardPackManifestEntry> Packs => _catalog == null ? Array.Empty<CardPackManifestEntry>() : _catalog.Packs;
         public string Error { get; private set; }
 
         public UniTask StartAsync(CancellationToken cancellation = default)

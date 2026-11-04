@@ -85,7 +85,7 @@ namespace Runtime.Game.UI.GamePlay
             {
                 if (i > 0)
                     text.AppendLine();
-                text.Append("P").Append(players[i].PlayerId + 1)
+                text.Append("P").Append(players[i].PlayOrder + 1)
                     .Append("  ").Append(players[i].PlayerName);
             }
 

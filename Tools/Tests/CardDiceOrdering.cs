@@ -25,7 +25,7 @@ public static class CardDiceOrdering
             var movement = new Movement();
             var broadcaster = new Broadcaster();
             var service = new TurnStartService(null, players, phase2, null, new DiceService(), movement,
-                new TrapTriggerResolver(null, null), null, null, null, new VictoryService(null, players, new GameFlowService()), null);
+                new TrapTriggerResolver(null, null), null, null, null, new VictoryService(null, players, new GameFlowService()), null, null);
             var task = (UniTask<bool>)typeof(TurnStartService).GetMethod("ResolveCantGoAsync", flags)
                 .Invoke(service, new object[] { 0, sum, broadcaster, null });
             if (task.Status != UniTaskStatus.Pending || movement.Calls != 0 || broadcaster.Results.Length != 3 ||
@@ -39,7 +39,8 @@ public static class CardDiceOrdering
 
         var evenMovement = new Movement();
         var evenBroadcaster = new Broadcaster();
-        var phase4 = new Phase4CardStateService(new DiceService(), evenMovement, null, players, null);
+        using var sessionSettings = new GameSessionSettings(2);
+        var phase4 = new Phase4CardStateService(new DiceService(), evenMovement, null, players, null, sessionSettings);
         phase4.AttachBroadcaster(evenBroadcaster);
         var trapType = typeof(Phase4CardStateService).GetNestedType("EvenTileTrap", BindingFlags.NonPublic);
         var trap = Activator.CreateInstance(trapType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
@@ -83,6 +84,7 @@ public static class CardDiceOrdering
             CardUseSelection selection, int rootEntry, int rootPlayer, ulong rootCard, bool rootConcealed,
             CardUseSelection rootSelection, bool rootTrap, float timeout) { }
         public void BroadcastCardUseResolved(int play) { }
+        public void BroadcastCardChainResolved(int play, string summary, string detail) { }
         public void BroadcastActionCardLimitReached(bool reached) { }
         public void BroadcastGameLog(string message) { }
         public void BroadcastBoardSlotTriggered(int presentation, int player, int tile, string description) { }
