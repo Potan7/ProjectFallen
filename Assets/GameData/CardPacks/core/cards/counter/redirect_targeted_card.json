@@ -1,5 +1,6 @@
 {
   "name": "떠넘기기",
+  "image": "images/redirect_targeted_card.png",
   "description": "나를 대상으로 한 카드의 대상을 선택한 플레이어로 변경합니다.",
   "logDescription": "나를 대상으로 한 카드의 대상을 선택한 플레이어로 변경합니다.",
   "type": "Counter",

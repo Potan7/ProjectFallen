@@ -2,6 +2,7 @@
   {
     "id": "draw_card",
     "name": "DrawCard",
+    "image": "images/draw_card.png",
     "description": "카드를 3장 새로 뽑습니다.",
     "logDescription": "카드를 3장 새로 뽑습니다.",
     "type": "Normal",
@@ -23,6 +24,7 @@
   {
     "id": "move_card",
     "name": "MoveCard",
+    "image": "images/move_card.png",
     "description": "앞으로 2칸 전진합니다.",
     "logDescription": "앞으로 2칸 전진합니다.",
     "type": "Normal",
@@ -43,6 +45,7 @@
   {
     "id": "target_move_card",
     "name": "TargetMoveCard",
+    "image": "images/target_move_card.png",
     "description": "대상을 2칸 뒤로 보냅니다.",
     "logDescription": "대상을 2칸 뒤로 보냅니다.",
     "type": "Normal",
@@ -63,6 +66,7 @@
   {
     "id": "kidnap",
     "name": "너 납치된거야",
+    "image": "images/kidnap.png",
     "description": "지정한 플레이어 1명을 자신의 위치로 즉시 소환합니다.",
     "detailedDescription": "대상 플레이어를 내 위치로 강제 이동시킵니다. 도착 타일의 함정은 발동하지만 기본 발판 효과는 무시됩니다.",
     "logDescription": "대상 플레이어를 내 위치로 강제 이동시킵니다. 도착 타일의 함정은 발동하지만 기본 발판 효과는 무시됩니다.",
@@ -84,6 +88,7 @@
   {
     "id": "reverse_direction",
     "name": "리버스!",
+    "image": "images/reverse_direction.png",
     "description": "대상의 다음 턴 주사위 이동 방향을 반대로 바꿉니다.",
     "detailedDescription": "대상이 다음 주사위를 굴리면 나온 눈만큼 뒤로 이동한 뒤 효과가 사라집니다.",
     "logDescription": "대상이 다음 주사위를 굴리면 나온 눈만큼 뒤로 이동한 뒤 효과가 사라집니다.",
@@ -99,6 +104,7 @@
   {
     "id": "no_choice",
     "name": "선택권 없음",
+    "image": "images/no_choice.png",
     "description": "카드를 무작위로 2장 뽑고 다음 드래프트에서 자동 선택합니다.",
     "detailedDescription": "effect_draw 풀에서 2장을 즉시 뽑습니다. 다음 드래프트 후보 중 1장이 서버에서 무작위로 자동 선택됩니다.",
     "logDescription": "effect_draw 풀에서 2장을 즉시 뽑습니다. 다음 드래프트 후보 중 1장이 서버에서 무작위로 자동 선택됩니다.",
@@ -120,6 +126,7 @@
   {
     "id": "dead_cat",
     "name": "죽은 고양이!",
+    "image": "images/dead_cat.png",
     "description": "카드의 효과가 궁금하신가요?",
     "detailedDescription": "사용 후 로그를 읽어보세요.",
     "logDescription": "이걸 읽었다면 이걸 다 못 읽었다거나 효과가 너무 궁금한 나머지 참을 수 없었겠지만 우리는 호기심이 고양이를 죽인다는 것을 알고 있지.",
@@ -135,6 +142,7 @@
   {
     "id": "cant_go_lol",
     "name": "히히 못가",
+    "image": "images/cant_go_lol.png",
     "description": "대상을 지정하고 두 턴 뒤 주사위 3개의 합만큼 후퇴시킵니다.",
     "detailedDescription": "이 카드를 사용한 뒤 내 턴을 2번 건너뜁니다. 3번째 턴 시작에 주사위 3개를 굴려 지정한 대상을 합계만큼 뒤로 보냅니다.",
     "logDescription": "대상을 지정하고 두 턴을 쉽니다. 3번째 턴 시작에 주사위 3개의 합만큼 대상을 후퇴시킵니다.",
@@ -152,6 +160,7 @@
   {
     "id": "come_out_screaming",
     "name": "으아악 나오라고",
+    "image": "images/come_out_screaming.png",
     "description": "최근 무효화된 내 함정을 무효화한 플레이어에게 다시 발동합니다.",
     "detailedDescription": "이번 게임에서 가장 최근에 무효화된 내 함정의 효과를 무효화한 플레이어에게 즉시 적용합니다. 이력이 없으면 불발합니다.",
     "logDescription": "가장 최근에 무효화된 내 함정을 무효화한 플레이어에게 즉시 다시 발동합니다.",
@@ -167,6 +176,7 @@
   {
     "id": "gamble_of_lifetime",
     "name": "일생일대의 도박",
+    "image": "images/gamble_of_lifetime.png",
     "description": "다음 플레이어의 주사위 눈을 예측합니다.",
     "detailedDescription": "1~6을 예측합니다. 적중하면 나는 5칸 전진하고 나머지는 5칸 후퇴합니다. 실패하면 내 카드 3장을 버립니다.",
     "logDescription": "다음 플레이어의 주사위 눈을 예측합니다. 적중 시 본인 +5칸, 나머지 -5칸. 실패 시 카드 3장을 버립니다.",
@@ -182,6 +192,7 @@
   {
     "id": "how_we_work",
     "name": "우리가 일하는 방식",
+    "image": "images/how_we_work.png",
     "description": "한 명을 제외한 전원이 이 카드를 가지면 그 한 명의 패를 나눕니다.",
     "detailedDescription": "3인 이상에서 한 명을 제외한 전원이 소지해야 사용합니다. 미소지자의 패를 소지자들이 균등 분배하고 나머지는 버립니다.",
     "logDescription": "미소지자 한 명의 패를 소지자들이 균등하게 나눕니다.",
@@ -199,6 +210,7 @@
   {
     "id": "popstar",
     "name": "팝스타!",
+    "image": "images/popstar.png",
     "description": "2턴 동안 주변 3칸의 플레이어를 가두고, 이동 시 함께 끌고 갑니다.",
     "detailedDescription": "주변 3칸 안의 플레이어는 벗어날 수 없고, 내가 이동하면 함께 끌려옵니다.",
     "logDescription": "주변 3칸의 플레이어를 가두고 함께 끌고 갑니다.",
@@ -214,6 +226,7 @@
   {
     "id": "this_game_is_boring",
     "name": "이 게임 재미없어",
+    "image": "images/this_game_is_boring.png",
     "description": "방장의 손패에서 카드 1장을 무작위로 빼앗습니다.",
     "detailedDescription": "비방장 전용 카드입니다. 방장의 손패가 비어 있으면 아무 효과도 없습니다.",
     "logDescription": "방장의 손패에서 카드 1장을 무작위로 빼앗습니다.",
@@ -229,6 +242,7 @@
   {
     "id": "toilet_ghost",
     "name": "화장실 귀신",
+    "image": "images/toilet_ghost.png",
     "description": "다음에 누군가 메뉴를 열면 깜짝 연출을 재생합니다.",
     "detailedDescription": "누군가 ESC로 메뉴를 여는 순간 메뉴를 연 플레이어에게만 점프스케어와 사운드를 한 번 재생합니다.",
     "logDescription": "누군가 메뉴를 열기를 기다립니다.",
@@ -245,6 +259,7 @@
   {
     "id": "prisoners_dilemma",
     "name": "죄수의 딜레마",
+    "image": "images/prisoners_dilemma.png",
     "description": "대상과 협력 또는 배신을 선택하고 결과에 따라 이동합니다.",
     "detailedDescription": "두 플레이어가 협력 또는 배신을 선택합니다. 둘 다 협력하면 +2, 한 명만 배신하면 배신자 +4/협력자 -3, 둘 다 배신하면 -2칸 이동합니다.",
     "logDescription": "대상과 동시에 협력 또는 배신을 선택합니다.",
@@ -262,6 +277,7 @@
   {
     "id": "this_is_even",
     "name": "이건 짝수야",
+    "image": "images/this_is_even.png",
     "description": "대상의 3칸 앞에 홀짝 미니게임 타일을 생성합니다.",
     "detailedDescription": "타일에 도착하면 홀짝을 고르고 주사위를 굴립니다. 적중 시 +3칸과 카드 1장, 실패 시 -2칸과 카드 1장 버림 효과를 받습니다.",
     "logDescription": "대상의 3칸 앞에 일회용 홀짝 타일을 생성합니다.",
@@ -277,6 +293,7 @@
   {
     "id": "steal_card",
     "name": "카드 강탈",
+    "image": "images/steal_card.png",
     "description": "지정한 플레이어의 손패에서 카드 1장을 무작위로 빼앗습니다.",
     "detailedDescription": "대상 플레이어를 지정하여 손패에서 카드 1장을 무작위로 빼앗아 내 패로 가져옵니다. 대상의 손패가 비어 있으면 불발합니다.",
     "logDescription": "지정한 플레이어의 손패에서 카드 1장을 무작위로 빼앗습니다.",

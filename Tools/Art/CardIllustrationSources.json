@@ -1,0 +1,157 @@
+[
+  {
+    "id": "core:cancel_any_card",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-9965f907-c15f-49f3-93f2-a90c59e4596c.png",
+    "asset": "Assets/GameData/CardPacks/core/images/cancel_any_card.png"
+  },
+  {
+    "id": "core:cancel_targeting_me",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-cedea404-5599-49dd-a57e-b1690cba44fe.png",
+    "asset": "Assets/GameData/CardPacks/core/images/cancel_targeting_me.png"
+  },
+  {
+    "id": "core:cancel_triggered_trap",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-b990836b-4848-474b-9e16-4e7e6ba4a241.png",
+    "asset": "Assets/GameData/CardPacks/core/images/cancel_triggered_trap.png"
+  },
+  {
+    "id": "core:redirect_targeted_card",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-af41448e-f9fe-481a-b41e-ebd72dbed578.png",
+    "asset": "Assets/GameData/CardPacks/core/images/redirect_targeted_card.png"
+  },
+  {
+    "id": "core:draw_card",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-b26b49c3-e623-45c3-8ba5-dd9dedb7da0d.png",
+    "asset": "Assets/GameData/CardPacks/core/images/draw_card.png"
+  },
+  {
+    "id": "core:move_card",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-7d3cdb26-81a7-49f1-b2b8-8143f8b31397.png",
+    "asset": "Assets/GameData/CardPacks/core/images/move_card.png"
+  },
+  {
+    "id": "core:target_move_card",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-1feac38c-5694-4bd6-b724-d467ad7f1cd0.png",
+    "asset": "Assets/GameData/CardPacks/core/images/target_move_card.png"
+  },
+  {
+    "id": "core:kidnap",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-09873215-1d6b-43e3-96c4-3a4f7b353565.png",
+    "asset": "Assets/GameData/CardPacks/core/images/kidnap.png"
+  },
+  {
+    "id": "core:reverse_direction",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-738f8dea-4fb0-40df-a3df-7f0ccbb4c4b5.png",
+    "asset": "Assets/GameData/CardPacks/core/images/reverse_direction.png"
+  },
+  {
+    "id": "core:no_choice",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-4ec4353e-c1c4-4b13-9185-32da0149c490.png",
+    "asset": "Assets/GameData/CardPacks/core/images/no_choice.png"
+  },
+  {
+    "id": "core:dead_cat",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-84faa29c-0410-4947-99c3-0eefa111d9d9.png",
+    "asset": "Assets/GameData/CardPacks/core/images/dead_cat.png"
+  },
+  {
+    "id": "core:cant_go_lol",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-1db3ddda-cc9e-42ef-a9fb-664fd6b66c1d.png",
+    "asset": "Assets/GameData/CardPacks/core/images/cant_go_lol.png"
+  },
+  {
+    "id": "core:come_out_screaming",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-7fdaaadf-e897-4e9c-ad32-2b81af8a9478.png",
+    "asset": "Assets/GameData/CardPacks/core/images/come_out_screaming.png"
+  },
+  {
+    "id": "core:gamble_of_lifetime",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-5aa9476a-b2de-499c-b55e-bda4603c0775.png",
+    "asset": "Assets/GameData/CardPacks/core/images/gamble_of_lifetime.png"
+  },
+  {
+    "id": "core:how_we_work",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-2d5ec139-e1b4-4c6c-8c45-dba8ae70b27b.png",
+    "asset": "Assets/GameData/CardPacks/core/images/how_we_work.png"
+  },
+  {
+    "id": "core:popstar",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-6adc3c62-a7bb-4ee2-91ee-053eea89c775.png",
+    "asset": "Assets/GameData/CardPacks/core/images/popstar.png"
+  },
+  {
+    "id": "core:this_game_is_boring",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-c2c25269-a2f6-4c08-b436-965d929f2176.png",
+    "asset": "Assets/GameData/CardPacks/core/images/this_game_is_boring.png"
+  },
+  {
+    "id": "core:toilet_ghost",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-9692e0dd-cec5-4765-981f-b570e920442f.png",
+    "asset": "Assets/GameData/CardPacks/core/images/toilet_ghost.png"
+  },
+  {
+    "id": "core:prisoners_dilemma",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-97ad934d-edbb-4bc6-92bf-37b69b002504.png",
+    "asset": "Assets/GameData/CardPacks/core/images/prisoners_dilemma.png"
+  },
+  {
+    "id": "core:this_is_even",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-ef77bcbd-82e3-4cdc-8952-162bc5e62964.png",
+    "asset": "Assets/GameData/CardPacks/core/images/this_is_even.png"
+  },
+  {
+    "id": "core:steal_card",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-df74d28d-0f32-4962-8f46-bfb5b576a563.png",
+    "asset": "Assets/GameData/CardPacks/core/images/steal_card.png"
+  },
+  {
+    "id": "core:backward_tile_trap",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-c6f0b3aa-d11e-4833-8df7-e8ea481d55e6.png",
+    "asset": "Assets/GameData/CardPacks/core/images/backward_tile_trap.png"
+  },
+  {
+    "id": "core:classic_trap",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-915770ca-c969-4da8-b222-106c78168716.png",
+    "asset": "Assets/GameData/CardPacks/core/images/classic_trap.png"
+  },
+  {
+    "id": "core:dice_override_trap",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-8c20cff7-2f3e-42f5-9d17-4c2e5274e6cb.png",
+    "asset": "Assets/GameData/CardPacks/core/images/dice_override_trap.png"
+  },
+  {
+    "id": "core:equality",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-a6940b8f-f428-4621-872e-d9d0dd19b636.png",
+    "asset": "Assets/GameData/CardPacks/core/images/equality.png"
+  },
+  {
+    "id": "core:karma",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-70fa9afd-852e-411d-8fa2-42f5f0d97b67.png",
+    "asset": "Assets/GameData/CardPacks/core/images/karma.png"
+  },
+  {
+    "id": "core:two_times_tribulation",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-acb8cd35-34c3-4da8-acab-cf4668500392.png",
+    "asset": "Assets/GameData/CardPacks/core/images/two_times_tribulation.png"
+  },
+  {
+    "id": "core:great_depression",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-5a26e15b-fdad-4d6d-a967-5fc2df579405.png",
+    "asset": "Assets/GameData/CardPacks/core/images/great_depression.png"
+  },
+  {
+    "id": "core:lawless_zone",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-bf6408da-8fa2-4fbc-84c7-15b324584d80.png",
+    "asset": "Assets/GameData/CardPacks/core/images/lawless_zone.png"
+  },
+  {
+    "id": "core:big_red_button",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-29beb901-4a45-40a2-8177-12cd5a5d6d0e.png",
+    "asset": "Assets/GameData/CardPacks/core/images/big_red_button.png"
+  },
+  {
+    "id": "core:sick_potato",
+    "generatedSource": "C:\\Users\\whwo1\\.codex\\generated_images\\01a19c0a-1828-7c63-b5e5-b1eb31258e13\\exec-434be2d8-d15f-4dd5-996b-b845c6488e52.png",
+    "asset": "Assets/GameData/CardPacks/core/images/sick_potato.png"
+  }
+]

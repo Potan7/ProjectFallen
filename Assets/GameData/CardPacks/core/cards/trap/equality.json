@@ -1,5 +1,6 @@
 {
   "name": "평등",
+  "image": "images/equality.png",
   "description": "내가 카드를 버릴 때 모두가 같은 수만큼 버립니다.",
   "detailedDescription": "내가 다음으로 카드 K장을 버리면 다른 모든 플레이어도 K장씩 무작위로 버립니다. 손패가 부족하면 전부 버립니다.",
   "logDescription": "내가 카드를 버리는 순간 다른 모든 플레이어도 같은 수만큼 카드를 버립니다.",

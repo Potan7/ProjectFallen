@@ -1,5 +1,6 @@
 {
   "name": "함정 해제",
+  "image": "images/cancel_triggered_trap.png",
   "description": "나에게 발동한 함정 효과를 무효화합니다.",
   "logDescription": "나에게 발동한 함정 효과를 무효화합니다.",
   "type": "Counter",

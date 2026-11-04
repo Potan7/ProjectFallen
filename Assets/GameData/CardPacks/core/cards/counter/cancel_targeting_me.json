@@ -1,5 +1,6 @@
 {
   "name": "내게는 안 통해",
+  "image": "images/cancel_targeting_me.png",
   "description": "나를 대상으로 한 행동 카드의 효과를 취소합니다.",
   "logDescription": "나를 대상으로 한 행동 카드의 효과를 취소합니다.",
   "type": "Counter",

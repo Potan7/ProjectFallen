@@ -1,5 +1,6 @@
 {
   "name": "무효화",
+  "image": "images/cancel_any_card.png",
   "description": "다른 플레이어가 사용한 카드의 효과를 취소합니다.",
   "logDescription": "다른 플레이어가 사용한 카드의 효과를 취소합니다.",
   "type": "Counter",

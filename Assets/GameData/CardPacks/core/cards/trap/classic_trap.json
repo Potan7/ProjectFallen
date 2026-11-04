@@ -1,5 +1,6 @@
 {
   "name": "고전적 함정",
+  "image": "images/classic_trap.png",
   "description": "지정한 타일을 밟은 플레이어가 무작위 카드 1장을 버립니다.",
   "detailedDescription": "지정한 타일에 바나나 함정을 설치합니다. 처음 밟은 플레이어는 손패에서 카드 1장을 무작위로 버립니다.",
   "logDescription": "지정한 타일에 바나나 함정을 설치합니다. 처음 밟은 플레이어는 손패에서 카드 1장을 무작위로 버립니다.",

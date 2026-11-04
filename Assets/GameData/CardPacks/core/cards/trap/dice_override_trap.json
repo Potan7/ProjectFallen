@@ -1,5 +1,6 @@
 {
   "name": "Dice Override Trap",
+  "image": "images/dice_override_trap.png",
   "description": "대상이 4~6을 굴리면 결과를 1로 바꿉니다.",
   "logDescription": "대상이 4~6을 굴리면 결과를 1로 바꿉니다.",
   "type": "Trap",

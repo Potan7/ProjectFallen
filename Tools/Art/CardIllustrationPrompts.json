@@ -1,0 +1,161 @@
+{
+  "generator": "Built-in image_gen",
+  "style": "Use case: illustration-story. Asset type: ONE individual finished in-game card illustration for ProjectFallen, a chaotic casual board-card game about tricks and betrayals. Landscape 16:9 composition. Original playful hand-painted cartoon, bold dark ink outlines, expressive rounded board-game pawn characters, tactile gouache shading, deep navy and indigo scene background, rich teal, coral-orange, warm gold and occasional violet accents. Consistent friendly mischievous illustrated board-game art. Single clear visual gag and strong central focal action readable at thumbnail size. Full bleed, keep essential subjects in central 80%, uncluttered. No border, no card frame, no UI, no lettering, no words, no captions, no watermark. ",
+  "cards": [
+    {
+      "id": "cancel_any_card",
+      "name": "무효화",
+      "scene": "A teal pawn wizard cancels an orange attack card with a cyan magic seal; card disintegrates into paper confetti."
+    },
+    {
+      "id": "cancel_targeting_me",
+      "name": "내게는 안 통해",
+      "scene": "A smug teal rounded pawn hero holds a gleaming blue umbrella-shaped force shield. An orange attack card splats harmlessly against it like a tomato, sending sparks around the untouched hero. A clear funny visual of a personal immunity shield."
+    },
+    {
+      "id": "cancel_triggered_trap",
+      "name": "함정 해제",
+      "scene": "A careful teal rounded pawn wearing tiny safety goggles uses oversized blue-handled pliers to snip a single glowing orange tripwire connected to a spring trap on a board tile; the dangerous spring unwinds harmlessly into confetti. Funny relieved expression."
+    },
+    {
+      "id": "redirect_targeted_card",
+      "name": "떠넘기기",
+      "scene": "A sly teal rounded pawn casually redirects an incoming orange magical card projectile with a small curved mirror, bouncing it toward a surprised coral pawn at the other side. A single bright curved motion trail clearly shows the attack changing targets."
+    },
+    {
+      "id": "draw_card",
+      "name": "DrawCard",
+      "scene": "A delighted teal rounded pawn pulls exactly three luminous blank-backed cards from a chunky deck treasure chest, the three cards fan clearly in the air. Simple dramatic foreground close-up, teal magic and golden paper edges."
+    },
+    {
+      "id": "move_card",
+      "name": "MoveCard",
+      "scene": "An energetic teal rounded pawn leaps joyfully forward across two raised board-game tiles, warm yellow speed trails, a die tumbling beside it. Clear rightward progression and triumphant expression, no printed tile labels."
+    },
+    {
+      "id": "target_move_card",
+      "name": "TargetMoveCard",
+      "scene": "A mischievous teal rounded pawn blows a gust from a huge bellows that pushes a shocked coral pawn backwards across two board tiles. The coral pawn leans comically against the wind, papers flying, clear recoil."
+    },
+    {
+      "id": "kidnap",
+      "name": "너 납치된거야",
+      "scene": "Two friendly rounded game pawns separated by board tiles. A mischievous teal pawn opens a teal spiral portal beside itself and a surprised coral pawn is gently pulled through from a distant orange portal, legs flailing comically. Clearly magical forced relocation, no realistic violence."
+    },
+    {
+      "id": "reverse_direction",
+      "name": "리버스!",
+      "scene": "A dizzy coral rounded pawn riding a tiny board-game scooter faces right while a huge glowing curved U-turn arrow sweeps it back left, a die floating overhead. Playful exaggerated skid and reverse-motion swoosh."
+    },
+    {
+      "id": "no_choice",
+      "name": "선택권 없음",
+      "scene": "A bewildered teal rounded pawn watches two blank-backed cards tumble into its hands while an oversized mischievous mechanical claw chooses a third card from a fan for it. Comedy of lost choice, distinct claw selecting for the pawn."
+    },
+    {
+      "id": "dead_cat",
+      "name": "죽은 고양이!",
+      "scene": "A mysterious closed cardboard curiosity box on a board-game table. A cute small translucent cat ghost with a crooked halo pops from the lid, a teal rounded pawn recoils in exaggerated surprise. Black comedy mystery without any corpse, wounds, gore or animal suffering."
+    },
+    {
+      "id": "cant_go_lol",
+      "name": "히히 못가",
+      "scene": "A grinning teal pawn waits behind a spring-loaded prank barricade as exactly three enormous white dice tumble down, pushing a frustrated coral pawn backwards along board tiles. Clear comedic delayed ambush, funny impatient expressions."
+    },
+    {
+      "id": "come_out_screaming",
+      "name": "으아악 나오라고",
+      "scene": "An angry but cute teal pawn yanks a trapped orange spring-loaded jack-in-the-box monster back out of a sealed box, aiming it at a startled coral pawn who thought the trap had been disarmed. Reawakened trap bursts into colorful spirals, slapstick energy."
+    },
+    {
+      "id": "gamble_of_lifetime",
+      "name": "일생일대의 도박",
+      "scene": "A sweating teal pawn gambler balances one huge luminous die above an open palm, with a golden winning path of board tiles on one side and a falling fan of lost cards on the other. Big suspenseful close-up, contrasting hopeful gold and risky coral, no money text."
+    },
+    {
+      "id": "how_we_work",
+      "name": "우리가 일하는 방식",
+      "scene": "Three conniving rounded pawns teal blue and violet share a stolen fan of cards between them around a tiny table, while one lonely coral pawn stares at its empty hands. Comedic conspiracy and unequal teamwork, four clear characters."
+    },
+    {
+      "id": "popstar",
+      "name": "팝스타!",
+      "scene": "A charismatic teal pawn pop singer in a glittery cape stands on a rolling miniature concert stage, microphone raised. Two adoring coral and violet pawns are swept along in its circular glowing musical spotlight ribbon, visually dragged with the moving star."
+    },
+    {
+      "id": "this_game_is_boring",
+      "name": "이 게임 재미없어",
+      "scene": "A bored rebellious teal pawn lounges back and snatches a single orange-backed card from a pompous coral pawn wearing a tiny gold crown. The crowned pawn looks scandalized. Clear visual of stealing from the host, cheeky expression."
+    },
+    {
+      "id": "toilet_ghost",
+      "name": "화장실 귀신",
+      "scene": "A goofy translucent mint ghost bursts from a porcelain toilet in a tiny crooked blue-lit bathroom stall, startling a rounded coral pawn holding an unmarked rectangular menu-like board. Playful Halloween jump-scare, silly rather than disturbing, clean and non-graphic."
+    },
+    {
+      "id": "prisoners_dilemma",
+      "name": "죄수의 딜레마",
+      "scene": "Two cute rounded pawn prisoners in striped scarves face each other across a small table. Their visible hands reach toward a glowing handshake symbol while each hides a tiny mischievous crossed-fingers hand behind its back. Teal and coral dramatic split lighting, clear trust-versus-betrayal visual."
+    },
+    {
+      "id": "this_is_even",
+      "name": "이건 짝수야",
+      "scene": "A confident teal pawn presents a single large die showing four clear round pips above a glowing split board tile. One side shows a pair of matching glowing orbs and a golden forward path, the other side a risky broken path; visual odd-even guessing mini-game, no numerals."
+    },
+    {
+      "id": "steal_card",
+      "name": "카드 강탈",
+      "scene": "A quick sneaky teal pawn thief with a little black eye mask deftly plucks one glowing orange-backed card from a surprised coral pawn's fanned hand. Close-up on the stolen card and exaggerated shocked face, playful harmless heist."
+    },
+    {
+      "id": "backward_tile_trap",
+      "name": "Backward Tile Trap",
+      "scene": "A coral pawn steps on a concealed spring board tile that suddenly flips like a catapult, launching the pawn backwards along a short row of board tiles. A sly teal pawn peeks from behind a tile, orange spring and comic motion trail."
+    },
+    {
+      "id": "classic_trap",
+      "name": "고전적 함정",
+      "scene": "A bright banana peel lies on a board tile. A coral rounded pawn slips dramatically on it, flinging one blank-backed card from its hands while a teal prankster giggles nearby. Classic slapstick, clear banana and escaping card."
+    },
+    {
+      "id": "dice_override_trap",
+      "name": "Dice Override Trap",
+      "scene": "A sneaky magical trap presses an oversized stamp onto a large white die, transforming its several glowing pips into just one oversized lonely dot. A coral pawn reacts in disbelief, teal magic squeezing the luck out of the die, no printed numbers or text."
+    },
+    {
+      "id": "equality",
+      "name": "평등",
+      "scene": "A perfectly balanced brass scale above a board table holds matching falling fans of blank cards on both sides. Teal coral blue and violet pawns all reluctantly drop an equal stack of cards together, comic shared misfortune."
+    },
+    {
+      "id": "karma",
+      "name": "인과응보",
+      "scene": "A smug coral pawn's floating laughing and teasing emoji bubbles curl into a glowing boomerang that comes back and knocks the same pawn backwards across board tiles. Teal karmic spiral, expressive harmless slapstick, emoji faces are drawings, no text."
+    },
+    {
+      "id": "two_times_tribulation",
+      "name": "수난이대",
+      "scene": "One orange spring trap on a board tile magically duplicates into two matching traps on parallel board-game lanes, connected by a bright purple forked magical trail. A surprised teal pawn realizes the trouble has multiplied. Show exactly one source trap and two copies."
+    },
+    {
+      "id": "great_depression",
+      "name": "대공황",
+      "scene": "Four dismayed cute rounded pawns around a board table watch their colorful playing cards magically turn into a mound of sickly sprouting purple-green potatoes. Big dramatic swirl of falling cards and potatoes, comedic disastrous transformation, no financial charts or text."
+    },
+    {
+      "id": "lawless_zone",
+      "name": "무법지대",
+      "scene": "A wild-eyed teal pawn outlaw in a tiny bandana bursts through a snapped padlock and scatters a fan of five brightly glowing blank-backed cards over a lawless dusty board-game frontier. Energetic unlimited card combo, warm gold and purple sparks."
+    },
+    {
+      "id": "big_red_button",
+      "name": "빨갛고 동그란 버튼",
+      "scene": "A huge glossy circular red button under an open glass safety cover sits on the start tile of a board game. A tempted teal pawn reaches toward it while five small glowing hourglass shapes float in an arc behind, other pawns rush toward the button from afar. Suspenseful silly doomsday toy."
+    },
+    {
+      "id": "sick_potato",
+      "name": "병든 감자",
+      "scene": "A lovable miserable potato with tiny sprouting leaves, a thermometer and a bandage stands between two short board paths pointing opposite directions. It takes a hesitant tiny step, flushed cheeks, teal and golden motion swirls, cute illness comedy, no text."
+    }
+  ]
+}
