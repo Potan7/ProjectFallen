@@ -5,6 +5,7 @@ using Runtime.Game.Card;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Runtime.Game.UI.Common
@@ -129,6 +130,7 @@ namespace Runtime.Game.UI.Common
         public int InstanceId { get; private set; }
         public string NamespaceId { get; private set; }
         public bool IsDragging => _isDragging;
+        public bool IsDetailOpen => _isDetailOpen;
 
         private void Awake()
         {
@@ -347,8 +349,14 @@ namespace Runtime.Game.UI.Common
 
             if (eventData.button == PointerEventData.InputButton.Right)
             {
-                if (_isFaceDown)
+                if (_isFaceDown || cardData == null)
                     return;
+
+                if (_isDetailOpen)
+                {
+                    CloseDetail();
+                    return;
+                }
 
                 _isDetailOpen = true;
                 _onDetailRequested?.Invoke(cardData);
@@ -482,6 +490,13 @@ namespace Runtime.Game.UI.Common
         private void OnDisable()
         {
             CloseDetail();
+        }
+
+        private void Update()
+        {
+            // 확대창과 원본 카드의 상태를 함께 닫아 연출의 퇴장 대기가 풀리게 합니다.
+            if (_isDetailOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                CloseDetail();
         }
 
         public void FinishDragVisuals()

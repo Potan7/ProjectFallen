@@ -31,7 +31,7 @@ namespace Runtime.Game.UI.GamePlay
 
         [Header("Presentation")]
         [SerializeField] private float enterDuration = 0.45f;
-        [SerializeField] private float holdDuration = 1.2f;
+        [SerializeField] private float holdDuration = 2.0f;
         [SerializeField] private float exitDuration = 0.35f;
         [SerializeField] private float startScale = 0.35f;
         [SerializeField] private float centerScale = 1.35f;
@@ -65,12 +65,16 @@ namespace Runtime.Game.UI.GamePlay
         private bool _hasCounterInSummary;
         private double _counterHideAt = double.PositiveInfinity;
         private bool _waitsForCounter;
+        private bool _pendingStackExit;
+        private PresentedCard _pendingSingleExitCard;
+        private Vector2 _pendingSingleExitPosition;
         private readonly List<PresentedCard> _cards = new();
         private readonly List<UICardView> _pooledViews = new();
         private readonly Subject<Unit> _onPresentationCompleted = new();
         private Action<CardData> _onDetailRequested;
         private Action<CardData> _onDetailClosed;
 
+        public UICardView CardViewPrefab => cardViewPrefab;
         public Observable<Unit> OnNoResponseClicked => noResponseButton.onClick.AsObservable();
         public Observable<Unit> OnPresentationCompleted => _onPresentationCompleted.AsObservable();
 
@@ -199,6 +203,12 @@ namespace Runtime.Game.UI.GamePlay
             if (!_waitsForCounter)
                 return;
 
+            if (AnyCardDetailOpen())
+            {
+                _pendingStackExit = true;
+                return;
+            }
+
             PlayStackExit();
         }
 
@@ -220,6 +230,21 @@ namespace Runtime.Game.UI.GamePlay
 
         private void Update()
         {
+            if (_pendingSingleExitCard != null && !AnyCardDetailOpen())
+            {
+                PresentedCard card = _pendingSingleExitCard;
+                Vector2 exitPos = _pendingSingleExitPosition;
+                _pendingSingleExitCard = null;
+                card.Motion.TryCancel();
+                card.Motion = CreateExitMotion(card, Vector2.zero, Vector3.one * centerScale,
+                    exitPos, CompletePresentation).AddTo(this);
+            }
+            else if (_pendingStackExit && !AnyCardDetailOpen())
+            {
+                _pendingStackExit = false;
+                PlayStackExit();
+            }
+
             if (Time.unscaledTimeAsDouble < _counterHideAt) return;
             if (counterPanelRoot != null) counterPanelRoot.SetActive(false);
             _counterHideAt = double.PositiveInfinity;
@@ -375,9 +400,9 @@ namespace Runtime.Game.UI.GamePlay
                         enterDuration)
                     .WithEase(Ease.OutBack)
                     .BindToLocalScale(cardTransform))
-                .AppendInterval(holdDuration)
-                .Append(CreateExitMotion(card, Vector2.zero, Vector3.one * centerScale,
-                    exitPosition, CompletePresentation));
+                .Append(LMotion.Create(0f, 1f, holdDuration)
+                    .WithOnComplete(() => BeginSingleCardExitWhenReady(card, exitPosition))
+                    .Bind(_ => { }));
 
             card.Motion.TryCancel();
             card.Motion = sequence
@@ -624,6 +649,32 @@ namespace Runtime.Game.UI.GamePlay
 
             _cards.Clear();
             _waitsForCounter = false;
+            _pendingStackExit = false;
+            _pendingSingleExitCard = null;
+        }
+
+        private bool AnyCardDetailOpen()
+        {
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                if (_cards[i].View != null && _cards[i].View.IsDetailOpen)
+                    return true;
+            }
+            return false;
+        }
+
+        private void BeginSingleCardExitWhenReady(PresentedCard card, Vector2 exitPosition)
+        {
+            if (AnyCardDetailOpen())
+            {
+                _pendingSingleExitCard = card;
+                _pendingSingleExitPosition = exitPosition;
+                return;
+            }
+
+            card.Motion.TryCancel();
+            card.Motion = CreateExitMotion(card, Vector2.zero, Vector3.one * centerScale,
+                exitPosition, CompletePresentation).AddTo(this);
         }
 
         private void OnDestroy()

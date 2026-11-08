@@ -44,6 +44,16 @@ namespace Runtime.Game.UI.GamePlay
             panel.alpha = 1;
         }
 
+        public void ShowWithContext(CardData card, string summary)
+        {
+            if (card == null || !isActiveAndEnabled)
+                return;
+
+            Show(card);
+            if (!string.IsNullOrEmpty(summary))
+                cardDescriptionText.text = $"{summary.Replace("<", "<noparse><</noparse>")}\n\n{cardDescriptionText.text}";
+        }
+
         public void Hide(CardData card)
         {
             // 이전 카드의 Exit가 새 카드의 확대뷰를 닫지 않도록 합니다.

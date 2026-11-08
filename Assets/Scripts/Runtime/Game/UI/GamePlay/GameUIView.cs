@@ -2,6 +2,7 @@ using System;
 using Cysharp.Text;
 using R3;
 using Runtime.Game.Card;
+using Runtime.Game.UI.Player;
 using Runtime.Shared;
 using TMPro;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace Runtime.Game.UI.GamePlay
         [Header("Card")]
         [SerializeField] private HandCardContainerView handCards;
         [SerializeField] private CardDetailView cardDetailView;
+        [SerializeField] private PlayerProfileContainerView playerProfiles;
 
         [Header("Trap Tooltip")]
         [SerializeField] private GameObject trapTooltipRoot;
@@ -141,6 +143,42 @@ namespace Runtime.Game.UI.GamePlay
             handCards.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
             cardUseWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
             draftWindow.SetDetailCallbacks(cardDetailView.Show, cardDetailView.Hide);
+            if (gameLogWindow != null && cardUseWindow != null)
+                gameLogWindow.ConfigureMiniCardLog(cardUseWindow.CardViewPrefab, cardDetailView.ShowWithContext, cardDetailView.Hide);
+        }
+
+        public void AppendMainCardLog(CardData card, in CardUseAnnouncement announcement)
+        {
+            bool isConcealed = card == null || string.IsNullOrEmpty(announcement.NamespaceId) ||
+                announcement.IsConcealed && announcement.PlayerId != _localPlayerContext?.CurrentPlayerId;
+            // 함정 발동 대상은 설치자가 아니라 함정을 밟은 플레이어입니다.
+            bool isTrapTrigger = announcement.RootIsTrapTrigger && announcement.EntryId == announcement.RootEntryId;
+            CardUseSelection selection = isTrapTrigger
+                ? announcement.RootSelection
+                : announcement.Selection;
+            var selectionMode = card?.targetSelector?.SelectionMode;
+            bool hasTarget = !isConcealed && selection.IsValid &&
+                (isTrapTrigger || selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectPlayer ||
+                 selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectBoardTile);
+            int targetId = hasTarget ? selection.PlayerId : -1;
+            string target = targetId == announcement.PlayerId ? "자신" : GetPlayerName(targetId);
+            if (hasTarget && selectionMode == CardTargetSelector.CardTargetSelectionMode.SelectBoardTile && selection.TileIndex >= 0)
+                target += $" {selection.TileIndex + 1}번 칸";
+            Image casterImage = null;
+            Image targetImage = null;
+            if (playerProfiles != null)
+            {
+                if (playerProfiles.TryGetPlayerProfile(announcement.PlayerId, out PlayerProfileView casterProfile))
+                    casterImage = casterProfile.ProfileImage;
+                if (hasTarget && playerProfiles.TryGetPlayerProfile(targetId, out PlayerProfileView targetProfile))
+                    targetImage = targetProfile.ProfileImage;
+            }
+            string summary = $"사용: {GetPlayerName(announcement.PlayerId)}";
+            if (isConcealed)
+                summary += " · 비밀 카드 시전";
+            else if (hasTarget)
+                summary += $" → 대상: {target}";
+            gameLogWindow.AppendCardLog(card, summary, casterImage, targetImage, isConcealed);
         }
 
         public void ShowTrapDetail(TrapCardDisplayData trap)

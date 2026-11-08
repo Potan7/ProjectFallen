@@ -164,6 +164,14 @@ namespace Runtime.Game.UI.GamePlay
                     }
                     presenter.RefreshHandCardFilter();
                     presenter._cardVisualPresenter.Present(announcement);
+                    if (string.IsNullOrEmpty(announcement.NamespaceId))
+                    {
+                        presenter._view.AppendMainCardLog(null, announcement);
+                    }
+                    else if (presenter._cardDatabase.TryGetCardData(announcement.NamespaceId, out CardData announcedCard))
+                    {
+                        presenter._view.AppendMainCardLog(announcedCard, announcement);
+                    }
                     presenter.RefreshActionCardLimitNotice();
                 })
                 .AddTo(ref _disposableBag);
